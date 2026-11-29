@@ -1,0 +1,17 @@
+{
+  "name": "フィジクス・ラボ",
+  "short_name": "フィジクス・ラボ",
+  "description": "物理の法則で競う、研究者たちのカードゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#efe9dc",
+  "theme_color": "#2f6fd0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

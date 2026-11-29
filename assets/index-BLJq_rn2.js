@@ -66,4 +66,4 @@
       <div class="actions"><button class="btn sub" data-a="playall" ${j}><span class="ico">⚡</span>まとめて出す</button>
         ${this.undoSnap&&n&&!r?`<button class="btn sub icon-only" data-a="undo" title="1つもどす">↶</button>`:``}
         <button class="btn" data-a="research" ${j}><span class="ico">🧪</span>研究</button>
-        <button class="btn gold" data-a="end" ${j}><span class="ico">✓</span>手番終了</button></div></div>`}}(document.getElementById(`app`));
+        <button class="btn gold" data-a="end" ${j}><span class="ico">✓</span>手番終了</button></div></div>`}}(document.getElementById(`app`)),`serviceWorker`in navigator&&location.protocol===`https:`&&navigator.serviceWorker.register(`./sw.js`).catch(()=>{});
