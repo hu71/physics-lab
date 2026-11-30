@@ -1,0 +1,213 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>見本 A 重厚な実験室</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@700;900&family=M+PLUS+Rounded+1c:wght@800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box}html,body{margin:0}body{font-family:"Noto Sans JP",system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:16px 0}
+.phone{width:390px;max-width:100vw;min-height:800px;position:relative;display:flex;flex-direction:column;gap:8px;padding:10px;overflow:hidden}
+.top{display:flex;gap:6px;align-items:center}.pill{display:flex;align-items:center;gap:5px;padding:6px 10px;white-space:nowrap;overflow:hidden}.pill.law{flex:1;min-width:0}
+.pill.law small{opacity:.75;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.ib{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;cursor:pointer}
+.panel{padding:8px}.who{display:flex;align-items:center;gap:8px}.who small{display:block;font-size:11px;opacity:.75}.who .sc{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:18px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+.ofield,.row{display:flex;gap:8px;overflow-x:auto;padding:8px 4px 6px}
+.tabs{display:flex;gap:6px;align-items:center}.tab{display:flex;gap:4px;align-items:center;padding:6px 10px;font-size:12px;font-weight:700}
+.fields{margin-left:auto;display:flex;gap:3px}.fields i{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 6px}
+.lbl{font-size:11px;opacity:.8;text-align:right}
+.hint{font-size:12.5px;text-align:center;padding:6px 10px;display:flex;gap:4px;align-items:center;justify-content:center}
+.bar{display:flex;align-items:center;gap:10px;padding:0 6px}
+.orb{width:54px;height:54px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.orb b{font-size:22px}.orb small{font-size:10px}
+.ring{position:relative;width:52px;height:52px;display:grid;place-items:center;line-height:1}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:5}.ring b{font-size:18px}.ring small{position:absolute;bottom:9px;font-size:9px}
+.chip{display:flex;gap:4px;align-items:center;font-size:12px;padding:4px 9px;white-space:nowrap}
+.piles{margin-left:auto;display:flex;gap:8px}.pile{width:40px;height:54px;position:relative}.pile span{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+.hand{height:150px;display:flex;justify-content:center;align-items:flex-start;padding-top:18px}
+.hslot{margin:0 -9px;transform:rotate(var(--r)) translateY(var(--y));transform-origin:50% 150%}
+.acts{display:flex;gap:6px}.b{flex:1;min-height:50px;display:flex;gap:6px;align-items:center;justify-content:center;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit}
+/* カード共通 */
+.cd{--w:66px;width:var(--w);aspect-ratio:5/7;position:relative;flex:0 0 auto}
+.hand .cd{--w:78px}.mine .cd{--w:70px}
+.cd-in{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.cd-top{display:flex;align-items:center;gap:3px;padding:3px 4px 0;height:calc(var(--w)*.28)}
+.cost{flex:0 0 auto;width:calc(var(--w)*.26);height:calc(var(--w)*.26);border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:calc(var(--w)*.15)}
+.nm{font-weight:900;font-size:calc(var(--w)*.135);line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd-art{flex:1;margin:2px 4px;min-height:0;display:flex}.cd-art svg{width:100%;height:100%}
+.cd-type{font-size:calc(var(--w)*.11);text-align:center;font-weight:700;padding:1px 0 calc(var(--w)*.1)}
+.pw,.hp{position:absolute;bottom:calc(var(--w)*-.06);width:calc(var(--w)*.3);height:calc(var(--w)*.3);display:grid;place-items:center;font-weight:900;font-size:calc(var(--w)*.17);color:#fff;z-index:2}
+.pw{left:calc(var(--w)*-.06)}.hp{right:calc(var(--w)*-.06)}
+.badge{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;z-index:3}
+.cd.big{--w:300px;aspect-ratio:auto;min-height:420px;margin:0 auto}.cd.big .cd-in{position:relative;min-height:420px}.cd.big .cd-art{height:180px;flex:0 0 auto}
+.cd.big .cd-type{font-size:15px;padding:6px 0}.cd.big .cd-top{height:64px;padding:8px 10px;gap:10px}.cd.big .cost{width:46px;height:46px;font-size:26px}.cd.big .nm{font-size:28px}
+.b{white-space:nowrap;font-size:13px}
+.cd.big .cd-txt{padding:10px 16px;font-size:15px;line-height:1.6}.cd.big .cd-phys{margin:0 16px 40px;padding-top:8px;font-size:12.5px;line-height:1.6;opacity:.85}
+.cd.big .pw,.cd.big .hp{bottom:10px}.cd.big .pw{left:12px}.cd.big .hp{right:12px}
+.cd.dim{filter:grayscale(.6) brightness(.8);opacity:.75}
+.small3{justify-content:center}.small3 .cd{--w:96px}
+.cap{font-size:12px;line-height:1.6;opacity:.85;padding:0 8px}.note{font-weight:900;font-size:18px;text-align:center;padding:6px}
+.detail{min-height:auto}
+
+body{background:#0c0a08}
+.phone{background:radial-gradient(120% 70% at 50% 0%,#3a2a1a,#14100c 70%);color:#f3e9d7}
+.phone::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px);pointer-events:none}
+.pill,.ib,.panel,.chip,.hint,.tab{background:linear-gradient(180deg,rgba(60,44,28,.85),rgba(28,20,13,.9));border:1px solid #8a6a3d;box-shadow:inset 0 1px 0 rgba(255,220,160,.15),0 3px 8px rgba(0,0,0,.5);border-radius:10px;color:#f3e9d7}
+.ib{border-radius:50%;color:#e8c98f}.pill.law{color:#e8c98f}.tab.on{background:linear-gradient(180deg,#d6b26e,#8a6a3d);color:#1c140c}
+.av{background:radial-gradient(circle at 35% 30%,#7a5b35,#2b1f13);border:1.5px solid #d6b26e;color:#e8c98f}.sc{color:#f5c95a}
+.fields i{border-radius:4px;color:#fff}
+.lbl{color:#c9a76b;letter-spacing:.2em}
+.mine{background:linear-gradient(180deg,rgba(18,40,30,.85),rgba(10,24,18,.9));border-color:#5c7a5a}
+.orb{background:radial-gradient(circle at 35% 30%,#fff3c4,#e0a526 55%,#6b4a10);color:#2a1a05;box-shadow:0 0 16px rgba(240,180,60,.6),inset 0 -4px 0 rgba(0,0,0,.25);border:2px solid #f5d58a}
+.ring .rt{stroke:rgba(255,255,255,.12)}.ring .rv{stroke:#f5c95a;stroke-linecap:round}.ring{color:#f5e6c4}
+.pile{border-radius:6px;background:linear-gradient(135deg,#5a3a1c,#2a1a0c);border:1.5px solid #d6b26e;box-shadow:3px 3px 0 #1a120a}.pile.disc{background:linear-gradient(135deg,#3a3a3a,#1a1a1a)}
+.pile span{background:#d6b26e;color:#1c140c}
+.b{border-radius:12px;border:1px solid #8a6a3d;color:#f3e9d7;background:linear-gradient(180deg,#4a3622,#2a1d11);box-shadow:inset 0 1px 0 rgba(255,220,160,.2),0 4px 10px rgba(0,0,0,.5)}
+.b.res{background:linear-gradient(180deg,#2f4f6b,#16283a);border-color:#6f97b8}
+.b.end{background:linear-gradient(180deg,#f5d58a,#b8862f);color:#2a1a05;border-color:#fff1c4}
+.cd{border-radius:9px;background:linear-gradient(135deg,#f5d58a,#8a6a3d 40%,#d6b26e 60%,#6b4f2a);padding:3px;box-shadow:0 6px 12px rgba(0,0,0,.55)}
+.cd-in{position:absolute;inset:3px;border-radius:7px;background:linear-gradient(180deg,#f3e6c8,#e2d0a6);color:#2a1d0e;box-shadow:inset 0 0 0 1.5px var(--fc)}
+.cd-top .nm{font-family:"Noto Serif JP",serif}.cost{background:radial-gradient(circle at 35% 30%,#fff3c4,#d9a530 60%,#7a5410);color:#2a1a05;border:1px solid #5a3a08}
+.cd-art{background:radial-gradient(circle,#fffaf0,#e9dcc0);border-radius:4px;box-shadow:inset 0 0 0 1px rgba(90,60,30,.35)}
+.cd-type{color:var(--fc)}
+.pw{border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#a3261b);border:1.5px solid #f5d58a}
+.hp{border-radius:5px 5px 50% 50%;background:radial-gradient(circle at 35% 30%,#a8c8ff,#1f4f9e);border:1.5px solid #f5d58a}
+.cd.can{box-shadow:0 0 0 2px #f5d58a,0 0 16px rgba(245,213,138,.8),0 6px 12px rgba(0,0,0,.55)}
+.cd.buff .pw{background:radial-gradient(circle at 35% 30%,#bff5c8,#1f8a3d)}.badge{background:#f5d58a;color:#2a1a05}
+.f-mech{--fc:#c2412d}.f-heat{--fc:#d97314}.f-em{--fc:#2f6fd0}.f-wave{--fc:#1f9a63}.f-atom{--fc:#8a4fd0}.f-neutral{--fc:#6b6b6b}.f-disc{--fc:#d4a017}
+.fields .f-mech{background:#c2412d}.fields .f-em{background:#2f6fd0}.fields .f-atom{background:#8a4fd0}
+.cd.f-disc{background:conic-gradient(from 0deg,#fff6c4,#f5c542,#fff,#d4a017,#fff6c4)}
+.cd.big .cd-txt,.cd.big .cd-phys{color:#2a1d0e}.cd.big .cd-phys{border-top:1px dashed #a88a55}
+.note{color:#f5d58a;font-family:"Noto Serif JP",serif}
+</style></head><body>
+<div class="phone">
+  <header class="top">
+    <span class="pill round">3周目</span>
+    <span class="pill law"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3.5 3.5 0 0 0 6 0zM17 7l-3 7a3.5 3.5 0 0 0 6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>慣性の法則</b><small>すべての粒子は【慣性】をもつ</small></span>
+    <button class="ib"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="ib"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v13H8a2 2 0 0 0 0 4H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 8h7M8 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button class="ib"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </header>
+  <section class="opp panel">
+    <div class="who"><div class="av"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/></g><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></div><div><b>ライバル研究所</b><small>手札5・実験台1</small></div><div class="sc"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/></svg><b>7</b></div></div>
+    <div class="ofield"><div class="cd f-em "><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">磁石</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="mr_6" x1="0" x2="1"><stop offset="0" stop-color="#991b1b"/><stop offset=".5" stop-color="#f87171"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+<linearGradient id="mbl_6" x1="0" x2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+<g fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/>
+<path d="M62 116 C 20 116 20 30 62 24"/><path d="M138 116 C 180 116 180 30 138 24"/><path d="M70 118 C 100 138 100 138 130 118"/><path d="M58 112 C 0 140 0 0 60 14"/><path d="M142 112 C 200 140 200 0 140 14"/></g>
+<path d="M62 30 L62 82 A38 38 0 0 0 138 82 L138 30 L116 30 L116 82 A16 16 0 0 1 84 82 L84 30 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M62 82 A38 38 0 0 0 100 120 L100 98 A16 16 0 0 1 84 82 Z" fill="url(#mr_6)" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M138 82 A38 38 0 0 1 100 120 L100 98 A16 16 0 0 0 116 82 Z" fill="url(#mbl_6)" stroke="#0f172a" stroke-width="2.5"/>
+<rect x="62" y="24" width="22" height="16" fill="url(#mr_6)" stroke="#0f172a" stroke-width="2.5"/><rect x="116" y="24" width="22" height="16" fill="url(#mbl_6)" stroke="#0f172a" stroke-width="2.5"/>
+<text x="73" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">N</text><text x="127" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">S</text></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">3</span></div></div>
+  </section>
+  <section class="market panel">
+    <div class="tabs"><span class="tab on"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>研究市場</span><span class="tab"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6v13a2 2 0 0 0 2 2h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>常設の山</span>
+      <span class="fields"><i class="f-mech">力学</i><i class="f-em">電磁気</i><i class="f-atom">原子</i></span></div>
+    <div class="row"><div class="cd f-mech can"><div class="cd-in"><div class="cd-top"><span class="cost">5</span><span class="nm">振り子</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bob_7" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></radialGradient></defs>
+<rect x="40" y="10" width="120" height="8" rx="3" fill="#57534e"/><circle cx="100" cy="18" r="5" fill="#292524"/>
+<path d="M58 104 A86 86 0 0 0 142 104" fill="none" stroke="#a8a29e" stroke-width="2" stroke-dasharray="4 5"/>
+<g><animateTransform attributeName="transform" type="rotate" values="-24 100 18;24 100 18;-24 100 18" dur="2.2s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
+<line x1="100" y1="18" x2="100" y2="102" stroke="#44403c" stroke-width="2.5"/><circle cx="100" cy="108" r="15" fill="url(#bob_7)" stroke="#451a03" stroke-width="2"/><ellipse cx="95" cy="102" rx="5" ry="3" fill="#fff" opacity=".6"/></g></svg></div><div class="cd-type">エネルギー</div></div></div><div class="cd f-em can"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">磁石</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="mr_8" x1="0" x2="1"><stop offset="0" stop-color="#991b1b"/><stop offset=".5" stop-color="#f87171"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+<linearGradient id="mbl_8" x1="0" x2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+<g fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/>
+<path d="M62 116 C 20 116 20 30 62 24"/><path d="M138 116 C 180 116 180 30 138 24"/><path d="M70 118 C 100 138 100 138 130 118"/><path d="M58 112 C 0 140 0 0 60 14"/><path d="M142 112 C 200 140 200 0 140 14"/></g>
+<path d="M62 30 L62 82 A38 38 0 0 0 138 82 L138 30 L116 30 L116 82 A16 16 0 0 1 84 82 L84 30 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M62 82 A38 38 0 0 0 100 120 L100 98 A16 16 0 0 1 84 82 Z" fill="url(#mr_8)" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M138 82 A38 38 0 0 1 100 120 L100 98 A16 16 0 0 0 116 82 Z" fill="url(#mbl_8)" stroke="#0f172a" stroke-width="2.5"/>
+<rect x="62" y="24" width="22" height="16" fill="url(#mr_8)" stroke="#0f172a" stroke-width="2.5"/><rect x="116" y="24" width="22" height="16" fill="url(#mbl_8)" stroke="#0f172a" stroke-width="2.5"/>
+<text x="73" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">N</text><text x="127" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">S</text></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">3</span></div><div class="cd f-wave can"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">光子</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ph_9" x1="0" x2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset=".3" stop-color="#34d399"/><stop offset=".7" stop-color="#a7f3d0"/><stop offset="1" stop-color="#ecfdf5" stop-opacity="0"/></linearGradient>
+<filter id="glw_9"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<g><animateTransform attributeName="transform" type="translate" values="-40 0;40 0" dur="1.6s" repeatCount="indefinite"/>
+<path d="M20 70 Q 32 30 44 70 T 68 70 T 92 70 T 116 70 T 140 70 T 164 70 T 188 70" fill="none" stroke="url(#ph_9)" stroke-width="10" filter="url(#glw_9)"/>
+<path d="M20 70 Q 32 30 44 70 T 68 70 T 92 70 T 116 70 T 140 70 T 164 70 T 188 70" fill="none" stroke="url(#ph_9)" stroke-width="3.5"/></g>
+<path d="M170 58 L190 70 L170 82" fill="none" stroke="#065f46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">1</span></div><div class="cd f-atom dim"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">原子核</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pr_10" cx=".35" cy=".3"><stop offset="0" stop-color="#fecaca"/><stop offset="1" stop-color="#b91c1c"/></radialGradient>
+<radialGradient id="ne_10" cx=".35" cy=".3"><stop offset="0" stop-color="#e5e7eb"/><stop offset="1" stop-color="#4b5563"/></radialGradient>
+<radialGradient id="el_10" cx=".35" cy=".3"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#2563eb"/></radialGradient></defs>
+<g fill="none" stroke="#7c3aed" stroke-width="1.8" opacity=".7"><ellipse cx="100" cy="70" rx="76" ry="22"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(60 100 70)"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(-60 100 70)"/></g>
+<g><circle cx="94" cy="66" r="9" fill="url(#pr_10)"/><circle cx="106" cy="66" r="9" fill="url(#ne_10)"/><circle cx="100" cy="76" r="9" fill="url(#pr_10)"/><circle cx="91" cy="77" r="9" fill="url(#ne_10)"/><circle cx="109" cy="77" r="9" fill="url(#pr_10)"/><circle cx="100" cy="60" r="9" fill="url(#ne_10)"/></g>
+<circle r="6" fill="url(#el_10)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M176 70 A76 22 0 1 1 24 70 A76 22 0 1 1 176 70"/></circle>
+<g transform="rotate(60 100 70)"><circle r="6" fill="url(#el_10)"><animateMotion dur="3.1s" repeatCount="indefinite" path="M24 70 A76 22 0 1 1 176 70 A76 22 0 1 1 24 70"/></circle></g>
+<g transform="rotate(-60 100 70)"><circle r="6" fill="url(#el_10)"><animateMotion dur="2.7s" repeatCount="indefinite" path="M176 70 A76 22 0 1 0 24 70 A76 22 0 1 0 176 70"/></circle></g></svg></div><div class="cd-type">粒子</div></div><span class="pw">2</span><span class="hp">4</span></div><div class="cd f-disc dim"><div class="cd-in"><div class="cd-top"><span class="cost">★</span><span class="nm">単振動</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ds_11" cx=".5" cy=".45"><stop offset="0" stop-color="#fff7d6"/><stop offset=".6" stop-color="#facc15"/><stop offset="1" stop-color="#a16207"/></radialGradient></defs>
+<g opacity=".6"><animateTransform attributeName="transform" type="rotate" values="0 100 70;360 100 70" dur="16s" repeatCount="indefinite"/>
+<path d="M100 70 L100 0 L112 0 Z M100 70 L200 60 L200 74 Z M100 70 L100 140 L88 140 Z M100 70 L0 80 L0 66 Z M100 70 L170 0 L180 10 Z M100 70 L30 140 L20 130 Z M100 70 L180 130 L170 140 Z M100 70 L20 10 L30 0 Z" fill="#fde68a"/></g>
+<polygon points="100,22 112,56 148,57 119,78 130,112 100,92 70,112 81,78 52,57 88,56" fill="url(#ds_11)" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">3</span></div></div>
+  </section>
+  <section class="mine panel">
+    <div class="lbl">あなたの実験台</div>
+    <div class="row"><div class="cd f-mech buff scoring"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">ボール</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ball_12" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fecaca"/><stop offset=".35" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient></defs>
+<g opacity=".55" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"><line x1="22" y1="58" x2="70" y2="58"/><line x1="12" y1="74" x2="66" y2="74"/><line x1="26" y1="90" x2="70" y2="90"/></g>
+<ellipse cx="118" cy="120" rx="34" ry="6" fill="#000" opacity=".2"/>
+<circle cx="118" cy="74" r="38" fill="url(#ball_12)" stroke="#450a0a" stroke-width="2"/>
+<ellipse cx="104" cy="58" rx="12" ry="7" fill="#fff" opacity=".55" transform="rotate(-30 104 58)"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">3</span><span class="hp">1</span><span class="badge"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3" stroke="currentColor" stroke-width="2"/></svg></span></div><div class="cd f-atom "><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">原子核</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pr_13" cx=".35" cy=".3"><stop offset="0" stop-color="#fecaca"/><stop offset="1" stop-color="#b91c1c"/></radialGradient>
+<radialGradient id="ne_13" cx=".35" cy=".3"><stop offset="0" stop-color="#e5e7eb"/><stop offset="1" stop-color="#4b5563"/></radialGradient>
+<radialGradient id="el_13" cx=".35" cy=".3"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#2563eb"/></radialGradient></defs>
+<g fill="none" stroke="#7c3aed" stroke-width="1.8" opacity=".7"><ellipse cx="100" cy="70" rx="76" ry="22"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(60 100 70)"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(-60 100 70)"/></g>
+<g><circle cx="94" cy="66" r="9" fill="url(#pr_13)"/><circle cx="106" cy="66" r="9" fill="url(#ne_13)"/><circle cx="100" cy="76" r="9" fill="url(#pr_13)"/><circle cx="91" cy="77" r="9" fill="url(#ne_13)"/><circle cx="109" cy="77" r="9" fill="url(#pr_13)"/><circle cx="100" cy="60" r="9" fill="url(#ne_13)"/></g>
+<circle r="6" fill="url(#el_13)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M176 70 A76 22 0 1 1 24 70 A76 22 0 1 1 176 70"/></circle>
+<g transform="rotate(60 100 70)"><circle r="6" fill="url(#el_13)"><animateMotion dur="3.1s" repeatCount="indefinite" path="M24 70 A76 22 0 1 1 176 70 A76 22 0 1 1 24 70"/></circle></g>
+<g transform="rotate(-60 100 70)"><circle r="6" fill="url(#el_13)"><animateMotion dur="2.7s" repeatCount="indefinite" path="M176 70 A76 22 0 1 0 24 70 A76 22 0 1 0 176 70"/></circle></g></svg></div><div class="cd-type">粒子</div></div><span class="pw">2</span><span class="hp">4</span></div></div>
+  </section>
+  <div class="hint"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg> まず<b>まとめて出す</b>で、エネルギーを集めよう</div>
+  <div class="bar">
+    <div class="orb"><b>3</b><small>J</small></div>
+    <div class="ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" class="rt"/><circle cx="26" cy="26" r="22" class="rv" stroke-dasharray="29 139"/></svg><b>5</b><small>/24</small></div>
+    <span class="chip"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3" stroke="currentColor" stroke-width="2"/></svg>終わりに+1点</span>
+    <div class="piles"><div class="pile deck"><span>12</span></div><div class="pile disc"><span>3</span></div></div>
+  </div>
+  <div class="hand"><div class="hslot" style="--r:-12.0deg;--y:12.0px"><div class="cd f-neutral can"><div class="cd-in"><div class="cd-top"><span class="cost">0</span><span class="nm">電池</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bb_1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset=".45" stop-color="#9ca3af"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
+<linearGradient id="bg1_1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".5" stop-color="#fde68a"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+<radialGradient id="bglow_1"><stop offset="0" stop-color="#fde68a" stop-opacity=".9"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="100" cy="118" rx="70" ry="8" fill="#000" opacity=".18"/>
+<circle cx="100" cy="70" r="62" fill="url(#bglow_1)" opacity=".55"><animate attributeName="opacity" values=".35;.7;.35" dur="2s" repeatCount="indefinite"/></circle>
+<rect x="40" y="48" width="104" height="48" rx="10" fill="url(#bb_1)" stroke="#111827" stroke-width="2.5"/>
+<rect x="40" y="48" width="44" height="48" rx="10" fill="url(#bg1_1)" stroke="#111827" stroke-width="2.5"/>
+<rect x="144" y="60" width="12" height="24" rx="3" fill="#6b7280" stroke="#111827" stroke-width="2.5"/>
+<rect x="48" y="53" width="90" height="7" rx="3.5" fill="#fff" opacity=".35"/>
+<text x="110" y="80" font-size="26" font-weight="900" text-anchor="middle" fill="#fff" stroke="#111827" stroke-width="1">+</text>
+<text x="62" y="80" font-size="24" font-weight="900" text-anchor="middle" fill="#7c2d12">−</text>
+<path d="M104 18 L92 44 L104 44 L96 64" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linejoin="round"/></svg></div><div class="cd-type">エネルギー</div></div></div></div><div class="hslot" style="--r:-6.0deg;--y:3.0px"><div class="cd f-neutral can"><div class="cd-in"><div class="cd-top"><span class="cost">0</span><span class="nm">電池</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bb_2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset=".45" stop-color="#9ca3af"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
+<linearGradient id="bg1_2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".5" stop-color="#fde68a"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+<radialGradient id="bglow_2"><stop offset="0" stop-color="#fde68a" stop-opacity=".9"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="100" cy="118" rx="70" ry="8" fill="#000" opacity=".18"/>
+<circle cx="100" cy="70" r="62" fill="url(#bglow_2)" opacity=".55"><animate attributeName="opacity" values=".35;.7;.35" dur="2s" repeatCount="indefinite"/></circle>
+<rect x="40" y="48" width="104" height="48" rx="10" fill="url(#bb_2)" stroke="#111827" stroke-width="2.5"/>
+<rect x="40" y="48" width="44" height="48" rx="10" fill="url(#bg1_2)" stroke="#111827" stroke-width="2.5"/>
+<rect x="144" y="60" width="12" height="24" rx="3" fill="#6b7280" stroke="#111827" stroke-width="2.5"/>
+<rect x="48" y="53" width="90" height="7" rx="3.5" fill="#fff" opacity=".35"/>
+<text x="110" y="80" font-size="26" font-weight="900" text-anchor="middle" fill="#fff" stroke="#111827" stroke-width="1">+</text>
+<text x="62" y="80" font-size="24" font-weight="900" text-anchor="middle" fill="#7c2d12">−</text>
+<path d="M104 18 L92 44 L104 44 L96 64" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linejoin="round"/></svg></div><div class="cd-type">エネルギー</div></div></div></div><div class="hslot" style="--r:0.0deg;--y:0.0px"><div class="cd f-mech can"><div class="cd-in"><div class="cd-top"><span class="cost">5</span><span class="nm">振り子</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bob_3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></radialGradient></defs>
+<rect x="40" y="10" width="120" height="8" rx="3" fill="#57534e"/><circle cx="100" cy="18" r="5" fill="#292524"/>
+<path d="M58 104 A86 86 0 0 0 142 104" fill="none" stroke="#a8a29e" stroke-width="2" stroke-dasharray="4 5"/>
+<g><animateTransform attributeName="transform" type="rotate" values="-24 100 18;24 100 18;-24 100 18" dur="2.2s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
+<line x1="100" y1="18" x2="100" y2="102" stroke="#44403c" stroke-width="2.5"/><circle cx="100" cy="108" r="15" fill="url(#bob_3)" stroke="#451a03" stroke-width="2"/><ellipse cx="95" cy="102" rx="5" ry="3" fill="#fff" opacity=".6"/></g></svg></div><div class="cd-type">エネルギー</div></div></div></div><div class="hslot" style="--r:6.0deg;--y:3.0px"><div class="cd f-wave can"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">光子</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ph_4" x1="0" x2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset=".3" stop-color="#34d399"/><stop offset=".7" stop-color="#a7f3d0"/><stop offset="1" stop-color="#ecfdf5" stop-opacity="0"/></linearGradient>
+<filter id="glw_4"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<g><animateTransform attributeName="transform" type="translate" values="-40 0;40 0" dur="1.6s" repeatCount="indefinite"/>
+<path d="M20 70 Q 32 30 44 70 T 68 70 T 92 70 T 116 70 T 140 70 T 164 70 T 188 70" fill="none" stroke="url(#ph_4)" stroke-width="10" filter="url(#glw_4)"/>
+<path d="M20 70 Q 32 30 44 70 T 68 70 T 92 70 T 116 70 T 140 70 T 164 70 T 188 70" fill="none" stroke="url(#ph_4)" stroke-width="3.5"/></g>
+<path d="M170 58 L190 70 L170 82" fill="none" stroke="#065f46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">1</span></div></div><div class="hslot" style="--r:12.0deg;--y:12.0px"><div class="cd f-mech can"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">ボール</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ball_5" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fecaca"/><stop offset=".35" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient></defs>
+<g opacity=".55" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"><line x1="22" y1="58" x2="70" y2="58"/><line x1="12" y1="74" x2="66" y2="74"/><line x1="26" y1="90" x2="70" y2="90"/></g>
+<ellipse cx="118" cy="120" rx="34" ry="6" fill="#000" opacity=".2"/>
+<circle cx="118" cy="74" r="38" fill="url(#ball_5)" stroke="#450a0a" stroke-width="2"/>
+<ellipse cx="104" cy="58" rx="12" ry="7" fill="#fff" opacity=".55" transform="rotate(-30 104 58)"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">1</span></div></div></div>
+  <div class="acts"><button class="b sub"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>まとめて出す</button><button class="b res"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v2h-1v5l5 9a3 3 0 0 1-2.6 4.5H7.6A3 3 0 0 1 5 18l5-9V4H9z" fill="currentColor" opacity=".25"/><path d="M9 2h6M10 4v5l-5 9a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 18l-5-9V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 15h10" stroke="currentColor" stroke-width="2"/></svg>研究</button><button class="b end"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>手番終了</button></div>
+</div>
+<div class="phone detail">
+  <div class="note">A 重厚な実験室</div>
+  <div class="cd f-mech  big"><div class="cd-in"><div class="cd-top"><span class="cost">5</span><span class="nm">振り子</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bob_14" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></radialGradient></defs>
+<rect x="40" y="10" width="120" height="8" rx="3" fill="#57534e"/><circle cx="100" cy="18" r="5" fill="#292524"/>
+<path d="M58 104 A86 86 0 0 0 142 104" fill="none" stroke="#a8a29e" stroke-width="2" stroke-dasharray="4 5"/>
+<g><animateTransform attributeName="transform" type="rotate" values="-24 100 18;24 100 18;-24 100 18" dur="2.2s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
+<line x1="100" y1="18" x2="100" y2="102" stroke="#44403c" stroke-width="2.5"/><circle cx="100" cy="108" r="15" fill="url(#bob_14)" stroke="#451a03" stroke-width="2"/><ellipse cx="95" cy="102" rx="5" ry="3" fill="#fff" opacity=".6"/></g></svg></div><div class="cd-type">エネルギー</div><div class="cd-txt">+2J。次の自分の手番の開始時に+1J。自分の実験台に振り子時計があれば、さらに+1J。</div><div class="cd-phys">振り子の周期は振れ幅によらない（等時性）。周期 T = 2π√(L/g)。振り子時計はこれを使う。</div></div></div>
+  <div class="row small3"><div class="cd f-atom big2"><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">原子核</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pr_15" cx=".35" cy=".3"><stop offset="0" stop-color="#fecaca"/><stop offset="1" stop-color="#b91c1c"/></radialGradient>
+<radialGradient id="ne_15" cx=".35" cy=".3"><stop offset="0" stop-color="#e5e7eb"/><stop offset="1" stop-color="#4b5563"/></radialGradient>
+<radialGradient id="el_15" cx=".35" cy=".3"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#2563eb"/></radialGradient></defs>
+<g fill="none" stroke="#7c3aed" stroke-width="1.8" opacity=".7"><ellipse cx="100" cy="70" rx="76" ry="22"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(60 100 70)"/><ellipse cx="100" cy="70" rx="76" ry="22" transform="rotate(-60 100 70)"/></g>
+<g><circle cx="94" cy="66" r="9" fill="url(#pr_15)"/><circle cx="106" cy="66" r="9" fill="url(#ne_15)"/><circle cx="100" cy="76" r="9" fill="url(#pr_15)"/><circle cx="91" cy="77" r="9" fill="url(#ne_15)"/><circle cx="109" cy="77" r="9" fill="url(#pr_15)"/><circle cx="100" cy="60" r="9" fill="url(#ne_15)"/></g>
+<circle r="6" fill="url(#el_15)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M176 70 A76 22 0 1 1 24 70 A76 22 0 1 1 176 70"/></circle>
+<g transform="rotate(60 100 70)"><circle r="6" fill="url(#el_15)"><animateMotion dur="3.1s" repeatCount="indefinite" path="M24 70 A76 22 0 1 1 176 70 A76 22 0 1 1 24 70"/></circle></g>
+<g transform="rotate(-60 100 70)"><circle r="6" fill="url(#el_15)"><animateMotion dur="2.7s" repeatCount="indefinite" path="M176 70 A76 22 0 1 0 24 70 A76 22 0 1 0 176 70"/></circle></g></svg></div><div class="cd-type">粒子</div></div><span class="pw">2</span><span class="hp">4</span></div><div class="cd f-em "><div class="cd-in"><div class="cd-top"><span class="cost">3</span><span class="nm">磁石</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="mr_16" x1="0" x2="1"><stop offset="0" stop-color="#991b1b"/><stop offset=".5" stop-color="#f87171"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+<linearGradient id="mbl_16" x1="0" x2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+<g fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/>
+<path d="M62 116 C 20 116 20 30 62 24"/><path d="M138 116 C 180 116 180 30 138 24"/><path d="M70 118 C 100 138 100 138 130 118"/><path d="M58 112 C 0 140 0 0 60 14"/><path d="M142 112 C 200 140 200 0 140 14"/></g>
+<path d="M62 30 L62 82 A38 38 0 0 0 138 82 L138 30 L116 30 L116 82 A16 16 0 0 1 84 82 L84 30 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M62 82 A38 38 0 0 0 100 120 L100 98 A16 16 0 0 1 84 82 Z" fill="url(#mr_16)" stroke="#0f172a" stroke-width="2.5"/>
+<path d="M138 82 A38 38 0 0 1 100 120 L100 98 A16 16 0 0 0 116 82 Z" fill="url(#mbl_16)" stroke="#0f172a" stroke-width="2.5"/>
+<rect x="62" y="24" width="22" height="16" fill="url(#mr_16)" stroke="#0f172a" stroke-width="2.5"/><rect x="116" y="24" width="22" height="16" fill="url(#mbl_16)" stroke="#0f172a" stroke-width="2.5"/>
+<text x="73" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">N</text><text x="127" y="37" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">S</text></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">3</span></div><div class="cd f-disc "><div class="cd-in"><div class="cd-top"><span class="cost">★</span><span class="nm">単振動</span></div><div class="cd-art"><svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ds_17" cx=".5" cy=".45"><stop offset="0" stop-color="#fff7d6"/><stop offset=".6" stop-color="#facc15"/><stop offset="1" stop-color="#a16207"/></radialGradient></defs>
+<g opacity=".6"><animateTransform attributeName="transform" type="rotate" values="0 100 70;360 100 70" dur="16s" repeatCount="indefinite"/>
+<path d="M100 70 L100 0 L112 0 Z M100 70 L200 60 L200 74 Z M100 70 L100 140 L88 140 Z M100 70 L0 80 L0 66 Z M100 70 L170 0 L180 10 Z M100 70 L30 140 L20 130 Z M100 70 L180 130 L170 140 Z M100 70 L20 10 L30 0 Z" fill="#fde68a"/></g>
+<polygon points="100,22 112,56 148,57 119,78 130,112 100,92 70,112 81,78 52,57 88,56" fill="url(#ds_17)" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div class="cd-type">粒子</div></div><span class="pw">1</span><span class="hp">3</span></div></div>
+  <p class="cap">振り子は正しい周期で揺れ、磁石は磁力線が流れ、原子は電子が回ります（大きく表示したときと実験台で動く想定）。</p>
+</div></body></html>
