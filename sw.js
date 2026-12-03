@@ -1,9 +1,9 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261203112528";
+const CACHE = "physics-lab-20261203175720";   // deploy.py が版ごとの名前に書きかえる
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v2.png"])));
   self.skipWaiting();
 });
 
@@ -17,6 +17,11 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // オンライン対戦の通信やフォントは保存しない
+  // アイコンと manifest は、いつもネットから（古いアイコンが出つづけないように。2026-12-03）
+  if (/\/icons\/|manifest\.webmanifest|favicon/.test(url.pathname)) {
+    e.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; })
