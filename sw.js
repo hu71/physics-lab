@@ -1,6 +1,6 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261203222647";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261203223048";   // deploy.py が版ごとの名前に書きかえる
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v3.png"])));
