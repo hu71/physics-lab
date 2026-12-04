@@ -1,22 +1,39 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261204124012";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261204171616";   // deploy.py が版ごとの名前に書きかえる
+// 遊ぶのに要るファイル（本体のプログラム・見た目）。deploy.py が版ごとに書き入れる（2026-12-04：CPU対戦をオフラインでも）
+const PRECACHE = ["./assets/index-401y74Rk.css", "./assets/index-gMKEl4LV.js"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v4.png"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v4.png", ...PRECACHE])));
   self.skipWaiting();
 });
 
+// 古い版を消す。文字の形（フォント）はファイル名が同じなら中身も同じなので、新しい版へ引きつぐ（オフラインでも同じ文字で出るように）
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil((async () => {
+    const keep = await caches.open(CACHE);
+    for (const k of await caches.keys()) {
+      if (k === CACHE) continue;
+      try {
+        const old = await caches.open(k);
+        for (const req of await old.keys()) {
+          if (!/\.woff2?$/.test(new URL(req.url).pathname) || (await keep.match(req))) continue;
+          const res = await old.match(req);
+          if (res) await keep.put(req, res);
+        }
+      } catch { /* 引きつげなくても、使うときにまた読みこむ */ }
+      await caches.delete(k);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // オンライン対戦の通信やフォントは保存しない
+  if (url.origin !== location.origin) return; // オンライン対戦の通信は保存しない
   // アイコンと manifest は、いつもネットから（古いアイコンが出つづけないように。2026-12-03）
   if (/\/icons\/|manifest\.webmanifest|favicon/.test(url.pathname)) {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
