@@ -1,8 +1,8 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261204173051";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261204183502";   // deploy.py が版ごとの名前に書きかえる
 // 遊ぶのに要るファイル（本体のプログラム・見た目）。deploy.py が版ごとに書き入れる（2026-12-04：CPU対戦をオフラインでも）
-const PRECACHE = ["./assets/index-401y74Rk.css", "./assets/index-BkruD6dm.js"];
+const PRECACHE = ["./assets/index-DAwPFQuZ.css", "./assets/index-GrB9UJiL.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v4.png", ...PRECACHE])));
@@ -40,10 +40,14 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; })
-        .catch(() => caches.match("./index.html"))
-    );
+    // まずネット。ただし電波が弱くて3秒たっても返ってこなければ、保存した版で開く（2026-12-04：オフラインで開けないときがあった）
+    e.respondWith((async () => {
+      const net = fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; });
+      const saved = await caches.match("./index.html");
+      if (!saved) return net;
+      const slow = new Promise((r) => setTimeout(() => r(null), 3000));
+      try { return (await Promise.race([net, slow])) || saved; } catch { return saved; }
+    })());
     return;
   }
   e.respondWith(
