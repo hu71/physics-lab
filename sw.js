@@ -1,6 +1,6 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261205122711";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261205122803";   // deploy.py が版ごとの名前に書きかえる
 // 遊ぶのに要るファイル（本体のプログラム・見た目）。deploy.py が版ごとに書き入れる（2026-12-04：CPU対戦をオフラインでも）
 const PRECACHE = ["./assets/index-7K3kn7v6.js", "./assets/index-Sthe3GP1.css"];
 
