@@ -1,0 +1,21 @@
+<svg version='1.1' baseProfile='full'
+              xmlns='http://www.w3.org/2000/svg'
+                      xmlns:rdkit='http://www.rdkit.org/xml'
+                      xmlns:xlink='http://www.w3.org/1999/xlink'
+                  xml:space='preserve'
+width='200px' height='160px' viewBox='0 0 200 160'>
+<!-- END OF HEADER -->
+<path class='bond-0 atom-0 atom-1' d='M 25.5,79.8 L 174.5,79.8' style='fill:none;fill-rule:evenodd;stroke:#7F1999;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path class='atom-0' d='M 18.0 72.0
+L 20.1 72.0
+L 20.1 87.6
+L 18.0 87.6
+L 18.0 72.0
+' fill='#7F1999'/>
+<path class='atom-1' d='M 179.9 72.0
+L 182.0 72.0
+L 182.0 87.6
+L 179.9 87.6
+L 179.9 72.0
+' fill='#7F1999'/>
+</svg>
