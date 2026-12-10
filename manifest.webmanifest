@@ -1,7 +1,7 @@
 {
-  "name": "フィジクス・ラボ",
-  "short_name": "フィジクス・ラボ",
-  "description": "物理の法則で競う、研究者たちのカードゲーム",
+  "name": "ラボ",
+  "short_name": "ラボ",
+  "description": "フィジクス・ラボとケミストリー・ラボ：物理と化学のカードゲーム",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
