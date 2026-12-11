@@ -1,8 +1,8 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261211140542";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261211164135";   // deploy.py が版ごとの名前に書きかえる
 // 遊ぶのに要るファイル（本体のプログラム・見た目）。deploy.py が版ごとに書き入れる（2026-12-04：CPU対戦をオフラインでも）
-const PRECACHE = ["./assets/app2-BovUdze3.css", "./assets/app2-DXEbR-P9.js", "./assets/index-BVhvEn5A.js", "./assets/index-DSDb6xZ2.css", "./assets/net-CswylIwJ.js", "./assets/physics-entry-B99moXEq.css", "./assets/physics-entry-D09aDsIs.js"];
+const PRECACHE = ["./assets/app2-BovUdze3.css", "./assets/app2-DBL1iLpB.js", "./assets/index-CbTHVgNJ.js", "./assets/index-DSDb6xZ2.css", "./assets/net-Da0PKvIk.js", "./assets/physics-entry-BXeR4CRH.css", "./assets/physics-entry-Dz-6JKMB.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v4.png", ...PRECACHE])));
