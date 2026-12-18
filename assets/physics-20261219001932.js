@@ -7,7 +7,7 @@ import {
   FIELD_IDS,
   FIELD_NAMES,
   fieldTable,
-} from "./fields-20261218225050.js";
+} from "./fields-20261219001932.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -19,7 +19,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261218225050.js";
+} from "./cpu-20261219001932.js";
 import {
   c as ee,
   currentUserId,
@@ -29,7 +29,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261218225050.js";
+} from "./main-20261219001932.js";
 import {
   clientId,
   createRoom,
@@ -42,7 +42,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261218225050.js";
+} from "./net-20261219001932.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -52,7 +52,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261218225050.js";
+} from "./rules-20261219001932.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -71,7 +71,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261218225050.js";
+} from "./view-20261219001932.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2688,6 +2688,8 @@ var NEWS = [
         `大発見「飛行機の揚力」の★：圧力が3以上あるとき、相手の粒子から攻撃されなくなりました（実験のダメージは受けます）。`,
         `大発見の★を見直しました。材料と同じ効果をもう一度書いていたものは、重なった分をなくし、★には「大発見だけの効果」を書くようにしました。例：レーザーの★「+2J。カードを1枚引く」→「+2J」／動く音源の★「力−2、カードを1枚引く」→「カードを1枚引く」。`,
         `★がすべて材料と同じだった大発見には、新しい★をつけました。例：ニュートンのゆりかご「相手の粒子1体に2ダメージ」／恒星の進化「壊されたとき、相手の粒子すべてに1ダメージ」／ケプラーの法則の検証「出したとき、DP+1」。ほかの大発見の新しい★は、図鑑で見られます。`,
+        `大発見「GPSの相対論補正」は、材料の種類がちがっていて作れませんでした。材料を「GPS衛星＋光速に近い宇宙船」にして、作れるようにしました。`,
+        `大発見「ウラシマ効果」の★：「【予約1】+3J、カードを1枚引く」→「カードを1枚引く」。`,
         `【電荷攻撃】をもつ2枚を合わせたときの数字は、大きいほうになります。`,
         `発見・大発見のカードの説明のうち、実際の効果と合っていなかった文を直しました。`,
       ],
@@ -8547,7 +8549,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-18 22:50`,
+          build: `2026-12-19 00:19`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10407,7 +10409,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-18 22:50</p></div>`;
+      <p class="small verline">版：2026-12-19 00:19</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11016,7 +11018,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-18 22:50（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-19 00:19（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

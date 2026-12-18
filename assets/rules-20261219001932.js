@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261218225050.js";
+} from "./fields-20261219001932.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261218225050.js";
+} from "./view-20261219001932.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -296,7 +296,7 @@ var DEFAULT_PARAMS = {
     fieldShelf: fieldTable(`basics`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-2`,
+  RULES_VERSION = `9s-6`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -3525,6 +3525,8 @@ var Game = class r {
           `研究：${getCard(g).name}が生まれた${y ? `（+${y}点）` : ``}`,
           v ? `discovery` : `research`,
         ),
+        // 実験台の冷凍機・電気炉などを材料に使うと、自分の温度調整が変わる
+        this.s.temp !== void 0 && (await this.phaseCheck()),
         await this.step([g]),
         await this.induce(`research`, { card: g }),
         g
