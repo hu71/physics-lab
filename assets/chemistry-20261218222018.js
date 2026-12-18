@@ -1,6 +1,13 @@
-import __data_data_chemistry_js from "./data-chemistry-20261218171256.js";
-import { f as e, i as t, s as n } from "./main-20261218171256.js";
-import { c as r, t as i } from "./net-20261218171256.js";
+import __data_data_chemistry_js from "./data-chemistry-20261218222018.js";
+import {
+  f as e,
+  i as t,
+  supabase,
+} from "./main-20261218222018.js";
+import {
+  anonClient,
+  clientId,
+} from "./net-20261218222018.js";
 var a = [
     {
       id: `2026-12-11-v2`,
@@ -4972,38 +4979,38 @@ function Z(e) {
 }
 async function on(e, t) {
   try {
-    let r = await n.rpc(e, t);
+    let r = await supabase.rpc(e, t);
     if (!r.error) return r;
   } catch {}
-  return await r.rpc(e, t);
+  return await anonClient.rpc(e, t);
 }
 async function sn(e) {
   let t = String(Math.floor(Math.random() * 1e9)),
-    { data: n, error: r } = await on(`chem_create_room`, { p_cid: i(), p_name: e, p_seed: t });
+    { data: n, error: r } = await on(`chem_create_room`, { p_cid: clientId(), p_name: e, p_seed: t });
   if (r) throw Error(Z(r));
   return n;
 }
 async function cn(e, t) {
-  let { data: n, error: r } = await on(`chem_join_room`, { p_code: e, p_cid: i(), p_name: t });
+  let { data: n, error: r } = await on(`chem_join_room`, { p_code: e, p_cid: clientId(), p_name: t });
   if (r) throw Error(Z(r));
   return n;
 }
 async function ln(e) {
-  let { error: t } = await r.rpc(`chem_start_room`, { p_code: e, p_cid: i() });
+  let { error: t } = await anonClient.rpc(`chem_start_room`, { p_code: e, p_cid: clientId() });
   if (t) throw Error(Z(t));
 }
 async function un(e) {
   try {
-    await r.rpc(`chem_leave_room`, { p_code: e, p_cid: i() });
+    await anonClient.rpc(`chem_leave_room`, { p_code: e, p_cid: clientId() });
   } catch {}
 }
 async function Q(e) {
-  let { data: t, error: n } = await r.from(`chem_rooms`).select(`*`).eq(`code`, e).maybeSingle();
+  let { data: t, error: n } = await anonClient.from(`chem_rooms`).select(`*`).eq(`code`, e).maybeSingle();
   if (n) throw Error(Z(n));
   return t;
 }
 async function $(e) {
-  let { data: t, error: n } = await r
+  let { data: t, error: n } = await anonClient
     .from(`chem_actions`)
     .select(`seq,cid,payload`)
     .eq(`room`, e)
@@ -5012,7 +5019,7 @@ async function $(e) {
   return t ?? [];
 }
 async function dn(e, t) {
-  let { data: n, error: i } = await r
+  let { data: n, error: i } = await anonClient
     .from(`chem_actions`)
     .select(`seq,cid,payload`)
     .eq(`room`, e)
@@ -5022,11 +5029,11 @@ async function dn(e, t) {
   return n ?? [];
 }
 async function fn(e, t, n) {
-  let { error: a } = await r.from(`chem_actions`).insert({ room: e, seq: t, cid: i(), payload: n });
+  let { error: a } = await anonClient.from(`chem_actions`).insert({ room: e, seq: t, cid: clientId(), payload: n });
   if (a) throw Error(Z(a));
 }
 function pn(e, t, n, a) {
-  let o = r.channel(`chem-room-${e}`, { config: { presence: { key: i() } } });
+  let o = anonClient.channel(`chem-room-${e}`, { config: { presence: { key: clientId() } } });
   return (
     o
       .on(
@@ -5043,7 +5050,7 @@ function pn(e, t, n, a) {
       )
       .on(`presence`, { event: `sync` }, () => a(Object.keys(o.presenceState())))
       .subscribe((e) => {
-        e === `SUBSCRIBED` && o.track({ cid: i() });
+        e === `SUBSCRIBED` && o.track({ cid: clientId() });
       }),
     o
   );
@@ -5083,7 +5090,7 @@ var _n = class e {
     let n = t.find((e) => e.payload.t === `setup2`);
     ((this.setup = n.payload),
       (this.applied = n.seq),
-      (this.me = this.setup.cids.indexOf(i())),
+      (this.me = this.setup.cids.indexOf(clientId())),
       (this.historyUpTo = Math.max(0, ...t.map((e) => e.seq))));
   }
   static async open(t) {
@@ -5148,7 +5155,7 @@ var _n = class e {
     try {
       return (
         await fn(this.code, t, e),
-        this.receive({ seq: t, cid: i(), payload: e }),
+        this.receive({ seq: t, cid: clientId(), payload: e }),
         await new Promise((e) => {
           this.applied >= t ? e() : this.waiters.push({ seq: t, res: e });
         }),
@@ -5173,7 +5180,7 @@ async function vn(e, t) {
     let n = await $(e),
       r = Math.max(0, ...n.map((e) => e.seq)) + 1;
     try {
-      await fn(e, r, { t: `deck2`, cid: i(), deck: t });
+      await fn(e, r, { t: `deck2`, cid: clientId(), deck: t });
       return;
     } catch {
       await new Promise((e) => setTimeout(e, 300 + Math.random() * 400));
@@ -5256,7 +5263,7 @@ var xn = `chem-online-name`,
           if (
             !t ||
             t.status !== `playing` ||
-            !t.players.some((e) => e.cid === i()) ||
+            !t.players.some((e) => e.cid === clientId()) ||
             (await $(e)).some((e) => e.payload.t === `resign`)
           ) {
             gn(null);
@@ -5313,7 +5320,7 @@ var xn = `chem-online-name`,
     }
     async enter(e) {
       if (((this.room = await Q(e)), !this.room)) throw Error(`その合言葉の部屋は見つかりませんでした。`);
-      if (this.room.players.length > 2 && !this.room.players.slice(0, 2).some((e) => e.cid === i()))
+      if (this.room.players.length > 2 && !this.room.players.slice(0, 2).some((e) => e.cid === clientId()))
         throw (await un(e), (this.room = null), Error(`その部屋はもう2人そろっています。`));
       ((this.ch = pn(
         e,
@@ -5358,13 +5365,13 @@ var xn = `chem-online-name`,
     drawRoom() {
       let e = this.room;
       if (!e) return;
-      let t = e.host === i(),
+      let t = e.host === clientId(),
         n = e.players.slice(0, 2),
         r = n.length === 2,
         a = n
           .map(
-            (t) => `<li>${t.cid === e.host ? `👑 ` : ``}${T(t.name)}${t.cid === i() ? `（あなた）` : ``}
-${t.cid === i() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${this.present.length && !this.present.includes(t.cid) ? ` <small>（通信待ち）</small>` : ``}</li>`,
+            (t) => `<li>${t.cid === e.host ? `👑 ` : ``}${T(t.name)}${t.cid === clientId() ? `（あなた）` : ``}
+${t.cid === clientId() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${this.present.length && !this.present.includes(t.cid) ? ` <small>（通信待ち）</small>` : ``}</li>`,
           )
           .join(``),
         o = Qe()
@@ -5389,7 +5396,7 @@ ${t.cid === i() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${this.pr
     }
     async hostSetup(e) {
       let t = await Q(e);
-      if (!t || t.host !== i()) return;
+      if (!t || t.host !== clientId()) return;
       let n = await $(e);
       if (n.some((e) => e.payload.t === `setup2`)) return;
       let r = t.players.slice(0, 2),
@@ -5413,7 +5420,7 @@ ${t.cid === i() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${this.pr
       if (this.started) return;
       this.started = !0;
       let t = await $(e);
-      !t.some((e) => e.payload.t === `setup2`) && !yn(t).has(i()) && (await vn(e, A()));
+      !t.some((e) => e.payload.t === `setup2`) && !yn(t).has(clientId()) && (await vn(e, A()));
       for (let t = 0; t < 60; t++) {
         await this.hostSetup(e).catch(() => {});
         let t = await _n.open(e);
@@ -5617,4 +5624,6 @@ ${t.cid === i() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${this.pr
         document.body.appendChild(t));
     }
   };
-export { Dn as ChemApp2 };
+export {
+  Dn as ChemApp2,
+};

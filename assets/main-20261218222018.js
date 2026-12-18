@@ -3,15 +3,18 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261218171256.js",
-      "./net-20261218171256.js",
-      "./chemistry-20261218171256.css",
-      "./physics-20261218171256.js",
-      "./view-20261218171256.js",
-      "./view-20261218171256.css",
+      "./chemistry-20261218222018.js",
+      "./net-20261218222018.js",
+      "./chemistry-20261218222018.css",
+      "./physics-20261218222018.js",
+      "./view-20261218222018.js",
+      "./view-20261218222018.css",
+      "./rules-20261218222018.js",
+      "./cpu-20261218222018.js",
+      "./fields-20261218222018.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261218171256.js";
+import "./preload-20261218222018.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -9387,7 +9390,7 @@ var Sa = class extends zi {
           (this.changedAccessToken = void 0));
     }
   },
-  wa = (e, t, n) => new Ca(e, t, n);
+  createSupabaseClient = (e, t, n) => new Ca(e, t, n);
 function Ta() {
   if (typeof window < `u` || globalThis.Deno !== void 0) return !1;
   let e = globalThis.process;
@@ -9401,9 +9404,9 @@ Ta() &&
   console.warn(
     `⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715`,
   );
-var Ea = `https://ucebhtuzqzjknjbfgzbu.supabase.co`,
-  Da = `sb_publishable_6vs1wiiShEQMk3HhYNroUg_mgzdooA4`,
-  X = wa(Ea, Da, { auth: { persistSession: !0, autoRefreshToken: !0, storageKey: `pl-auth` } }),
+var SUPABASE_URL = `https://ucebhtuzqzjknjbfgzbu.supabase.co`,
+  SUPABASE_KEY = `sb_publishable_6vs1wiiShEQMk3HhYNroUg_mgzdooA4`,
+  supabase = createSupabaseClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: !0, autoRefreshToken: !0, storageKey: `pl-auth` } }),
   Oa = `users.physics-lab.example`;
 function ka(e) {
   let t = e.trim();
@@ -9418,21 +9421,21 @@ function Aa(e) {
 }
 var ja = (e) => e.replace(/[\\%_]/g, (e) => `\\` + e);
 async function Ma(e) {
-  let { data: t, error: n } = await X.from(`usernames`)
+  let { data: t, error: n } = await supabase.from(`usernames`)
     .select(`user_id,name,login_email`)
     .ilike(`name`, ja(e.trim()))
     .limit(1);
   if (n) throw Error(`通信できませんでした。電波のよいところで、もう一度ためしてください`);
   return t?.[0] ?? null;
 }
-async function Z() {
-  let { data: e } = await X.auth.getSession();
+async function currentUserId() {
+  let { data: e } = await supabase.auth.getSession();
   return e.session?.user.id ?? null;
 }
 async function Na() {
-  let e = await Z();
+  let e = await currentUserId();
   if (!e) return null;
-  let { data: t } = await X.from(`usernames`).select(`name`).eq(`user_id`, e).limit(1);
+  let { data: t } = await supabase.from(`usernames`).select(`name`).eq(`user_id`, e).limit(1);
   return t?.[0]?.name ?? null;
 }
 async function Pa(e, t) {
@@ -9440,12 +9443,12 @@ async function Pa(e, t) {
   if (n) throw Error(n);
   if (await Ma(e)) throw Error(`そのユーザー名は、ほかの人が使っています`);
   let r = `${crypto.randomUUID()}@${Oa}`,
-    { data: i, error: a } = await X.auth.signUp({ email: r, password: t });
+    { data: i, error: a } = await supabase.auth.signUp({ email: r, password: t });
   if (a || !i.user) throw Error(`アカウントを作れませんでした。少し時間をおいて、もう一度ためしてください`);
   await Fa(i.user.id, e.trim(), r);
 }
 async function Fa(e, t, n) {
-  let { error: r } = await X.from(`usernames`).insert({ user_id: e, name: t, login_email: n });
+  let { error: r } = await supabase.from(`usernames`).insert({ user_id: e, name: t, login_email: n });
   if (r)
     throw Error(
       r.code === `23505` ? `そのユーザー名は、ほかの人が使っています` : `ユーザー名を登録できませんでした`,
@@ -9454,7 +9457,7 @@ async function Fa(e, t, n) {
 async function Ia(e) {
   let t = ka(e);
   if (t) throw Error(t);
-  let { data: n } = await X.auth.getSession(),
+  let { data: n } = await supabase.auth.getSession(),
     r = n.session?.user;
   if (!r?.email) throw Error(`ログインしていません`);
   (await Na()) ? await Ra(e) : await Fa(r.id, e.trim(), r.email);
@@ -9463,17 +9466,17 @@ async function La(e, t) {
   if (!e.trim() || !t) throw Error(`ユーザー名とパスワードを入れてください`);
   let n = await Ma(e);
   if (!n) throw Error(`ユーザー名かパスワードがちがいます`);
-  let { error: r } = await X.auth.signInWithPassword({ email: n.login_email, password: t });
+  let { error: r } = await supabase.auth.signInWithPassword({ email: n.login_email, password: t });
   if (r) throw Error(`ユーザー名かパスワードがちがいます`);
 }
 async function Ra(e) {
   let t = ka(e);
   if (t) throw Error(t);
-  let n = await Z();
+  let n = await currentUserId();
   if (!n) throw Error(`ログインしていません`);
   let r = await Ma(e);
   if (r && r.user_id !== n) throw Error(`そのユーザー名は、ほかの人が使っています`);
-  let { error: i } = await X.from(`usernames`)
+  let { error: i } = await supabase.from(`usernames`)
     .update({ name: e.trim(), updated_at: new Date().toISOString() })
     .eq(`user_id`, n);
   if (i)
@@ -9482,7 +9485,7 @@ async function Ra(e) {
     );
 }
 async function za() {
-  await X.auth.signOut();
+  await supabase.auth.signOut();
 }
 var Ba = `pl-me`;
 function Va() {
@@ -9518,7 +9521,7 @@ async function Ka() {
     return (
       (async () => {
         try {
-          let t = await Wa(Z(), 15e3),
+          let t = await Wa(currentUserId(), 15e3),
             n = t ? await Wa(Na(), 15e3) : null;
           t && n && (t !== e.uid || n !== e.name) && Ha(t, n);
         } catch {}
@@ -9528,7 +9531,7 @@ async function Ka() {
   let t = null,
     n = null;
   try {
-    ((t = await Wa(Z(), 8e3)), (n = t ? await Wa(Na(), 8e3) : null));
+    ((t = await Wa(currentUserId(), 8e3)), (n = t ? await Wa(Na(), 8e3) : null));
   } catch {}
   return t && n
     ? (Ha(t, n), { uid: t, name: n })
@@ -9583,7 +9586,7 @@ async function Ka() {
               try {
                 if (
                   (i === `in` ? await La(l, u) : i === `up` ? await Pa(l, u) : await Ia(l),
-                  (t = await Z()),
+                  (t = await currentUserId()),
                   (n = await Na()),
                   t && n)
                 ) {
@@ -9592,7 +9595,7 @@ async function Ka() {
                 }
                 t && ((i = `name`), (a = `ユーザー名を決めてください`));
               } catch (e) {
-                ((a = e.message), i === `up` && (await Z()) && (i = `name`));
+                ((a = e.message), i === `up` && (await currentUserId()) && (i = `name`));
               }
               ((o = !1), c());
             };
@@ -9721,7 +9724,7 @@ function so(e, t, n, r, i, a) {
   return o;
 }
 async function co(e) {
-  let { data: t, error: n } = await X.from(`user_data`).select(`data`).eq(`user_id`, e).limit(1);
+  let { data: t, error: n } = await supabase.from(`user_data`).select(`data`).eq(`user_id`, e).limit(1);
   if (n) throw n;
   let r = t?.[0]?.data;
   return r && r.v ? r : null;
@@ -9799,7 +9802,7 @@ async function _o(e) {
   let c = {};
   for (let e of Object.keys(o)) c[e] = $a(e);
   for (let e of ro()) e in c || ((c[e] = $a(e)), (o[e] = n));
-  let { error: l } = await X.from(`user_data`).upsert({
+  let { error: l } = await supabase.from(`user_data`).upsert({
     user_id: e,
     data: { v: c, t: o },
     updated_at: new Date().toISOString(),
@@ -9973,7 +9976,7 @@ async function Oo() {
   if (((t ||= (document.getElementById(`splash`)?.remove(), await s(e))), t === `chem`)) {
     let { ChemApp2: t } = await Do(
       async () => {
-        let { ChemApp2: e } = await import(`./chemistry-20261218171256.js`);
+        let { ChemApp2: e } = await import(`./chemistry-20261218222018.js`);
         return { ChemApp2: e };
       },
       __vite__mapDeps([0, 1, 2]),
@@ -9983,10 +9986,10 @@ async function Oo() {
   } else {
     let { startPhysics: t } = await Do(
       async () => {
-        let { startPhysics: e } = await import(`./physics-20261218171256.js`);
+        let { startPhysics: e } = await import(`./physics-20261218222018.js`);
         return { startPhysics: e };
       },
-      __vite__mapDeps([3, 4, 5, 1]),
+      __vite__mapDeps([3, 4, 5, 1, 6, 7, 8]),
       import.meta.url,
     );
     t(e);
@@ -10027,7 +10030,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-18 17:12`) return;
+      if (!t.build || t.build === `2026-12-18 22:20`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;
@@ -10049,16 +10052,16 @@ async function Ao() {
     document.hidden || Ao();
   }));
 export {
-  Z as a,
-  za as c,
-  wa as d,
-  i as f,
-  Va as i,
-  Da as l,
-  Ua as n,
   Ra as o,
-  qa as r,
-  X as s,
+  SUPABASE_KEY,
+  SUPABASE_URL,
+  Ua as n,
+  Va as i,
   bo as t,
-  Ea as u,
+  createSupabaseClient,
+  currentUserId,
+  i as f,
+  qa as r,
+  supabase,
+  za as c,
 };

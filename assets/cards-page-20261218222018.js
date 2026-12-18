@@ -1,45 +1,46 @@
-import "./preload-20261218171256.js";
-import { c as e, f as t, i as n, l as r, t as i, u as a } from "./view-20261218171256.js";
-var o = {
-    neutral: `常設`,
-    mech: `力学`,
-    heat: `熱`,
-    elec: `電気`,
-    mag: `磁気`,
-    wave: `波`,
-    atom: `原子`,
-    rel: `相対論・宇宙`,
-    qnt: `量子`,
-    fluid: `流体`,
-  },
-  s = [`neutral`, `mech`, `heat`, `elec`, `mag`, `wave`, `atom`, `rel`, `qnt`, `fluid`],
+import "./preload-20261218222018.js";
+import {
+  DISCOVERIES_PER_FIELD,
+  FIELD_IDS,
+  FIELD_NAMES,
+} from "./fields-20261218222018.js";
+import {
+  DISCOVERY_IDS,
+  activeCardIds,
+  cardHTML,
+  ensureArtDefs,
+  getCard,
+  namedFindPairs,
+} from "./view-20261218222018.js";
+var o = { neutral: `常設`, ...FIELD_NAMES },
+  s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
 try {
   let e = JSON.parse(localStorage.getItem(`pl-settings`) ?? `{}`).theme;
   (e === `A` || e === `B` || e === `C`) && (document.body.className = `theme-${e}`);
 } catch {}
 var l = (e) => /^S\d/.test(e),
-  u = (e) => (l(e) ? `neutral` : e === `ENT` ? `heat` : t(e).field),
-  d = (e) => t(e).field.split(`+`)[0],
-  f = (e) => i(e, { recipe: !1 }),
+  u = (e) => (l(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field),
+  d = (e) => getCard(e).field.split(`+`)[0],
+  f = (e) => cardHTML(e, { recipe: !1 }),
   p = (e) => `<div class="cl-grid">${e.map(f).join(``)}</div>`;
 function m(e) {
-  let n = [...r(), `ENT`];
+  let n = [...activeCardIds(), `ENT`];
   return s
     .filter((t) => e === `all` || e === t)
     .map((e) => {
       let r = n.filter((t) => u(t) === e);
       if (!r.length) return ``;
-      let i = r.filter((e) => t(e).type === `law`),
+      let i = r.filter((e) => getCard(e).type === `law`),
         a = r.filter(l),
-        s = r.filter((e) => t(e).type !== `law` && !l(e)),
+        s = r.filter((e) => getCard(e).type !== `law` && !l(e)),
         d = `<h2 class="dexgroup" style="--fc:var(--f-${e})">${o[e]}（${r.length}）</h2>`;
       return (
         a.length
           ? ((d += `<h3 class="dexsub">共通（${s.length}）</h3>${p(s)}<p class="small">各分野の常設カード：その分野の対戦で常設の山に並び、最初のデッキに入れられます。</p>`),
             (d += c
               .map((e) => {
-                let n = a.filter((n) => t(n).field === e);
+                let n = a.filter((n) => getCard(n).field === e);
                 return n.length
                   ? `<h3 class="dexsub" style="--fc:var(--f-${e})">${o[e]}（${n.length}）</h3>${p(n)}`
                   : ``;
@@ -56,13 +57,13 @@ function h(t) {
   return c
     .filter((e) => t === `all` || t === e)
     .map((t) => {
-      let n = e.filter((e) => d(e) === t);
+      let n = DISCOVERY_IDS.filter((e) => d(e) === t);
       return `<h2 class="dexgroup" style="--fc:var(--f-${t})">${o[t]}（${n.length}）</h2>${p(n)}`;
     })
     .join(``);
 }
 function g(e) {
-  let t = a(e).map((e) => {
+  let t = namedFindPairs(e).map((e) => {
     let [t, n] = e.split(`|`);
     return `G:${t}+${n}`;
   });
@@ -70,7 +71,7 @@ function g(e) {
 }
 var _ = {
   cards: `ふだんのカード・常設カード・法則・エントロピー。`,
-  disc: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野12種）。どの2枚かは、対戦で見つけてください。`,
+  disc: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野${DISCOVERIES_PER_FIELD}種）。どの2枚かは、対戦で見つけてください。`,
   merge: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれるカード（大発見でないもの）。どの2枚かは、対戦で見つけてください。`,
 };
 function v() {
@@ -89,9 +90,9 @@ var y = document.getElementById(`cards`);
 function b() {
   let { tab: t, field: n } = v(),
     i = [
-      [`cards`, `カード ${r().length + 1}`],
-      [`disc`, `★ 大発見 ${e.length}`],
-      [`merge`, `◆ 発見 ${a().length}`],
+      [`cards`, `カード ${activeCardIds().length + 1}`],
+      [`disc`, `★ 大発見 ${DISCOVERY_IDS.length}`],
+      [`merge`, `◆ 発見 ${namedFindPairs().length}`],
     ]
       .map(
         ([e, n]) =>
@@ -109,7 +110,7 @@ function b() {
     <a class="btn sub cl-back" href="./">← フィジクス・ラボを開く</a>
     <div class="tabs">${i}</div><p class="small lead">${_[t]}</p><div class="fieldpick">${l}</div>${u}</div>`;
 }
-(n(),
+(ensureArtDefs(),
   addEventListener(`hashchange`, () => {
     (b(), scrollTo(0, 0));
   }),
