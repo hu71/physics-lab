@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261218222018.js";
+} from "./fields-20261218225050.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261218222018.js";
+} from "./view-20261218225050.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -296,7 +296,7 @@ var DEFAULT_PARAMS = {
     fieldShelf: fieldTable(`basics`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-1`,
+  RULES_VERSION = `9s-2`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -3163,13 +3163,15 @@ var Game = class r {
             (e === this.cur ? (e.J += 1) : (e.nextJ += 1), this.log(e.idx, `フェルミ＝ディラック統計：+1J`, `law`)));
         return;
       }
-      let s = this.s.params.solidBreakDmg ?? 2;
+      // 周の終わりに室温へ戻ったとき（natural）は、状態を失うだけでダメージなし（後手だけが弱ったまま先手の番を迎えるのを防ぐ）
+      let s = this.natural ? 0 : (this.s.params.solidBreakDmg ?? 2);
       (this.log(
         e.idx,
-        `${a ? `クエンチ` : `キャリア凍結`}：${i.name}の${a ? `秩序相がこわれた` : `導通が止まった`}（${s}ダメージ）`,
+        `${a ? `クエンチ` : `キャリア凍結`}：${i.name}の${a ? `秩序相がこわれた` : `導通が止まった`}${s ? `（${s}ダメージ）` : `（室温への戻りなのでダメージなし）`}`,
         `attack`,
       ),
         this.onPhase?.({ kind: a ? `quench` : `freeze`, uid: t.uid, dmg: s }));
+      if (!s) return;
       this.breaking = !0;
       try {
         await this.damage(t, s);

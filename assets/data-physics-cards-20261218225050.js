@@ -395,7 +395,7 @@ export default [
   {"id":"F09","name":"発電タービン","field":"fluid","type":"device","cost":4,"hp":5,"text":"【出口】出た圧力1につき+2J（ターンの終わりの流れなら、次の自分のターンに）。","physics":"水の流れで羽根車を回し、発電機を動かす。","art":"F09","mod":"","fx":{"exit":[["J_per_pr",2]]},"archetype":"共通"},
   {"id":"F10","name":"ピトー管","field":"fluid","type":"device","cost":2,"hp":5,"text":"【毎ターン】カードを1枚引く。自分の圧力の合計が4以上なら、さらに+1J。","physics":"流れに向けた管の圧力から、流れの速さを測る。飛行機の速度計にも使われる。","art":"F10","mod":"","fx":{"turn":[["draw",1],["J_if_prsum",4,1]]},"archetype":"共通"},
   {"id":"F11","name":"気泡","field":"fluid","type":"particle","cost":1,"power":0,"hp":3,"text":"【速攻】","physics":"水の中の空気の泡。軽いので、流れにすぐ乗って運ばれる。","art":"F11","mod":"","fx":{"flags":["haste"]},"archetype":"噴射型"},
-  {"id":"F12","name":"水滴","field":"fluid","type":"particle","cost":2,"power":0,"hp":4,"text":"","physics":"表面張力で丸くなった、小さな水のつぶ。","art":"F12","mod":"","fx":{},"archetype":"共通"},
+  {"id":"F12","name":"水滴","field":"fluid","type":"particle","cost":1,"power":0,"hp":4,"text":"","physics":"表面張力で丸くなった、小さな水のつぶ。","art":"F12","mod":"","fx":{},"archetype":"共通"},
   {"id":"F13","name":"木の葉","field":"fluid","type":"particle","cost":2,"power":0,"hp":4,"text":"左から圧力が流れこむたびに、さらに圧力+1。","physics":"水に浮かんだ木の葉は、流れに乗って下流へ運ばれていく。","art":"F13","mod":"","fx":{"flags":["leaf"]},"archetype":"長いパイプ型"},
   {"id":"F14","name":"ヨット","field":"fluid","type":"particle","cost":5,"power":0,"hp":5,"text":"帆で受ける：上の圧力1につき、さらに力+1。","physics":"帆で風（空気の流れ）を受けて進む船。","art":"F14","mod":"","fx":{"flags":["sail"]},"archetype":"噴射型"},
   {"id":"F15","name":"潜水艦","field":"fluid","type":"particle","cost":5,"power":0,"hp":6,"text":"相手の実験からダメージを受けない。","physics":"タンクの水の量を変えて浮力を調節し、浮いたりしずんだりする（アルキメデスの原理）。","art":"F15","mod":"","fx":{"flags":["sub_exp"]},"archetype":"妨害型"},
@@ -470,7 +470,7 @@ export default [
   {"id":"CL6","name":"マティーセンの法則","field":"solid","type":"law","cost":0,"text":"秩序相でも導通でもない粒子の耐久+1（全員）。","physics":"金属の電気抵抗は、不純物による分と、熱の振動による分の足し算になる（1864年）。","art":"CL6","mod":"","fx":{"law":"matthiessen"},"archetype":"共通"},
   {"id":"S37","name":"保冷剤","field":"solid","type":"experiment","cost":1,"text":"場の温度−1。","physics":"こおらせた中身がとけるあいだ、まわりの熱をうばい続ける。","art":"S37","mod":"","fx":{"play":[["temp",-1]]},"archetype":"冷やす派"},
   {"id":"S38","name":"使い捨てカイロ","field":"solid","type":"experiment","cost":1,"text":"場の温度+1。","physics":"鉄の粉が空気中の酸素と結びつくときの熱で温める。","art":"S38","mod":"","fx":{"play":[["temp",1]]},"archetype":"温める派"},
-  {"id":"S39","name":"冷却スプレー","field":"solid","type":"experiment","cost":2,"text":"相手の粒子1体の力−2（その持ち主の次のターンの終わりまで）。","physics":"液体が一気に蒸発するときに、熱をうばって冷やす。","art":"S39","mod":"","fx":{"play":[["debuff",2]]},"archetype":"冷やす派"},
-  {"id":"S40","name":"はんだごて","field":"solid","type":"experiment","cost":2,"text":"相手の粒子・装置1つに1ダメージ。","physics":"先を約350℃に熱して、はんだをとかして部品をつなぐ。","art":"S40","mod":"","fx":{"play":[["dmg_any",1]]},"archetype":"温める派"},
+  {"id":"S39","name":"冷却スプレー","field":"solid","type":"experiment","cost":3,"text":"相手の粒子・装置が3つ以上あれば、その相手の粒子・装置すべてに1ダメージ。","physics":"液体が一気に蒸発するときに、熱をうばって冷やす。","art":"S39","mod":"","fx":{"play":[["dmg_all_if",3,1]]},"archetype":"共通"},
+  {"id":"S40","name":"はんだごて","field":"solid","type":"experiment","cost":2,"text":"相手の粒子・装置が2つ以上あれば、その相手の粒子・装置1つに2ダメージ。","physics":"先を約350℃に熱して、はんだをとかして部品をつなぐ。","art":"S40","mod":"","fx":{"play":[["dmg_one_if",2,2]]},"archetype":"共通"},
   {"id":"JC","name":"格子欠陥","field":"solid","type":"junk","cost":0,"text":"いらないカード。出せない。「削る」（2J）でデッキから外せる。","physics":"きれいに並んだ結晶の中で、原子が抜けたりずれたりした所。電気や熱の流れをじゃまする。","art":"JC","mod":"","fx":{},"archetype":"共通"},
 ];

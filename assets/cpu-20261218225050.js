@@ -1,10 +1,10 @@
 import {
   FIELD_IDS,
-} from "./fields-20261218222018.js";
+} from "./fields-20261218225050.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261218222018.js";
+} from "./rules-20261218225050.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +16,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261218222018.js";
+} from "./view-20261218225050.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -492,8 +492,8 @@ function levelTitles(e) {
 }
 // 物性のカードの派（カードのデータの archetype と同じ。読み込んだカードは archetype をもたないので、ここで表にする）
 var SOLID_FACTION = Object.fromEntries([
-  ...`C01 C02 C03 C04 C09 C10 C11 C12 C13 C19 C20 C21 C22 C23 C24 C31 C32 S37 S39`.split(` `).map((e) => [e, -1]),
-  ...`C05 C06 C07 C08 C14 C15 C16 C17 C18 C25 C26 C27 C28 C29 C30 C33 C34 S38 S40`.split(` `).map((e) => [e, 1]),
+  ...`C01 C02 C03 C04 C09 C10 C11 C12 C13 C19 C20 C21 C22 C23 C24 C31 C32 S37`.split(` `).map((e) => [e, -1]),
+  ...`C05 C06 C07 C08 C14 C15 C16 C17 C18 C25 C26 C27 C28 C29 C30 C33 C34 S38`.split(` `).map((e) => [e, 1]),
 ]);
 // 物性：冷やす派だけのカードは−1、温める派だけのカードは+1、どちらでもないカードは0
 var SOLID_ACTS = new Set([
