@@ -1,23 +1,25 @@
-import "./preload-20261220025553.js";
+import "./preload-20261220030910.js";
 import {
   DISCOVERIES_PER_FIELD,
   FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261220025553.js";
+} from "./fields-20261220030910.js";
 import {
   DISCOVERY_IDS,
   activeCardIds,
   cardHTML,
-  controlArtMotion,
+  applyCardLook,
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261220025553.js";
+} from "./view-20261220030910.js";
 var o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
 try {
-  let e = JSON.parse(localStorage.getItem(`pl-settings`) ?? `{}`).theme;
+  let t = JSON.parse(localStorage.getItem(`pl-settings`) ?? `{}`),
+    e = t.theme;
+  applyCardLook(t);
   (e === `A` || e === `B` || e === `C`) && (document.body.className = `theme-${e}`);
 } catch {}
 var l = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
@@ -112,7 +114,6 @@ function b() {
     <div class="tabs">${i}</div><p class="small lead">${_[t]}</p><div class="fieldpick">${l}</div>${u}</div>`;
 }
 (ensureArtDefs(),
-  controlArtMotion(),
   addEventListener(`hashchange`, () => {
     (b(), scrollTo(0, 0));
   }),

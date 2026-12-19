@@ -7669,23 +7669,23 @@ body.tlow:after {
   .phfx, .phwash { display: none; }
   .tb-needle.mv { animation: none; }
 }
-/* 軽くする（2026-12-20）：小さいカードの光る飾りは、触っているとき（artplay）だけ動かす。大きく表示したカードは今までどおり */
-body .mini.card.disc:not(.artplay),
-body .mini.card.disc:not(.artplay):after,
-body .mini.card.disc:not(.artplay) .frame:after,
-body .mini.card.find:not(.artplay) .frame:after,
-body .mini.card.disc:not(.artplay) .c.star,
-body .cl-grid .card.disc:not(.artplay),
-body .cl-grid .card.disc:not(.artplay):after,
-body .cl-grid .card.disc:not(.artplay) .frame:after,
-body .cl-grid .card.find:not(.artplay) .frame:after,
-body .cl-grid .card.disc:not(.artplay) .c.star {
+/* 軽くする（2026-12-20）：小さいカードの光る飾りは動かさない。大きく表示したカードは今までどおり */
+body .mini.card.disc,
+body .mini.card.disc:after,
+body .mini.card.disc .frame:after,
+body .mini.card.find .frame:after,
+body .mini.card.disc .c.star,
+body .cl-grid .card.disc,
+body .cl-grid .card.disc:after,
+body .cl-grid .card.disc .frame:after,
+body .cl-grid .card.find .frame:after,
+body .cl-grid .card.disc .c.star {
   animation: none;
 }
-body .mini.card.disc:not(.artplay) .frame:after,
-body .mini.card.find:not(.artplay) .frame:after,
-body .cl-grid .card.disc:not(.artplay) .frame:after,
-body .cl-grid .card.find:not(.artplay) .frame:after {
+body .mini.card.disc .frame:after,
+body .mini.card.find .frame:after,
+body .cl-grid .card.disc .frame:after,
+body .cl-grid .card.find .frame:after {
   background-position: 150% 0;
 }
 /* 光の枠は、数回光ったら止める（枠は残る） */
@@ -7712,3 +7712,55 @@ body .cl-grid .card.find:not(.artplay) .frame:after {
 .modal {
   background: #0a0c12b8;
 }
+
+/* 設定「カードの見た目」。--cf：枠の色、--cp：地の色、--ci：地の色に合う文字の色、--cp0：テーマの標準の地の色 */
+body { --cp0: var(--card); --cpt: #1f293726; }
+body.theme-A { --cp0: #efe1c0; }
+body.theme-C { --cp0: #061430; --cpt: #e0f2fe26; }
+[data-card-paper] body { --cpt: color-mix(in srgb, var(--ci) 15%, transparent); }
+[data-card-frame] body .card:not(.disc, .find, .ent) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cf) 65%, #fff), var(--cf) 40%, color-mix(in srgb, var(--cf) 75%, #fff) 60%, color-mix(in srgb, var(--cf) 70%, #000));
+  border-color: var(--cf);
+}
+[data-card-paper] body .card:not(.disc, .find, .ent) .frame { background: var(--cp); }
+[data-card-paper] body:not(.theme-B) .card:not(.disc, .find, .ent) .nm,
+[data-card-paper] body .mini.card:not(.disc, .find, .ent) .ty { color: var(--ci); }
+[data-card-paper] body:not(.theme-B) .big.card:not(.disc, .find, .ent) .hd,
+[data-card-paper] body .big.card:not(.disc, .find, .ent) :is(.tx, .ph, .st) {
+  color: var(--ci);
+  background-color: var(--cp);
+}
+[data-card-design="simple"] body .card:not(.disc, .find, .ent) { background: var(--cf, var(--fc)); }
+[data-card-design="simple"] body .card:not(.disc, .find, .ent) .frame { background: var(--cp, var(--cp0)); box-shadow: none; }
+[data-card-design="double"] body .mini.card:not(.disc, .find, .ent) .frame:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--cf, var(--fc));
+  border-radius: calc(var(--w) * 0.06);
+  pointer-events: none;
+}
+[data-card-design="double"] body .big.card:not(.disc, .find, .ent) { outline: 2px solid var(--cf, var(--fc)); outline-offset: 3px; }
+[data-card-design="grid"] body { --cpat: linear-gradient(var(--cpt) 1px, transparent 1px), linear-gradient(90deg, var(--cpt) 1px, transparent 1px); --cps: 8px 8px; }
+[data-card-design="dots"] body { --cpat: radial-gradient(var(--cpt) 1.6px, transparent 2px); --cps: 8px 8px; }
+[data-card-design="stripe"] body { --cpat: repeating-linear-gradient(135deg, var(--cpt) 0 3px, transparent 3px 9px); --cps: auto; }
+:is([data-card-design="grid"], [data-card-design="dots"], [data-card-design="stripe"]) body .mini.card:not(.disc, .find, .ent) .frame:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cpat);
+  background-size: var(--cps);
+  pointer-events: none;
+}
+:is([data-card-design="grid"], [data-card-design="dots"], [data-card-design="stripe"]) body .mini.card:not(.disc, .find, .ent) :is(.nm, .art, .ty) { position: relative; }
+:is([data-card-design="grid"], [data-card-design="dots"], [data-card-design="stripe"]) body .big.card:not(.disc, .find, .ent) :is(.hd, .tx, .ph, .st) {
+  background-image: var(--cpat);
+  background-size: var(--cps);
+}
+.cardsample { display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 8px; }
+.page h3 { margin: 10px 0 4px; font-size: 13px; }
+.cardcolors i { display: inline-block; width: 14px; height: 14px; margin-right: 5px; border: 1px solid #8888; border-radius: 50%; vertical-align: -2px; }
+.cardcolors label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 2px 14px 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 13px; font-weight: 700; cursor: pointer; }
+.cardcolors label.on { background: var(--btn); color: var(--btnink); }
+.cardcolors input { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+[data-card-frame] body.theme-C .big.card:not(.disc, .find, .ent) .art { background-color: #061430; }

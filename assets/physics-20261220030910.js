@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220025553.js";
+} from "./fields-20261220030910.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220025553.js";
+} from "./cpu-20261220030910.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220025553.js";
+} from "./main-20261220030910.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220025553.js";
+} from "./net-20261220030910.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,14 +53,15 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220025553.js";
+} from "./rules-20261220030910.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
   SUPPLY_IDS,
   activeCardIds,
   cardHTML,
-  controlArtMotion,
+  CARD_DESIGNS,
+  applyCardLook,
   ensureArtDefs,
   escapeHTML,
   getCard,
@@ -73,7 +74,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220025553.js";
+} from "./view-20261220030910.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2678,13 +2679,22 @@ function profileById(e) {
 }
 var NEWS = [
     {
+      id: `2026-12-20-cardlook`,
+      date: `2026-12-20`,
+      title: `カードの色とデザインを選べるようになりました`,
+      items: [
+        `設定の「表示」に「カードの見た目」を足しました。枠の色・地の色・デザイン（方眼・水玉・しまなど）を選べます。好きな色も作れます。`,
+        `変わるのは自分の画面のカードだけです。大発見（金）と発見（銀）は変わりません。`,
+      ],
+    },
+    {
       id: `2026-12-20-light`,
       date: `2026-12-20`,
       title: `動作を軽くしました`,
       items: [
         `ホーム・図鑑・対戦の画面で、端末にかかる負荷を減らしました。`,
-        `カードの絵は、カードに触れたときと、大きく表示したときに動きます。`,
-        `設定の「動きを減らす」を選ぶと、カードの絵と光る飾りも止まります。`,
+        `カードの絵は、動かない絵にしました。`,
+        `設定の「動きを減らす」を選ぶと、光る飾りも止まります。`,
       ],
     },
     {
@@ -5903,6 +5913,15 @@ function patchHTML(root, html) {
     };
   patch(root, box.content);
 }
+// 設定「カードの見た目」の色の候補（空は標準）
+var CARD_FRAME_COLORS = [
+    [``, `標準`], [`#b91c1c`, `赤`], [`#ea580c`, `オレンジ`], [`#15803d`, `緑`], [`#1d4ed8`, `青`],
+    [`#7e22ce`, `紫`], [`#db2777`, `ピンク`], [`#94a3b8`, `銀`], [`#1f2937`, `黒`],
+  ],
+  CARD_PAPER_COLORS = [
+    [``, `標準`], [`#ffffff`, `白`], [`#fdf3d8`, `クリーム`], [`#dbeafe`, `水色`], [`#dcfce7`, `若草`],
+    [`#fce7f3`, `桜`], [`#e5e7eb`, `灰色`], [`#1e293b`, `夜`], [`#111111`, `黒`],
+  ];
 var HAND_TYPE_ORDER = { energy: 0, particle: 1, device: 2, experiment: 3, paper: 4, law: 5, junk: 6, entropy: 7 },
   waitMs = (e) => new Promise((t) => setTimeout(t, e)),
   FIELD_CHOICES = [[`random`, `おまかせ`], ...FIELDS.map((e) => [e.id, e.name])];
@@ -6455,8 +6474,16 @@ var PhysicsApp = class {
           let e = document.getElementById(t.id + `-v`);
           (e && (e.textContent = t.value), t.id === `sfxvol` && playSound(`buy`));
         }
+        // 「好きな色」：選んでいる間は色だけ変え、決めたら（change）設定画面を描き直す
+        if (t.dataset.look) {
+          ((this.st[t.dataset.look] = t.value), applyCardLook(this.st), saveSettings(this.st));
+          return;
+        }
         (t.id === `code` && (this.codeInput = t.value.replace(/\D/g, ``).slice(0, 4)),
           t.id === `friendname` && (this.friendName = t.value.slice(0, 12)));
+      }),
+      e.addEventListener(`change`, (e) => {
+        e.target.dataset?.look && this.render();
       }),
       e.addEventListener(`dragstart`, (e) => {
         let t = e.target.closest(`[data-hand]`);
@@ -6549,6 +6576,7 @@ var PhysicsApp = class {
   applyTheme() {
     document.body.className = `theme-${this.st.theme}`;
     this.applyMotion();
+    applyCardLook(this.st);
   }
   // 「動きを減らす」のとき、くり返す飾りも止める（view.css の data-motion）
   applyMotion() {
@@ -6679,6 +6707,15 @@ var PhysicsApp = class {
         break;
       case `practiceclose`:
         ((this.practiceOpen = !1), this.closeModal(), this.render());
+        break;
+      case `cardDesign`:
+      case `cardFrame`:
+      case `cardPaper`:
+        ((this.st[n] = r), applyCardLook(this.st), saveSettings(this.st), this.render());
+        break;
+      case `cardreset`:
+        ((this.st.cardDesign = `std`), (this.st.cardFrame = this.st.cardPaper = ``));
+        (applyCardLook(this.st), saveSettings(this.st), this.render());
         break;
       case `font`:
         ((this.st.font = r), this.applyFont(), saveSettings(this.st), this.render());
@@ -8178,17 +8215,25 @@ var PhysicsApp = class {
       },
       memo = (this.fitMemo ??= new Map());
     e.style.height = t * now === 1 ? `` : `calc(100dvh / ${t * now})`;
-    over();
+    let turn = this.screen === `battle` && [innerWidth, innerHeight, t, this.game?.s.round, this.game?.cur?.idx].join(),
+      spill = over();
+    // 対戦のターンの途中は、はみ出しが前より増えたときだけ測り直す（大きさが細かく変わらず、計算も減る）。
+    // 傾けた手札は、いちばん縮めても少しはみ出すので、合わせ終わったときのはみ出し（fitLeft）と比べる
+    if (turn && turn === this.fitTurn && spill <= Math.max(2, this.fitLeft + 1)) return;
+    ((this.fitTurn = turn), (this.fitLeft = spill));
     let first = key,
       known = memo.get(key);
     if (known === now) return;
-    if (known && (apply(known), known <= 0.6 || over() <= 2)) return;
+    if (known) {
+      (apply(known), (this.fitLeft = over()));
+      if (known <= 0.6 || this.fitLeft <= 2) return;
+    }
     apply(1);
     let i = over(),
       r = 1;
     for (let k = 0; k < 8 && i > 2 && r > 0.6; k++)
       ((r = Math.max(0.6, r * Math.min(0.97, e.clientHeight / (e.clientHeight + i)))), apply(r), (i = over()));
-    (memo.size > 400 && memo.clear(), memo.set(first, r), memo.set(key, r));
+    ((this.fitLeft = i), memo.size > 400 && memo.clear(), memo.set(first, r), memo.set(key, r));
   }
   isStandalone() {
     try {
@@ -8616,7 +8661,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 02:55`,
+          build: `2026-12-20 03:09`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10477,7 +10522,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 02:55</p></div>`;
+      <p class="small verline">版：2026-12-20 03:09</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11048,6 +11093,26 @@ var PhysicsApp = class {
       `<div class="sheet">${cardHTML(e, { recipe: !!n })}${cardGlossaryHTML(e)}${r}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
     );
   }
+  // 設定の「カードの見た目」
+  cardLookHTML() {
+    let e = this.st,
+      row = (key, title, list) => {
+        let now = e[key] ?? ``,
+          own = now && !list.some(([c]) => c === now);
+        return `<h3>${title}</h3><div class="opts cardcolors">${list
+          .map(
+            ([c, name]) =>
+              `<button class="${now === c ? `on` : ``}" data-a="${key}" data-v="${c}">${c ? `<i style="background:${c}"></i>` : ``}${name}</button>`,
+          )
+          .join(``)}<label class="${own ? `on` : ``}"><input type="color" data-look="${key}" value="${now || `#888888`}">好きな色</label></div>`;
+      };
+    return `<h2>カードの見た目</h2>
+        <div class="cardsample">${[`N01`, `M06`, `E01`, `W05`].map((e) => miniCardHTML(e)).join(``)}</div>
+        <h3>デザイン</h3><div class="opts">${CARD_DESIGNS.map(([t, n]) => this.opt(`cardDesign`, t, n, (e.cardDesign ?? `std`) === t)).join(``)}</div>
+        ${row(`cardFrame`, `枠の色`, CARD_FRAME_COLORS)}${row(`cardPaper`, `地の色`, CARD_PAPER_COLORS)}
+        <p class="small">自分の画面のカードだけが変わります。大発見（金）と発見（銀）は変わりません。</p>
+        <div class="opts"><button data-a="cardreset">カードの見た目を標準に戻す</button></div>`;
+  }
   settingsHTML() {
     let e = this.st;
     return `<div class="page"><h1>設定</h1>
@@ -11067,7 +11132,7 @@ var PhysicsApp = class {
         this.setTab === `look`
           ? `<h2>見た目</h2><div class="opts">${this.opt(`theme`, `A`, `重厚な実験室`, e.theme === `A`)}${this.opt(`theme`, `B`, `ポップ`, e.theme === `B`)}${this.opt(`theme`, `C`, `SF研究所`, e.theme === `C`)}</div>
         <h2>文字の大きさ</h2><div class="opts">${this.opt(`font`, `s`, `小さい`, e.font === `s`)}${this.opt(`font`, `m`, `ふつう`, e.font === `m`)}${this.opt(`font`, `l`, `大きい`, e.font === `l`)}</div>
-        <h2>動き（演出）</h2><div class="opts">${this.opt(`motion`, `on`, `ふつう`, e.motion)}${this.opt(`motion`, `off`, `動きを減らす`, !e.motion)}</div>`
+        <h2>動き（演出）</h2><div class="opts">${this.opt(`motion`, `on`, `ふつう`, e.motion)}${this.opt(`motion`, `off`, `動きを減らす`, !e.motion)}</div>${this.cardLookHTML()}`
           : this.setTab === `sound`
             ? `<h2>音</h2><div class="opts">${this.opt(`sound`, `on`, `鳴らす`, e.sound)}${this.opt(`sound`, `off`, `鳴らさない`, !e.sound)}</div>
         <div class="vol"><label for="bgmvol">BGM</label><input type="range" id="bgmvol" min="0" max="100" step="5" value="${e.bgmVol}"><b id="bgmvol-v">${e.bgmVol}</b></div>
@@ -11086,7 +11151,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 02:55（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 03:09（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11419,7 +11484,7 @@ var PhysicsApp = class {
   }
 };
 function startPhysics(e) {
-  (ensureArtDefs(), (window.__app = new PhysicsApp(e)), controlArtMotion(() => window.__app.st.motion !== !1));
+  (ensureArtDefs(), (window.__app = new PhysicsApp(e)));
 }
 if (
   ((window.__view = { mini: miniCardHTML, big: cardHTML }),
