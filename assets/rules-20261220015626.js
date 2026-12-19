@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261220014313.js";
+} from "./fields-20261220015626.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261220014313.js";
+} from "./view-20261220015626.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -203,7 +203,7 @@ function shuffleInPlace(e, t) {
     ((t[n] = t[r]), (t[r] = i));
   }
 }
-var LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S39`, `S40`]),
+var LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S39`, `S40`, ...Array.from({ length: 10 }, (e, t) => `S${41 + t}`)]),
   BUY_LIMITS = { N02: 1, N10: 2, N04: 1, ...Object.fromEntries([...LIMITED_BASIC_IDS].map((e) => [e, 2])) };
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
@@ -296,7 +296,7 @@ var DEFAULT_PARAMS = {
     fieldShelf: fieldTable(`basics`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-9`,
+  RULES_VERSION = `9s-10`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {

@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220014313.js";
+} from "./fields-20261220015626.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220014313.js";
+} from "./cpu-20261220015626.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220014313.js";
+} from "./main-20261220015626.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220014313.js";
+} from "./net-20261220015626.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220014313.js";
+} from "./rules-20261220015626.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -72,7 +72,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220014313.js";
+} from "./view-20261220015626.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2676,19 +2676,6 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
-    {
-      id: `2026-12-20-rel-discovery`,
-      date: `2026-12-20`,
-      title: `相対論の大発見の★と、うなりの調整`,
-      items: [
-        `重力波の検出：「出したとき、DP+2」→「出したとき、DP+1」。`,
-        `銀河の回転とダークマター：「【毎ターン】カードを1枚引く」→「出したとき、カードを2枚引く」。`,
-        `パルサーの発見：「【毎ターン】DP+1」は、中性子星・ブラックホール・パルサーのどれかがあるときだけになりました。`,
-        `ウラシマ効果：「カードを1枚引く」→「DP+2」。`,
-        `宇宙の晴れ上がり：「DP+2」→「DP+3」。`,
-        `波の「うなり」：値段5J → 100J。`,
-      ],
-    },
     {
       id: `2026-12-19-solid-rest`,
       date: `2026-12-19`,
@@ -8572,7 +8559,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 01:43`,
+          build: `2026-12-20 01:56`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10432,7 +10419,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 01:43</p></div>`;
+      <p class="small verline">版：2026-12-20 01:56</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11041,7 +11028,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 01:43（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 01:56（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

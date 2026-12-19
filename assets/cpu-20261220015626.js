@@ -1,10 +1,10 @@
 import {
   FIELD_IDS,
-} from "./fields-20261220014313.js";
+} from "./fields-20261220015626.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261220014313.js";
+} from "./rules-20261220015626.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +16,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261220014313.js";
+} from "./view-20261220015626.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -50,7 +50,8 @@ function featureCardIds(e) {
       ((t = activeCardIds()
         .filter((t) => {
           let n = getCard(t);
-          return (n.field === e || t.startsWith(`N`)) && n.type !== `law` && n.type !== `paper`;
+          // 100Jのカードは学習のあとで足したので、入れない（入れると、学習ずみの重みとカードの並びがずれる）
+          return (n.field === e || t.startsWith(`N`)) && n.type !== `law` && n.type !== `paper` && (n.cost ?? 0) < 100;
         })
         .sort()),
       featureCardCache.set(e, t)),
