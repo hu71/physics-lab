@@ -7,7 +7,8 @@ import {
   FIELD_IDS,
   FIELD_NAMES,
   fieldTable,
-} from "./fields-20261219001932.js";
+  OFF_FIELD_IDS,
+} from "./fields-20261219220829.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -19,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261219001932.js";
+} from "./cpu-20261219220829.js";
 import {
   c as ee,
   currentUserId,
@@ -29,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261219001932.js";
+} from "./main-20261219220829.js";
 import {
   clientId,
   createRoom,
@@ -42,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261219001932.js";
+} from "./net-20261219220829.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -52,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261219001932.js";
+} from "./rules-20261219220829.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -71,7 +72,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261219001932.js";
+} from "./view-20261219220829.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -1284,7 +1285,7 @@ var SKIN_COLOR = `#f2c9a0`,
           `<path d="M23 38 Q28 35 32 38 Q36 35 41 38 Q38 42 32 40 Q26 42 23 38Z" fill="#d4d4d8" stroke="${INK_COLOR}" stroke-width="1.2"/>`,
       ),
     },
-  ];
+  ].filter((e) => !OFF_FIELD_IDS.includes(e.field));
 function researcherById(e) {
   return RESEARCHERS.find((t) => t.id === e);
 }
@@ -2361,7 +2362,7 @@ var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
     [`schrodinger`, `シュレーディンガー`],
     [`bernoulli`, `ベルヌーイ`],
     [`onnes`, `オネス`],
-  ];
+  ].filter(([e]) => researcherById(e));
 function discoveriesOfField(e) {
   return DISCOVERY_IDS.filter((t) => getCard(t).field.split(`+`)[0] === e);
 }
@@ -2676,14 +2677,13 @@ function profileById(e) {
 }
 var NEWS = [
     {
-      id: `2026-12-18-solid`,
-      date: `2026-12-18`,
-      title: `10番目の分野「🧊物性」ができました・カードの調整`,
-      page: `solid`,
+      id: `2026-12-19-cards`,
+      date: `2026-12-19`,
+      title: `相対論・流体のカードの調整と、大発見の★の見直し`,
       items: [
-        `新しい分野「物性」：温度で、物の性質を変えて戦います。冷やすと超伝導、温めると半導体がはたらきます。新しいカード42枚（いらないカードを含む）と常設カード4枚、大発見12種。くわしくは下の「物性の説明を見る」で。`,
-        `「10分野制覇」など、全分野の実績は、すでに取った人は取ったままです。これから取る人は、物性も含めた10分野が必要です。`,
-        `流体の放水：自分の圧力をすべて流す → 右端のカードの圧力だけを出す。値段3J → 6J。`,
+        `相対論の【予約】を、すべて2ターン長くしました。例：遠い星の光【予約2】→【予約4】／光時計【予約1】→【予約3】。大発見「ミュー粒子の寿命の延び」の★も同じです。`,
+        `相対論のワームホール：「自分の【予約】を1つ、今すぐ起こす。カードを1枚引く」→「自分の【予約】を1つ、1ターン早める。カードを1枚引く」。`,
+        `流体の放水：自分の圧力をすべて流す → 右端のカードの圧力だけを出す。値段6J → 4J。`,
         `流体のノズル：値段3J → 5J。ジェット噴射口：値段4J → 5J。水滴：値段2J → 1J。`,
         `大発見「飛行機の揚力」の★：圧力が3以上あるとき、相手の粒子から攻撃されなくなりました（実験のダメージは受けます）。`,
         `大発見の★を見直しました。材料と同じ効果をもう一度書いていたものは、重なった分をなくし、★には「大発見だけの効果」を書くようにしました。例：レーザーの★「+2J。カードを1枚引く」→「+2J」／動く音源の★「力−2、カードを1枚引く」→「カードを1枚引く」。`,
@@ -3951,7 +3951,7 @@ var KEYWORD_HELP = {
     [`フェルミ粒子`, `電子・陽子・中性子・クォーク・ミュー粒子・陽電子。`],
     [`DP`, `点（発見ポイント）。24点を先にめざす。`],
     [`コインを投げ`, `2回投げて、どちらかが表なら表（表になる確率は3/4）。`],
-  ],
+  ].filter(([e]) => !OFF_FIELD_IDS.includes(`solid`) || (e !== `温度調整` && e !== `場の温度`)),
   TYPE_HELP = {
     energy: `⚡ エネルギー源：出すとJ（エネルギー）が手に入る。Jはカードを買う・研究するのに使う。使ったら捨て札へ。`,
     particle: `● 粒子：実験台に残る。力（赤）と耐久（青）をもつ。力3以上なら、ターンの終わりに自動で計測されて+1点。攻撃もできる（出した次のターンから）。`,
@@ -3962,6 +3962,10 @@ var KEYWORD_HELP = {
     entropy: `∿ エントロピー：何の効果もない。手札をふさぐ。「削る」でも外せない（熱の分野のルール）。`,
     junk: `✖ いらないカード：何の効果もない。手札をふさぐ。2Jの「削る」でデッキから外せる。`,
   };
+if (OFF_FIELD_IDS.includes(`solid`)) for (let e of [`臨界`, `高温`]) delete KEYWORD_HELP[e];
+function termHelp(word) {
+  return TERM_HELP.find(([e]) => e === word)[1];
+}
 function cardGlossaryHTML(e) {
   let t = getCard(e),
     n = [];
@@ -4065,14 +4069,14 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-rel)"><b>相対論・宇宙</b>　<b>【予約】</b>で未来のターンに大きな効果を起こす。<br><small>特別ルール：1ターンに1回、<b>1J</b>で予約を1ターン早められる（時計のボタン。法則「等価原理」で0Jになることも）。</small></div>
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
-      <div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>　<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：自分の実験台の温度＝場の温度＋自分の温度調整。場の温度は周の終わりに1つ室温（5）へ戻る。状態を失うと<b>2ダメージ</b>（クエンチ／キャリア凍結）。周の終わりの戻りで失ったときは、ダメージなし</small></div>`,
+      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>　<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：自分の実験台の温度＝場の温度＋自分の温度調整。場の温度は周の終わりに1つ室温（5）へ戻る。状態を失うと<b>2ダメージ</b>（クエンチ／キャリア凍結）。周の終わりの戻りで失ったときは、ダメージなし</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
       body: () => `<dl class="gdl">${Object.entries(KEYWORD_HELP)
         .map(([e, t]) => `<dt>【${escapeHTML(e)}】</dt><dd>${t}</dd>`)
         .join(``)}
-      <dt>エントロピー</dt><dd>${TERM_HELP[0][1]}</dd><dt>廃棄</dt><dd>${TERM_HELP[1][1]}</dd></dl>`,
+      <dt>エントロピー</dt><dd>${termHelp(`エントロピー`)}</dd><dt>廃棄</dt><dd>${termHelp(`廃棄`)}</dd></dl>`,
     },
     {
       title: `研究と大発見`,
@@ -5746,7 +5750,7 @@ var typeOf = (e) => getCard(e).type,
         text: `<b>🌌相対論・宇宙</b>の分野へようこそ！ テーマは<b>「予約」</b>。<b>【予約n】</b>の効果は、すぐには起きず、<b>nターンあと</b>の自分のターンのはじめに起きます。そのかわり、効果が大きめです。`,
       },
       {
-        text: `手札の<b>遠い星の光</b>を使おう。今すぐ+1J、そして【予約2】で<b>2ターンあとに+3J</b>。（遠い星の光は、何年もかけて届く）`,
+        text: `手札の<b>遠い星の光</b>を使おう。今すぐ+1J、そして【予約4】で<b>4ターンあとに+3J</b>。（遠い星の光は、何年もかけて届く）`,
         enter: () => {
           ((e.p.hand = [`R01`, `R24`, `R36`, `N01`, `N01`]), (e.p.J = Math.max(e.p.J, 3)), (e.p.pend = []));
         },
@@ -5760,14 +5764,14 @@ var typeOf = (e) => getCard(e).type,
         done: () => loggedByMe(e, /相対論のルール/),
       },
       {
-        text: `あと1ターンになりました。<b>ワームホール</b>は、予約を<b>今すぐ</b>起こします（時空の近道）。使ってみよう。`,
+        text: `あと3ターンになりました。<b>ワームホール</b>は、予約を1つ<b>1ターン早めて</b>、カードを1枚引きます。使ってみよう。`,
         enter: () => {
           ((e.p.J = Math.max(e.p.J, 2)), e.p.hand.includes(`R24`) || e.p.hand.push(`R24`));
         },
-        done: () => (e.p.pend?.length ?? 0) === 0,
+        done: () => loggedByMe(e, /予約を1ターン早めた/) || (e.p.pend?.length ?? 0) === 0,
       },
       {
-        text: `+3J！ 予約を助けるカード：<b>光速に近い宇宙船</b>（毎ターン予約をすべて早める）、<b>光時計</b>（【予約1】で2枚引く）、<b>パルサー</b>（予約が起きるたび+1J）、<b>GPS衛星</b>（予約があれば+1J）。法則の<b>等価原理</b>が出ていると、重い天体がある人は予約を0Jで早められます。`,
+        text: `あと2ターンになりました！ 2ターンあとの自分のターンのはじめに+3Jが入ります。予約を助けるカード：<b>光速に近い宇宙船</b>（毎ターン予約をすべて早める）、<b>光時計</b>（【予約3】で2枚引く）、<b>パルサー</b>（予約が起きるたび+1J）、<b>GPS衛星</b>（予約があれば+1J）。法則の<b>等価原理</b>が出ていると、重い天体がある人は予約を0Jで早められます。`,
       },
       {
         text: `相対論の<b>大発見</b>は、<b>テーマ</b>タブで見られます（重力波の検出・宇宙の晴れ上がりなど）。これで相対論のチュートリアルはおしまい！`,
@@ -6105,7 +6109,7 @@ var HumanDecider = class {
             : i === `pending`
               ? `どの予約を今すぐ起こしますか？`
               : i === `hasten`
-                ? `どの予約を1ターン早めますか？`
+                ? `どの予約を早めますか？`
                 : i === `tutor`
                   ? `観察：山札か捨て札から、手札に加えるカードを選んでください`
                   : `どれにしますか？`,
@@ -8549,7 +8553,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-19 00:19`,
+          build: `2026-12-19 22:08`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10409,7 +10413,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-19 00:19</p></div>`;
+      <p class="small verline">版：2026-12-19 22:08</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11018,7 +11022,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-19 00:19（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-19 22:08（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

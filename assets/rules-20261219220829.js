@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261219001932.js";
+} from "./fields-20261219220829.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261219001932.js";
+} from "./view-20261219220829.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -296,7 +296,7 @@ var DEFAULT_PARAMS = {
     fieldShelf: fieldTable(`basics`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-6`,
+  RULES_VERSION = `9s-8`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -1525,9 +1525,12 @@ var Game = class r {
           this.log(e.idx, `${n.name}の山札にエントロピー${i}枚を入れた`, `info`);
           break;
         }
+        // pend_hasten：自分の予約を1つ、iターン早める（ワームホール）。pend_hasten1：1ターン（時空の近道）
+        case `pend_hasten`:
         case `pend_hasten1`:
         case `pend_delay_opp`: {
-          let t = r === `pend_hasten1`,
+          let t = r !== `pend_delay_opp`,
+            turns = r === `pend_hasten` ? i : 1,
             n = e;
           if (!t) {
             let t = this.opponents(e).filter((e) => e.pend?.length);
@@ -1547,29 +1550,29 @@ var Game = class r {
                     ),
                   );
           }
-          let i = n.pend ?? [];
-          if (!i.length) {
+          let list = n.pend ?? [];
+          if (!list.length) {
             this.log(e.idx, `予約がない`, `miss`);
             break;
           }
           let a = 0,
             o = this.deciders[e.idx];
-          i.length > 1 &&
+          list.length > 1 &&
             o.chooseOption &&
             (a = Math.max(
               0,
               Math.min(
-                i.length - 1,
+                list.length - 1,
                 await o.chooseOption(
                   this,
                   e.idx,
-                  i.map((e) => `${getCard(e.src).name}（あと${e.left}ターン）`),
+                  list.map((e) => `${getCard(e.src).name}（あと${e.left}ターン）`),
                   t ? `hasten` : `delay`,
-                  i.map((e) => e.src),
+                  list.map((e) => e.src),
                 ),
               ),
             ));
-          let c = i[a];
+          let c = list[a];
           if (!t) {
             ((c.left += 1),
               this.log(
@@ -1583,11 +1586,12 @@ var Game = class r {
             this.log(e.idx, `光速度不変の原理：カードの効果では予約を早められない`, `law`);
             break;
           }
-          if ((--c.left, c.left > 0)) {
-            this.log(e.idx, `${getCard(c.src).name}の予約を1ターン早めた（あと${c.left}ターン）`, `info`);
+          if (((c.left -= turns), c.left > 0)) {
+            this.log(e.idx, `${getCard(c.src).name}の予約を${turns}ターン早めた（あと${c.left}ターン）`, `info`);
             break;
           }
-          (i.splice(a, 1), await this.runFx(e, c.acts, getCard(c.src), `【予約】`, null), this.pendFired(e));
+          (this.log(e.idx, `${getCard(c.src).name}の【予約】を今すぐ起こした`, `info`),
+            list.splice(a, 1), await this.runFx(e, c.acts, getCard(c.src), `【予約】`, null), this.pendFired(e));
           break;
         }
         case `coin_p_up`:

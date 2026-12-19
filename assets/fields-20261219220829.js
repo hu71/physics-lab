@@ -2,7 +2,7 @@
 // id：保存データにも使う名前（変えない）／name：表示名／short：記録などに使う短い名前／icon・color：勝利画面などの印と色
 // winTitle：その分野で勝ったときの称号／junk：いらないカード／starter：最初の手札に入るカード（starterByField）
 // basics：常設の山にあるその分野のカード／seatJ：2人対戦の、先手・後手のはじめのJ／inWinGuide：遊び方「分野ごとの勝ち筋」にのせるか
-export const FIELDS = [
+const ALL_FIELDS = [
   { id: `mech`, name: `力学`, short: `力学`, icon: `⚙`, color: `#c2412d`, winTitle: `力学の使い手`, junk: `JM`, starter: `M05`, basics: [`S01`, `S02`, `S16`, `S17`], seatJ: [0, 1], inWinGuide: !0 },
   { id: `heat`, name: `熱`, short: `熱`, icon: `🔥`, color: `#d97314`, winTitle: `熱の使い手`, starter: `H05`, basics: [`S03`, `S18`, `S19`, `S32`], seatJ: [0, 2], inWinGuide: !0 },
   { id: `elec`, name: `電気`, short: `電気`, icon: `⚡`, color: `#2f6fd0`, winTitle: `電気の使い手`, junk: `JE`, starter: `E46`, basics: [`S04`, `S05`, `S20`, `S21`], seatJ: [0, 1], inWinGuide: !0 },
@@ -12,8 +12,11 @@ export const FIELDS = [
   { id: `rel`, name: `相対論・宇宙`, short: `相対論`, icon: `🌌`, color: `#4338ca`, winTitle: `宇宙の使い手`, junk: `JR`, starter: `R05`, basics: [`S12`, `S13`, `S28`, `S29`], seatJ: [0, 2], inWinGuide: !0 },
   { id: `qnt`, name: `量子`, short: `量子`, icon: `ψ`, color: `#0f9488`, winTitle: `量子の使い手`, starter: `Q12`, basics: [`S14`, `S15`, `S30`, `S31`], seatJ: [0, 1], inWinGuide: !0 },
   { id: `fluid`, name: `流体`, short: `流体`, icon: `💧`, color: `#0284c7`, winTitle: `流体の使い手`, junk: `JF`, starter: `F02`, basics: [`S33`, `S34`, `S35`, `S36`], seatJ: [0, 1], inWinGuide: !1 },
-  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], seatJ: [0, 1], inWinGuide: !1 },
+  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], seatJ: [0, 1], inWinGuide: !1, off: !0 },
 ];
+// off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
+export const FIELDS = ALL_FIELDS.filter((f) => !f.off);
+export const OFF_FIELD_IDS = ALL_FIELDS.filter((f) => f.off).map((f) => f.id);
 // 「分野の id → その項目」の表を作る（項目がない分野は入れない）
 export const fieldTable = (key) =>
   Object.fromEntries(FIELDS.filter((f) => f[key] !== void 0).map((f) => [f.id, f[key]]));

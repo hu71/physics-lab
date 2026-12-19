@@ -1,10 +1,10 @@
 import {
   FIELD_IDS,
-} from "./fields-20261219001932.js";
+} from "./fields-20261219220829.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261219001932.js";
+} from "./rules-20261219220829.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +16,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261219001932.js";
+} from "./view-20261219220829.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -756,7 +756,8 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     actValue(e, t) {
       let n = t[0];
       if (e.s.temp !== void 0 && SOLID_ACTS.has(n)) return this.solidActValue(e, t);
-      if (n === `delay`) return 0.85 * (t[2] ?? []).reduce((t, n) => t + this.actValue(e, n), 0);
+      // 予約は、起きるのが遅いほど値うちが下がる
+      if (n === `delay`) return 0.85 ** Math.max(1, t[1]) * (t[2] ?? []).reduce((t, n) => t + this.actValue(e, n), 0);
       if (n === `if_field`)
         return (
           0.45 * (t[2] ?? []).reduce((t, n) => t + this.actValue(e, n), 0) +
@@ -1118,6 +1119,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           tick: 0.8,
           J_if_pending: 0.5 * o * r,
           pending_now: 1,
+          pend_hasten: 1,
           mass_to_J: 2.5 * o * r,
           nova: 2.5 * a.aggro,
           dp_if_heavy: 0.6 * l * r,
