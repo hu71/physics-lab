@@ -7972,24 +7972,7 @@ body.theme-B .to-opt.any {
     --w: calc(116px + var(--grow));
   }
 }
-/* コンボと大当たり */
-#combo {
-  position: fixed;
-  z-index: 8600;
-  left: 50%;
-  top: 58%;
-  opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
-  color: #ffd66b;
-  font: 900 20px/1 var(--num), sans-serif;
-  -webkit-text-stroke: 4px #1b1208;
-  paint-order: stroke;
-}
-#combo b {
-  margin-right: 3px;
-  font-size: 38px;
-}
+/* 大当たり */
 .jackpot {
   position: fixed;
   z-index: 8600;

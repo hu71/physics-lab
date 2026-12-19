@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220035300.js";
+} from "./fields-20261220040058.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220035300.js";
+} from "./cpu-20261220040058.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220035300.js";
+} from "./main-20261220040058.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220035300.js";
+} from "./net-20261220040058.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220035300.js";
+} from "./rules-20261220040058.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -76,7 +76,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220035300.js";
+} from "./view-20261220040058.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -384,7 +384,6 @@ var note = (e) => 440 * 2 ** ((e - 69) / 12),
     }],
     dp: [1.3, 0.5, (k) => (run(k, 0, [79, 84, 88, 91], 0.055, 0.6, 0.26), k.boom(0.165, 0.18, 85, 0.35), shower(k, 0.25, 0.45, 7, 0.1))],
     jackpot: [2.6, 0.85, (k) => (riser(k, 0, 0.35, 0.3), hit(k, 0.36, 60, 0.85, 1.3), run(k, 0.4, [84, 88, 91, 96, 100, 103], 0.065, 0.6, 0.18), shower(k, 0.7, 1.4, 26, 0.12))],
-    combo: [1, 0.42, (k) => (run(k, 0, [84, 88, 91, 96, 100], 0.035, 0.45, 0.22), k.noise(0, 0.4, { type: `highpass`, f: 7e3, v: 0.12, a: 0.1 }))],
     research: [1.7, 0.5, (k) => (riser(k, 0, 0.5, 0.3), k.boom(0.52, 0.35, 65, 0.6), run(k, 0.52, [84, 88, 91, 96], 0.05, 0.7, 0.2))],
     discovery: [4.2, 0.92, (k) => {
       (riser(k, 0, 0.95, 0.42), hit(k, 1.02, 60, 1, 2.2), run(k, 1.06, [72, 76, 79, 84, 88, 91, 96, 100], 0.07, 0.8, 0.15));
@@ -406,11 +405,6 @@ var note = (e) => 440 * 2 ** ((e - 69) / 12),
     }],
     lose: [2.4, 0.5, (k) => ([[64, 60], [62, 59], [60, 57], [52, 45]].forEach((c, i) => chord(k, i * 0.28, c, 0, i === 3 ? 1.4 : 0.4, 0.18)), k.boom(0.84, 1, 40, 0.6))],
   },
-  // コンボ：ごほうびの音が短い間に続くと、音の高さが1段ずつ上がる（ターンが変わると戻る）
-  COMBO_SOUNDS = new Set([`play`, `buy`, `dp`, `coin`, `res`, `power`]),
-  COMBO_STEPS = [0, 2, 4, 5, 7, 9, 11, 12],
-  comboCount = 0,
-  comboAt = -1e5,
   soundCache = new Map(),
   soundLast = new Map();
 // 一度に5点以上入ったら、大当たりの音と演出にする。点を返す（5点未満なら0）
@@ -419,24 +413,6 @@ function bigPoints(text) {
   return n >= 5 ? n : 0;
 }
 var motionOn = () => document.documentElement.dataset.motion !== `off`;
-// 「3コンボ！」の表示。1つの要素を使い回し、動かすのは位置と透明度だけ
-function showCombo(n) {
-  if (!motionOn()) return;
-  let e = document.getElementById(`combo`);
-  (e || ((e = document.createElement(`div`)), (e.id = `combo`), document.body.appendChild(e)),
-    (e.innerHTML = `<b>${n}</b>コンボ！`),
-    e.getAnimations().forEach((a) => a.cancel()),
-    e.animate(
-      [
-        { transform: `translate(-50%,0) scale(.5)`, opacity: 0 },
-        { transform: `translate(-50%,0) scale(${Math.min(1.5, 1.15 + n * 0.03)})`, opacity: 1, offset: 0.14 },
-        { transform: `translate(-50%,0) scale(1)`, opacity: 1, offset: 0.3 },
-        { transform: `translate(-50%,0) scale(1)`, opacity: 1, offset: 0.8 },
-        { transform: `translate(-50%,-14px) scale(1)`, opacity: 0 },
-      ],
-      { duration: 1300, easing: `ease-out` },
-    ));
-}
 // 一度に5点以上入ったときの、大きな点の表示
 function showJackpot(n, who) {
   if (!motionOn()) return;
@@ -489,14 +465,7 @@ function playSound(name, field) {
   let now = performance.now(),
     ctx = ensureAudio();
   if (!ctx || !seGain || now - (soundLast.get(name) ?? -1e3) < 60) return;
-  let rate = /^(tap|attack)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1;
-  if (/^(turn|myturn|start)$/.test(name)) comboCount = 0;
-  if (COMBO_SOUNDS.has(name) && document.querySelector(`.battle`)) {
-    ((comboCount = now - comboAt < 2500 ? comboCount + 1 : 0), (comboAt = now));
-    rate = 2 ** (COMBO_STEPS[Math.min(comboCount, COMBO_STEPS.length - 1)] / 12);
-    comboCount >= 2 && showCombo(comboCount + 1);
-    comboCount > 0 && comboCount % 4 === 0 && setTimeout(() => playSound(`combo`), 130);
-  }
+  let rate = /^(tap|play|buy|attack|coin)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1;
   (soundLast.set(name, now),
     renderSound(name, field)
       .then((b) => {
@@ -2826,7 +2795,7 @@ var NEWS = [
       title: `対戦画面を見やすくしました`,
       items: [
         `手札の枚数が変わっても、画面の大きさやカードの間隔が変わらないようにしました。`,
-        `続けてカードを出すと「コンボ」、一度に5点以上入ると大きな点の表示が出ます。`,
+        `一度に5点以上入ると、大きな点の表示が出ます。`,
         `広い画面では、カードが大きくなります。スマホでは、棚のタブが1行に収まるようになりました。`,
         `SF研究所のテーマで、カードの数字が欠けていたのを直しました。`,
       ],
@@ -8857,7 +8826,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 03:53`,
+          build: `2026-12-20 04:00`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10718,7 +10687,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 03:53</p></div>`;
+      <p class="small verline">版：2026-12-20 04:00</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11347,7 +11316,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 03:53（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 04:00（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
