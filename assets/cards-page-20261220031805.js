@@ -1,9 +1,9 @@
-import "./preload-20261220030910.js";
+import "./preload-20261220031805.js";
 import {
   DISCOVERIES_PER_FIELD,
   FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261220030910.js";
+} from "./fields-20261220031805.js";
 import {
   DISCOVERY_IDS,
   activeCardIds,
@@ -12,7 +12,7 @@ import {
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261220030910.js";
+} from "./view-20261220031805.js";
 var o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);

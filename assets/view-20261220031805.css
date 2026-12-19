@@ -7764,3 +7764,33 @@ body.theme-C { --cp0: #061430; --cpt: #e0f2fe26; }
 .cardcolors label.on { background: var(--btn); color: var(--btnink); }
 .cardcolors input { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
 [data-card-frame] body.theme-C .big.card:not(.disc, .find, .ent) .art { background-color: #061430; }
+/* テーマ「ポップ」のまぶしさをおさえる（2026-12-20）：背景を少し暗く、真っ白の面を少し灰色に */
+body.theme-B {
+  --panel: #e8ecf1;
+  --bg2: #dde3ea;
+  --card: #eceff3;
+  --artbg: #e6eaef;
+  --shelf: #e8ecf1;
+  --bench: #a9d3b8;
+  --cp0: #eceff3;
+  background:
+    radial-gradient(60% 40% at 15% 10%, #d9cf8a80 0, #0000 60%),
+    radial-gradient(50% 40% at 90% 30%, #d3aac080 0, #0000 60%),
+    linear-gradient(#74b1cf, #8c95cc) fixed;
+}
+body.theme-B :is(.panel, .pill, .iconbtn, .chip, .hint, .info, .box, .pchip, .shelf, .oppfield),
+body.theme-B .btn.sub:not(.on),
+body.theme-B :is(.tabs, .opts) button:not(.on),
+body.theme-B .seg,
+body.theme-B .sheet {
+  background: #e8ecf1;
+}
+body.theme-B .bench {
+  background: #a9d3b8;
+}
+body.theme-B .lawbar {
+  background: #dcd3ea;
+}
+body.theme-B .card .art {
+  background: #e3e7ec;
+}
