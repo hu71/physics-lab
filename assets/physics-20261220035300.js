@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220033732.js";
+} from "./fields-20261220035300.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220033732.js";
+} from "./cpu-20261220035300.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220033732.js";
+} from "./main-20261220035300.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220033732.js";
+} from "./net-20261220035300.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220033732.js";
+} from "./rules-20261220035300.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -76,7 +76,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220033732.js";
+} from "./view-20261220035300.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -413,9 +413,46 @@ var note = (e) => 440 * 2 ** ((e - 69) / 12),
   comboAt = -1e5,
   soundCache = new Map(),
   soundLast = new Map();
-// 一度に5点以上入ったら、大当たりの音にする
+// 一度に5点以上入ったら、大当たりの音と演出にする。点を返す（5点未満なら0）
 function bigPoints(text) {
-  return Number(/DP\+(\d+)|\+(\d+)点/.exec(text ?? ``)?.slice(1).find(Boolean) ?? 0) >= 5;
+  let n = Number(/DP\+(\d+)|\+(\d+)点/.exec(text ?? ``)?.slice(1).find(Boolean) ?? 0);
+  return n >= 5 ? n : 0;
+}
+var motionOn = () => document.documentElement.dataset.motion !== `off`;
+// 「3コンボ！」の表示。1つの要素を使い回し、動かすのは位置と透明度だけ
+function showCombo(n) {
+  if (!motionOn()) return;
+  let e = document.getElementById(`combo`);
+  (e || ((e = document.createElement(`div`)), (e.id = `combo`), document.body.appendChild(e)),
+    (e.innerHTML = `<b>${n}</b>コンボ！`),
+    e.getAnimations().forEach((a) => a.cancel()),
+    e.animate(
+      [
+        { transform: `translate(-50%,0) scale(.5)`, opacity: 0 },
+        { transform: `translate(-50%,0) scale(${Math.min(1.5, 1.15 + n * 0.03)})`, opacity: 1, offset: 0.14 },
+        { transform: `translate(-50%,0) scale(1)`, opacity: 1, offset: 0.3 },
+        { transform: `translate(-50%,0) scale(1)`, opacity: 1, offset: 0.8 },
+        { transform: `translate(-50%,-14px) scale(1)`, opacity: 0 },
+      ],
+      { duration: 1300, easing: `ease-out` },
+    ));
+}
+// 一度に5点以上入ったときの、大きな点の表示
+function showJackpot(n, who) {
+  if (!motionOn()) return;
+  let e = addFxLayer(`jackpot`, `<b>+${n}点</b><small>${escapeHTML(who)}</small>`);
+  (fxRing({ left: innerWidth / 2, top: innerHeight * 0.4, width: 0, height: 0 }, `#ffd66b`, 2),
+    (e.animate(
+      [
+        { transform: `translate(-50%,-50%) scale(.2)`, opacity: 0 },
+        { transform: `translate(-50%,-50%) scale(1.35)`, opacity: 1, offset: 0.2 },
+        { transform: `translate(-50%,-50%) scale(.94)`, offset: 0.3 },
+        { transform: `translate(-50%,-50%) scale(1)`, opacity: 1, offset: 0.38 },
+        { transform: `translate(-50%,-50%) scale(1)`, opacity: 1, offset: 0.82 },
+        { transform: `translate(-50%,-80%) scale(1)`, opacity: 0 },
+      ],
+      { duration: 1700, easing: `ease-out` },
+    ).onfinish = () => e.remove()));
 }
 // 対戦の記録の文の先頭にあるカードの名前から、そのカードの分野を調べる
 function soundFieldOf(text) {
@@ -454,9 +491,10 @@ function playSound(name, field) {
   if (!ctx || !seGain || now - (soundLast.get(name) ?? -1e3) < 60) return;
   let rate = /^(tap|attack)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1;
   if (/^(turn|myturn|start)$/.test(name)) comboCount = 0;
-  if (COMBO_SOUNDS.has(name)) {
+  if (COMBO_SOUNDS.has(name) && document.querySelector(`.battle`)) {
     ((comboCount = now - comboAt < 2500 ? comboCount + 1 : 0), (comboAt = now));
     rate = 2 ** (COMBO_STEPS[Math.min(comboCount, COMBO_STEPS.length - 1)] / 12);
+    comboCount >= 2 && showCombo(comboCount + 1);
     comboCount > 0 && comboCount % 4 === 0 && setTimeout(() => playSound(`combo`), 130);
   }
   (soundLast.set(name, now),
@@ -2782,6 +2820,17 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-20-ui`,
+      date: `2026-12-20`,
+      title: `対戦画面を見やすくしました`,
+      items: [
+        `手札の枚数が変わっても、画面の大きさやカードの間隔が変わらないようにしました。`,
+        `続けてカードを出すと「コンボ」、一度に5点以上入ると大きな点の表示が出ます。`,
+        `広い画面では、カードが大きくなります。スマホでは、棚のタブが1行に収まるようになりました。`,
+        `SF研究所のテーマで、カードの数字が欠けていたのを直しました。`,
+      ],
+    },
     {
       id: `2026-12-20-sound`,
       date: `2026-12-20`,
@@ -7830,7 +7879,9 @@ var PhysicsApp = class {
         (s.innerHTML = `<div class="fh">${t}</div><div class="ft">${escapeHTML(r.text)}</div>`),
         (s.style.left = `${Math.min(innerWidth - 80, Math.max(80, o.left + o.width / 2))}px`));
       let c = (document.querySelector(`.battle .hud`)?.getBoundingClientRect().bottom ?? 50) + 44;
-      ((s.style.top = `${Math.max(c, o.top + 6 + a * 34)}px`),
+      // 相手の効果は、名前の下に出す（上の法則の文字に重ならないように）
+      let chip = i?.classList.contains(`pchip`);
+      ((s.style.top = `${Math.max(c, chip ? o.bottom + 54 + a * 34 : o.top + 6 + a * 34)}px`),
         document.body.appendChild(s),
         setTimeout(() => s.remove(), 4200));
     }
@@ -8046,12 +8097,19 @@ var PhysicsApp = class {
         [
           { transform: `translate(0,0) scale(1)`, opacity: 1 },
           {
+            transform: `translate(${(d - c.left) * 0.45}px,${(f - c.top) * 0.6 - 26}px) scale(1.12) rotate(-3deg)`,
+            opacity: 1,
+            offset: 0.45,
+          },
+          {
             transform: `translate(${d - c.left}px,${f - c.top}px) scale(${p})`,
             opacity: isUnitCard(getCard(o)) ? 0.9 : 0.2,
           },
         ],
         { duration: 380, delay: t * 70, easing: `cubic-bezier(.4,.1,.3,1)`, fill: `forwards` },
-      ).onfinish = () => u.remove();
+      ).onfinish = () => {
+        (u.remove(), isUnitCard(getCard(o)) && fxRing({ left: d, top: f, width: c.width * 0.85, height: c.height * 0.85 }, `#ffd66b`, 0.7));
+      };
     });
   }
   // ---- 物性の画面 ----
@@ -8319,6 +8377,7 @@ var PhysicsApp = class {
       now = this.fitNow ?? 1,
       apply = (r) => {
         ((this.fitNow = now = r),
+          (this.fitHeight = t * r),
           (e.style.zoom = r === 1 ? `` : String(r)),
           (e.style.height = t * r === 1 ? `` : `calc(100dvh / ${t * r})`));
       };
@@ -8336,9 +8395,20 @@ var PhysicsApp = class {
         return ((key = sizes.join()), i);
       },
       memo = (this.fitMemo ??= new Map());
-    e.style.height = t * now === 1 ? `` : `calc(100dvh / ${t * now})`;
-    let turn = this.screen === `battle` && [innerWidth, innerHeight, t, this.game?.s.round, this.game?.cur?.idx].join(),
-      spill = over();
+    // 同じ値の書きこみでも配置の計算がやり直しになるので、変わるときだけ書く
+    let heightKey = t * now;
+    heightKey !== this.fitHeight && (e.style.height = heightKey === 1 ? `` : `calc(100dvh / ${heightKey})`);
+    this.fitHeight = heightKey;
+    let turn = this.screen === `battle` && [innerWidth, innerHeight, t, this.game?.s.round].join(),
+      spill = over(),
+      before = now,
+      place = this.screen === `battle` ? [innerWidth, innerHeight, t].join() : ``,
+      same = place && this.fitPlace === place && this.fitGame === this.game,
+      // 同じ対戦の間は、少し余裕ができただけなら大きくしない（周が変わるたびに大きさが変わらないように）
+      settle = () => {
+        same && now > before && now < before * 1.15 && (apply(before), (this.fitLeft = over()));
+      };
+    ((this.fitPlace = place), (this.fitGame = this.game));
     // 対戦のターンの途中は、はみ出しが前より増えたときだけ測り直す（大きさが細かく変わらず、計算も減る）。
     // 傾けた手札は、いちばん縮めても少しはみ出すので、合わせ終わったときのはみ出し（fitLeft）と比べる
     if (turn && turn === this.fitTurn && spill <= Math.max(2, this.fitLeft + 1)) return;
@@ -8348,7 +8418,7 @@ var PhysicsApp = class {
     if (known === now) return;
     if (known) {
       (apply(known), (this.fitLeft = over()));
-      if (known <= 0.6 || this.fitLeft <= 2) return;
+      if (known <= 0.6 || this.fitLeft <= 2) return settle();
     }
     apply(1);
     let i = over(),
@@ -8356,6 +8426,7 @@ var PhysicsApp = class {
     for (let k = 0; k < 8 && i > 2 && r > 0.6; k++)
       ((r = Math.max(0.6, r * Math.min(0.97, e.clientHeight / (e.clientHeight + i)))), apply(r), (i = over()));
     ((this.fitLeft = i), memo.size > 400 && memo.clear(), memo.set(first, r), memo.set(key, r));
+    settle();
   }
   isStandalone() {
     try {
@@ -8645,6 +8716,7 @@ var PhysicsApp = class {
     return `<div class="coach${t.low ? ` low` : ``}${t.hand ? ` overhand` : ``}"><div class="cstep">${this.tut.field ? `${escapeHTML(FIELD_NAMES[this.tut.field] ?? ``)}のチュートリアル` : `遊び方`} ${this.tut.step + 1}/${e.length}</div><div class="ctext">${t.text}</div>${n}</div>`;
   }
   onGameEvent(e) {
+    e.kind === `dp` && !this.autoAll && bigPoints(e.text) && showJackpot(bigPoints(e.text), this.game?.s.players[e.player]?.name ?? ``);
     if (e.kind === `discovery`) {
       playSound(`discovery`);
       let t = this.game,
@@ -8785,7 +8857,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 03:37`,
+          build: `2026-12-20 03:53`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10646,7 +10718,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 03:37</p></div>`;
+      <p class="small verline">版：2026-12-20 03:53</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11275,7 +11347,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 03:37（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 03:53（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11451,7 +11523,7 @@ var PhysicsApp = class {
               )
               .join(``)
           : this.tab === `black`
-            ? `<div class="themecard"><b>闇市</b><span>この分野のカードがいつでも買える（何枚でも）。値段は<b>2倍</b></span></div>` +
+            ? `<div class="themecard"><b>闇市</b><span>この分野のカードがいつでも買える（何枚でも）。値段は約<b>1.5倍</b>（最低+2J）</span></div>` +
               (e.s.black ?? [])
                 .map((e, t) =>
                   blackType && getCard(e).type !== blackType
@@ -11523,7 +11595,10 @@ var PhysicsApp = class {
       }
       w.push({ id: e, i: t, n: 1 });
     });
+    // 手札の置き場所の数（少なくとも5）。ターンの間は、1枚減っただけならそのままにして、間隔が細かく変わらないようにする
     let te = w.length,
+      slotKey = [e.s.round, e.cur.idx, this.me].join(),
+      slots = (this.handSlots = { key: slotKey, n: Math.max(5, te, this.handSlots?.key === slotKey ? Math.min(this.handSlots.n, te + 1) : 0) }).n,
       re = w
         .map(({ id: t, i: c, n: l }) => {
           let d = o?.kind === `hand` && o.cands.includes(c),
@@ -11596,15 +11671,15 @@ var PhysicsApp = class {
         <div class="shelf"><div class="tabs">${this.opt(`tab`, `market`, `${iconSVG(`cart`, 16)}研究市場`, this.tab === `market`)}${this.opt(`tab`, `supply`, `${iconSVG(`cards`, 16)}常設の山`, this.tab === `supply`)}${e.s.black?.length ? this.opt(`tab`, `black`, `${iconSVG(`cart`, 16)}闇市`, this.tab === `black`) : ``}${e.s.themes?.length ? this.opt(`tab`, `theme`, `${iconSVG(`flask`, 16)}テーマ ${e.s.themes.filter((e) => e.by === null).length}${this.shelfNew ? `<span class="newtag tabnew">NEW</span>` : ``}`, this.tab === `theme`) : ``}
           ${e.s.fields && e.s.fields.length < 7 ? `<span class="fieldtag" data-a="fieldsinfo">${e.s.fields.map((e) => `<i style="--fc:var(--f-${e})">${FIELD_NAMES[e] ?? e}</i>`).join(``)}</span>` : ``}</div>
           ${this.tab === `black` ? `<div class="tabs kinds">${blackKinds}</div>` : ``}<div class="cardrow">${C}</div></div>${this.tempBarHTML()}
-        <div class="bench mine field"><span class="lbl">${this.spectate ? `${escapeHTML(i.name.replace(/（Lv\.\d+）$/, ``))}の実験台` : `あなたの実験台`} ${i.field.length}/${e.fieldCap()}</span><div class="cardrow">${i.field.map(f).join(``)}</div></div>
+        <div class="bench mine field"><span class="lbl">${this.spectate ? `${escapeHTML(i.name.replace(/（Lv\.\d+）$/, ``))}の実験台` : `あなたの実験台`} ${i.field.length}/${e.fieldCap()}</span><div class="cardrow" style="--n:${i.field.length}">${i.field.map(f).join(``) || `<div class="card ph"></div>`}</div></div>
         ${ue}<div class="spacer"></div>
       </div>
       <div class="sidelog loglist"><b>⚡ 今はたらいている効果</b><div class="actfx">${this.activeHTML()}</div><b>📜 対戦の記録</b>${fe}</div>
       ${de}<div class="mybar"><div class="orb">${i.J}<small>J</small></div>${e.fieldRule() === `elec` || (i.charge ?? 0) > 0 ? `<button class="corb${this.isMyTurn() && e.chargeToJLeft(i) > 0 ? ` canconv` : ``}" data-a="chargeinfo"><b>${i.charge ?? 0}</b><small>⚡/${e.chargeCap(i)}</small></button>` : ``}${se}<div class="chips">${le}</div>
         <div class="piles">${pileHTML(i.deck.length, `山札`, `data-a="discard"`)}<div class="pile discard" data-a="discard"><div class="back">捨</div><div class="cnt">${i.discard.length}</div><div class="pl">捨て札</div></div></div></div>
-      <div class="hand" style="--n:${te}">${re}</div>
+      <div class="hand" style="--n:${slots}">${re || `<div class="card ph"></div>`}</div>
       ${this.rp ? this.replayBarHTML() : this.spectate ? `<div class="actions specbar"><span class="small">👀 観戦中：下の手札は ${escapeHTML(i.name)} のもの。「次へ」で1手ずつ進みます</span></div>` : ``}<div class="actions${this.spectate ? ` hidden` : ``}"><button class="btn sub" data-a="playall" ${me}><span class="ico">${iconSVG(`bolt`)}</span>まとめて出す</button>
-        ${this.undoSnap && a && !o && !this.online ? `<button class="btn sub icon-only" data-a="undo" title="1つもどす">${iconSVG(`undo`)}</button>` : ``}
+        ${a && !this.online ? `<button class="btn sub icon-only" data-a="undo" title="1つもどす" ${this.undoSnap && !o ? `` : `disabled`}>${iconSVG(`undo`)}</button>` : ``}
         ${a && !o && e.canHasten() ? `<button class="btn sub icon-only hasten" data-a="hasten" title="予約を早める（相対論のルール：1ターンに1回、1Jで自分の予約を1ターン早める）" aria-label="予約を早める（${e.hastenCost(i)}J）">${iconSVG(`clock`, 18)}<small>${e.hastenCost(i)}J</small></button>` : ``}
         <button class="btn${a && !o && this.canResearchNow() ? ` resready` : ``}" data-a="research" ${me}><span class="ico">${iconSVG(`flask`)}</span>研究</button>
         <button class="btn gold" data-a="end" ${me}><span class="ico">${iconSVG(`check`)}</span>ターン終了</button></div></div>`

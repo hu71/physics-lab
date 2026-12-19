@@ -779,7 +779,7 @@ button {
   display: flex;
 }
 .hand {
-  justify-content: safe center;
+  justify-content: flex-start;
   min-height: 132px;
   padding: 18px 16px 4px;
   display: flex;
@@ -2019,7 +2019,7 @@ button {
   }
 }
 .hand .card.can {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 70%, transparent));
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .hand .card.dim {
   filter: grayscale(0.6) brightness(0.92);
@@ -3797,7 +3797,7 @@ body.theme-C .card {
   padding: 1.5px;
 }
 body.theme-C .card .frame {
-  clip-path: inherit;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
   background: linear-gradient(#06142cf7, #030a1afc);
   border-radius: 0;
   inset: 1.5px;
@@ -7839,8 +7839,17 @@ body.theme-B .pchip .score {
   margin: 0;
   transform-origin: 50% 100%;
 }
+.battle > .hand .card {
+  --g: clamp(var(--w) * -0.55, (100cqw - var(--w) * var(--n) - 2px) / max(1, var(--n) - 1), 10px);
+  margin-left: max(0px, (100cqw - var(--w) * var(--n) - var(--g) * (var(--n) - 1)) / 2);
+}
 .battle > .hand .card + .card {
-  margin-left: clamp(var(--w) * -0.55, (100cqw - var(--w) * var(--n) - 2px) / max(1, var(--n) - 1), 10px);
+  margin-left: var(--g);
+}
+/* 空のときも、カード1枚ぶんの高さをとっておく */
+.card.ph {
+  visibility: hidden;
+  pointer-events: none;
 }
 .battle > .hand .card.can {
   transform: translateY(-4px);
@@ -7869,4 +7878,143 @@ body.theme-B .mini.card.disc:after {
 }
 body.theme-B .mini.card:is(.disc, .find) .nm {
   text-shadow: none;
+}
+/* 画面の手直し（2026-12-20） */
+/* 実験台：入りきらないときは折り返さずに詰める（高さを変えない） */
+.bench.mine {
+  container-type: inline-size;
+}
+.bench.mine .cardrow {
+  flex-wrap: nowrap;
+}
+.bench.mine .card {
+  flex: none;
+}
+.bench.mine .card + .card {
+  margin-left: min(0px, (100cqw - 16px - var(--w) * var(--n)) / max(1, var(--n) - 1) - 10px);
+}
+/* SF研究所：角は右上だけ切り、外に出る数字の丸は切らない */
+body.theme-C .mini.card {
+  clip-path: polygon(-20px -20px, calc(100% - 9px) -20px, calc(100% - 9px) 0, 100% 9px, calc(100% + 20px) 9px, calc(100% + 20px) calc(100% + 20px), -20px calc(100% + 20px));
+}
+body.theme-C .mini.card.kept {
+  clip-path: none;
+}
+/* スクロールバーを細く、テーマの色に */
+body {
+  scrollbar-color: color-mix(in srgb, var(--accent) 55%, #0000) #0000;
+}
+.cardrow {
+  scroll-padding-left: 10px;
+}
+.sidelog,
+.sheet,
+.cardrow,
+.page {
+  scrollbar-width: thin;
+}
+.battle > .hand,
+.board {
+  scrollbar-width: none;
+}
+/* 棚のタブを1行に */
+.shelf .tabs button,
+.fieldtag i {
+  white-space: nowrap;
+}
+@media (width<=480px) {
+  .shelf > .tabs:not(.kinds) {
+    gap: 4px;
+  }
+  .shelf > .tabs:not(.kinds) button {
+    flex: none;
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 12px;
+  }
+  .shelf > .tabs:not(.kinds) button svg {
+    display: none;
+  }
+}
+/* ポップ：順番を決める画面の色 */
+body.theme-B .to-ov {
+  background: #1e293bb3;
+}
+body.theme-B .to-box {
+  color: #1e293b;
+  background: #e8ecf1;
+  border: 3px solid #1e293b;
+  box-shadow: 0 6px #1e293b;
+}
+body.theme-B .to-title {
+  color: #1e293b;
+  text-shadow: none;
+}
+body.theme-B .to-opt {
+  color: #1e293b;
+  background: #facc15;
+  border: 3px solid #1e293b;
+  box-shadow: 0 4px #1e293b;
+}
+body.theme-B .to-opt.any {
+  background: #f5f7fa;
+}
+/* 広い画面：高さの余りに合わせてカードを大きく */
+@media (width>=1300px) and (height>=830px) and (orientation: landscape) {
+  .battle {
+    --grow: clamp(0px, (100dvh - 800px) * 0.2, 44px);
+  }
+  .battle .shelf .card,
+  .battle .bench .card {
+    --w: calc(96px + var(--grow));
+  }
+  .battle > .hand .card {
+    --w: calc(116px + var(--grow));
+  }
+}
+/* コンボと大当たり */
+#combo {
+  position: fixed;
+  z-index: 8600;
+  left: 50%;
+  top: 58%;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  color: #ffd66b;
+  font: 900 20px/1 var(--num), sans-serif;
+  -webkit-text-stroke: 4px #1b1208;
+  paint-order: stroke;
+}
+#combo b {
+  margin-right: 3px;
+  font-size: 38px;
+}
+.jackpot {
+  position: fixed;
+  z-index: 8600;
+  left: 50%;
+  top: 40%;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  color: #ffd66b;
+  font: 900 clamp(54px, 12vw, 104px)/1 var(--num), sans-serif;
+  -webkit-text-stroke: 8px #1b1208;
+  paint-order: stroke;
+}
+.jackpot small {
+  display: block;
+  margin-top: 8px;
+  color: #fff;
+  font-size: 18px;
+  -webkit-text-stroke: 4px #1b1208;
+}
+/* SF研究所：角を切ると光が四角く切れるので、カードの光はやめて細い枠にする */
+body.theme-C .mini.card:not(.dim),
+body.theme-C .hand .mini.card.can {
+  filter: none;
+}
+body.theme-C .hand .mini.card.can {
+  box-shadow: 0 0 0 2px #e0f2fe;
 }
