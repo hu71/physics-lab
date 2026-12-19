@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261220015626.js";
+} from "./fields-20261220025553.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261220015626.js";
+} from "./view-20261220025553.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -203,7 +203,7 @@ function shuffleInPlace(e, t) {
     ((t[n] = t[r]), (t[r] = i));
   }
 }
-var LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S39`, `S40`, ...Array.from({ length: 10 }, (e, t) => `S${41 + t}`)]),
+var LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S39`, `S40`]),
   BUY_LIMITS = { N02: 1, N10: 2, N04: 1, ...Object.fromEntries([...LIMITED_BASIC_IDS].map((e) => [e, 2])) };
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
@@ -294,9 +294,10 @@ var DEFAULT_PARAMS = {
     solidBreakDmg: 2,
     starterByField: fieldTable(`starter`),
     fieldShelf: fieldTable(`basics`),
+    fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-10`,
+  RULES_VERSION = `9s-11`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -467,6 +468,7 @@ var Game = class r {
       if ((C?.length && ((S.base = [...C]), (S.baseUnlimited = !0)), l.blackMarket && f?.length === 1)) {
         let e = new Set(S.base ?? []);
         S.black = p.filter((t) => ![`law`, `paper`, `junk`].includes(getCard(t).type) && !e.has(t)).sort();
+        l.fieldBlack?.[f[0]] && S.black.push(l.fieldBlack[f[0]]);
       }
       if (l.lawEvery && g.length) {
         ((S.lawPool = g), (S.law = g[randomInt(c, g.length)]), (S.lawOwner = null));
@@ -3274,6 +3276,8 @@ var Game = class r {
     }
     blackPrice(e) {
       let t = this.price(e);
+      // 闇市だけで売るカード（100J）は、割増しなし
+      if (Object.values(this.s.params.fieldBlack ?? {}).includes(e.id)) return t;
       return t + Math.max(2, Math.ceil(t / 2));
     }
     papersLeft() {

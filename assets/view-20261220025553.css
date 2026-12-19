@@ -7669,3 +7669,46 @@ body.tlow:after {
   .phfx, .phwash { display: none; }
   .tb-needle.mv { animation: none; }
 }
+/* 軽くする（2026-12-20）：小さいカードの光る飾りは、触っているとき（artplay）だけ動かす。大きく表示したカードは今までどおり */
+body .mini.card.disc:not(.artplay),
+body .mini.card.disc:not(.artplay):after,
+body .mini.card.disc:not(.artplay) .frame:after,
+body .mini.card.find:not(.artplay) .frame:after,
+body .mini.card.disc:not(.artplay) .c.star,
+body .cl-grid .card.disc:not(.artplay),
+body .cl-grid .card.disc:not(.artplay):after,
+body .cl-grid .card.disc:not(.artplay) .frame:after,
+body .cl-grid .card.find:not(.artplay) .frame:after,
+body .cl-grid .card.disc:not(.artplay) .c.star {
+  animation: none;
+}
+body .mini.card.disc:not(.artplay) .frame:after,
+body .mini.card.find:not(.artplay) .frame:after,
+body .cl-grid .card.disc:not(.artplay) .frame:after,
+body .cl-grid .card.find:not(.artplay) .frame:after {
+  background-position: 150% 0;
+}
+/* 光の枠は、数回光ったら止める（枠は残る） */
+.card.ready,
+.card .ubadge.pole.att {
+  animation-iteration-count: 3;
+}
+.tabnew {
+  animation-iteration-count: 6;
+}
+/* 「動きを減らす」：くり返す飾りを止める */
+[data-motion="off"] *,
+[data-motion="off"] *:before,
+[data-motion="off"] *:after {
+  animation-iteration-count: 1 !important;
+}
+/* 後ろをぼかす処理は、画面が変わるたびに計算し直すので重い。使わない */
+*,
+*:before,
+*:after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.modal {
+  background: #0a0c12b8;
+}

@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220015626.js";
+} from "./fields-20261220025553.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220015626.js";
+} from "./cpu-20261220025553.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220015626.js";
+} from "./main-20261220025553.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220015626.js";
+} from "./net-20261220025553.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,13 +53,14 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220015626.js";
+} from "./rules-20261220025553.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
   SUPPLY_IDS,
   activeCardIds,
   cardHTML,
+  controlArtMotion,
   ensureArtDefs,
   escapeHTML,
   getCard,
@@ -72,7 +73,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220015626.js";
+} from "./view-20261220025553.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2676,6 +2677,16 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-20-light`,
+      date: `2026-12-20`,
+      title: `動作を軽くしました`,
+      items: [
+        `ホーム・図鑑・対戦の画面で、端末にかかる負荷を減らしました。`,
+        `カードの絵は、カードに触れたときと、大きく表示したときに動きます。`,
+        `設定の「動きを減らす」を選ぶと、カードの絵と光る飾りも止まります。`,
+      ],
+    },
     {
       id: `2026-12-19-solid-rest`,
       date: `2026-12-19`,
@@ -5864,6 +5875,34 @@ function saveSettings(e) {
     localStorage.setItem(`pl-settings`, JSON.stringify(e));
   } catch {}
 }
+// 画面を作り直すとき、前と違う所だけを差し替える（全部入れかえると、配置の計算と描き直しが重い）
+// ダメージの動き（hit・dmgnum）は、文が同じでも毎回はじめから見せるので、必ず差し替える
+function patchHTML(root, html) {
+  let box = document.createElement(`template`);
+  box.innerHTML = html;
+  let same = (a, b) =>
+      a.isEqualNode(b) && !(b.nodeType === 1 && (b.matches(`.hit,.dmgnum`) || b.querySelector(`.hit,.dmgnum`))),
+    shell = (a, b) => a.nodeType === 1 && b.nodeType === 1 && a.cloneNode(!1).isEqualNode(b.cloneNode(!1)),
+    patch = (old, now) => {
+      let a = [...old.childNodes],
+        b = [...now.childNodes],
+        i = 0,
+        x = a.length,
+        y = b.length;
+      for (; i < x && i < y && same(a[i], b[i]);) i++;
+      for (; x > i && y > i && same(a[x - 1], b[y - 1]);) (x--, y--);
+      if (x - i === y - i)
+        for (; i < x; i++)
+          same(a[i], b[i]) ||
+            (shell(a[i], b[i]) && !b[i].matches(`svg,.hit`) ? patch(a[i], b[i]) : a[i].replaceWith(b[i]));
+      else {
+        let next = a[x] ?? null;
+        for (let k = i; k < x; k++) a[k].remove();
+        for (let k = i; k < y; k++) old.insertBefore(b[k], next);
+      }
+    };
+  patch(root, box.content);
+}
 var HAND_TYPE_ORDER = { energy: 0, particle: 1, device: 2, experiment: 3, paper: 4, law: 5, junk: 6, entropy: 7 },
   waitMs = (e) => new Promise((t) => setTimeout(t, e)),
   FIELD_CHOICES = [[`random`, `おまかせ`], ...FIELDS.map((e) => [e.id, e.name])];
@@ -6509,6 +6548,11 @@ var PhysicsApp = class {
   }
   applyTheme() {
     document.body.className = `theme-${this.st.theme}`;
+    this.applyMotion();
+  }
+  // 「動きを減らす」のとき、くり返す飾りも止める（view.css の data-motion）
+  applyMotion() {
+    document.documentElement.dataset.motion = this.st.motion === !1 ? `off` : `on`;
   }
   stageBusy() {
     return this.bigBusy || !!document.querySelector(`.fxp-myturn, .fxp-vs, .turnbar`);
@@ -6649,13 +6693,13 @@ var PhysicsApp = class {
         ((this.st.sound = r === `on`), setSoundOn(this.st.sound), saveSettings(this.st), this.render());
         break;
       case `motion`:
-        ((this.st.motion = r === `on`), saveSettings(this.st), this.render());
+        ((this.st.motion = r === `on`), this.applyMotion(), saveSettings(this.st), this.render());
         break;
       case `speed`:
         ((this.st.aiSpeed = r), saveSettings(this.st), this.render());
         break;
       case `motion`:
-        ((this.st.motion = r === `on`), saveSettings(this.st), this.render());
+        ((this.st.motion = r === `on`), this.applyMotion(), saveSettings(this.st), this.render());
         break;
       case `hints`:
         ((this.st.hints = r === `on`), saveSettings(this.st), this.render());
@@ -8107,31 +8151,44 @@ var PhysicsApp = class {
       ? this.fxFeed.map((e) => `<div class="${e.good ? `g` : `b`}">${escapeHTML(e.text)}</div>`).join(``)
       : `<div class="small">カードの効果が起きると、ここに出ます。</div>`;
   }
+  // 対戦とホームの画面を、はみ出さない大きさに縮める。縮尺を変えると文字の組み直しが重いので、
+  // 今の縮尺で測った高さの並びが前と同じなら、前に求めた縮尺を使う（たいていは縮尺に触らずに終わる）
   fitScreen() {
     let e = document.getElementById(`app`);
     if (!e) return;
-    let t = { s: 0.9, l: 1.15 }[document.documentElement.dataset.font ?? ``] ?? 1;
-    if (
-      ((e.style.zoom = ``),
-      (e.style.height = t === 1 ? `` : `calc(100dvh / ${t})`),
-      this.screen !== `home` && this.screen !== `battle`)
-    )
-      return;
-    let n = () => {
-        let t = e.scrollHeight - e.clientHeight;
+    let t = { s: 0.9, l: 1.15 }[document.documentElement.dataset.font ?? ``] ?? 1,
+      now = this.fitNow ?? 1,
+      apply = (r) => {
+        ((this.fitNow = now = r),
+          (e.style.zoom = r === 1 ? `` : String(r)),
+          (e.style.height = t * r === 1 ? `` : `calc(100dvh / ${t * r})`));
+      };
+    if (this.screen !== `home` && this.screen !== `battle`) return apply(1);
+    // はみ出している高さ。key：今の縮尺と、画面の部品の高さの並び
+    let key,
+      over = () => {
+        let i = e.scrollHeight - e.clientHeight,
+          sizes = [this.screen, innerWidth, innerHeight, t, now, e.scrollHeight, e.clientHeight];
         for (let n of e.querySelectorAll(`:scope > *, .home, .battle, .board, .hand`)) {
-          let e = getComputedStyle(n);
-          /(auto|scroll)/.test(e.overflowY) && (t = Math.max(t, n.scrollHeight - n.clientHeight));
+          /(auto|scroll)/.test(getComputedStyle(n).overflowY) && (i = Math.max(i, n.scrollHeight - n.clientHeight));
+          sizes.push(n.scrollHeight, n.clientHeight);
+          for (let c of n.children) sizes.push(c.offsetHeight);
         }
-        return t;
+        return ((key = sizes.join()), i);
       },
+      memo = (this.fitMemo ??= new Map());
+    e.style.height = t * now === 1 ? `` : `calc(100dvh / ${t * now})`;
+    over();
+    let first = key,
+      known = memo.get(key);
+    if (known === now) return;
+    if (known && (apply(known), known <= 0.6 || over() <= 2)) return;
+    apply(1);
+    let i = over(),
       r = 1;
-    for (let i = 0; i < 8 && n() > 2 && r > 0.6; i++) {
-      let i = n();
-      ((r = Math.max(0.6, r * Math.min(0.97, e.clientHeight / (e.clientHeight + i)))),
-        (e.style.zoom = String(r)),
-        (e.style.height = `calc(100dvh / ${t * r})`));
-    }
+    for (let k = 0; k < 8 && i > 2 && r > 0.6; k++)
+      ((r = Math.max(0.6, r * Math.min(0.97, e.clientHeight / (e.clientHeight + i)))), apply(r), (i = over()));
+    (memo.size > 400 && memo.clear(), memo.set(first, r), memo.set(key, r));
   }
   isStandalone() {
     try {
@@ -8559,7 +8616,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 01:56`,
+          build: `2026-12-20 02:55`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10266,7 +10323,8 @@ var PhysicsApp = class {
           e.push([n, r, t.scrollLeft, t.scrollTop]);
         }
       }),
-        (this.root.innerHTML = n),
+        this.screen === `battle` && this.lastDrawn === `battle` ? patchHTML(this.root, n) : (this.root.innerHTML = n),
+        (this.lastDrawn = this.screen),
         (this.lastHtml = n),
         (this.lastModalHtml = null));
       for (let [t, n, r, i] of e) {
@@ -10419,7 +10477,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 01:56</p></div>`;
+      <p class="small verline">版：2026-12-20 02:55</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -10870,7 +10928,7 @@ var PhysicsApp = class {
     if (this.dexTab === `cards`) {
       let e = [`neutral`, ...FIELD_IDS],
         t = [...activeCardIds(), `ENT`],
-        n = (e) => /^S\d/.test(e),
+        n = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
         i = (e) => (n(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field === `hidden` ? `qnt` : getCard(e).field),
         a = [...e.map((e) => [e, e === `neutral` ? `常設` : FIELD_NAMES[e]]), [`all`, `すべて`]]
           .map(
@@ -11028,7 +11086,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 01:56（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 02:55（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11203,7 +11261,7 @@ var PhysicsApp = class {
                 .map((e, t) =>
                   miniCardHTML(e, {
                     price: x(`black`, t, e),
-                    priceCls: `black`,
+                    priceCls: x(`black`, t, e) === getCard(e).cost ? `` : `black`,
                     cls: S(e, `black`, t) ? `can` : `dim`,
                     attrs: `data-a="blackbuy" data-v="${t}"`,
                   }),
@@ -11361,7 +11419,7 @@ var PhysicsApp = class {
   }
 };
 function startPhysics(e) {
-  (ensureArtDefs(), (window.__app = new PhysicsApp(e)));
+  (ensureArtDefs(), (window.__app = new PhysicsApp(e)), controlArtMotion(() => window.__app.st.motion !== !1));
 }
 if (
   ((window.__view = { mini: miniCardHTML, big: cardHTML }),
