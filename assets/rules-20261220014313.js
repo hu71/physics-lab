@@ -1,6 +1,6 @@
 import {
   fieldTable,
-} from "./fields-20261219221321.js";
+} from "./fields-20261220014313.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261219221321.js";
+} from "./view-20261220014313.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -296,7 +296,7 @@ var DEFAULT_PARAMS = {
     fieldShelf: fieldTable(`basics`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-8`,
+  RULES_VERSION = `9s-9`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
