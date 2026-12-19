@@ -3,18 +3,18 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261220040058.js",
-      "./net-20261220040058.js",
-      "./chemistry-20261220040058.css",
-      "./physics-20261220040058.js",
-      "./view-20261220040058.js",
-      "./view-20261220040058.css",
-      "./rules-20261220040058.js",
-      "./cpu-20261220040058.js",
-      "./fields-20261220040058.js",
+      "./chemistry-20261220041036.js",
+      "./net-20261220041036.js",
+      "./chemistry-20261220041036.css",
+      "./physics-20261220041036.js",
+      "./view-20261220041036.js",
+      "./view-20261220041036.css",
+      "./rules-20261220041036.js",
+      "./cpu-20261220041036.js",
+      "./fields-20261220041036.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261220040058.js";
+import "./preload-20261220041036.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -69,7 +69,7 @@ function s(e) {
       <div class="labsel-head"><div class="labsel-logo">ラボ</div><p>あそぶラボを選んでください</p></div>
       <button class="labcard phys" data-lab="physics">
         <span class="labcard-art">${a}</span>
-        <span class="labcard-txt"><b>フィジクス・ラボ</b><small>物理の法則で競う、研究者たちのカードゲーム</small></span>
+        <span class="labcard-txt"><b>Physics Lab</b><small>物理の法則で競う、研究者たちのカードゲーム</small></span>
       </button>
       <button class="labcard chem closed" disabled>
         <span class="labcard-art">${o}</span>
@@ -9544,7 +9544,7 @@ async function Ka() {
           s = { n: ``, pw: ``, pw2: `` },
           c = () => {
             ((r.innerHTML = `<div class="loginsheet">
-        <div class="logo">ラボ</div>
+        <div class="logo">Physics Lab</div>
         ${i === `name` ? `<h2>ユーザー名を決めてください</h2>` : `<div class="logintabs"><button class="${i === `in` ? `on` : ``}" data-m="in">ログイン</button><button class="${i === `up` ? `on` : ``}" data-m="up">はじめての人</button></div>`}
         <label>ユーザー名<input id="lg-name" maxlength="12" autocomplete="username" placeholder="2〜12文字（日本語も使えます）"></label>
         ${i === `name` ? `` : `<label>パスワード<input id="lg-pw" type="password" autocomplete="${i === `up` ? `new-password` : `current-password`}" placeholder="6文字以上"></label>`}
@@ -9976,7 +9976,7 @@ async function Oo() {
   if (((t ||= (document.getElementById(`splash`)?.remove(), await s(e))), t === `chem`)) {
     let { ChemApp2: t } = await Do(
       async () => {
-        let { ChemApp2: e } = await import(`./chemistry-20261220040058.js`);
+        let { ChemApp2: e } = await import(`./chemistry-20261220041036.js`);
         return { ChemApp2: e };
       },
       __vite__mapDeps([0, 1, 2]),
@@ -9986,7 +9986,7 @@ async function Oo() {
   } else {
     let { startPhysics: t } = await Do(
       async () => {
-        let { startPhysics: e } = await import(`./physics-20261220040058.js`);
+        let { startPhysics: e } = await import(`./physics-20261220041036.js`);
         return { startPhysics: e };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8]),
@@ -10030,7 +10030,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-20 04:00`) return;
+      if (!t.build || t.build === `2026-12-20 04:10`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

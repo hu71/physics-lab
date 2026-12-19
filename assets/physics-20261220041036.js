@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220040058.js";
+} from "./fields-20261220041036.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220040058.js";
+} from "./cpu-20261220041036.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220040058.js";
+} from "./main-20261220041036.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220040058.js";
+} from "./net-20261220041036.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220040058.js";
+} from "./rules-20261220041036.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -76,7 +76,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220040058.js";
+} from "./view-20261220041036.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -84,6 +84,14 @@ var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいとこ
       e.code === `42P01` ||
       e.code === `42883` ||
       /does not exist|Could not find/i.test(e.message ?? ``));
+// 世界ランキング。集計はサーバーで1日1回（docs/ranking.sql）。同じ日は、一度読んだものを使う
+var tokyoDay = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+async function fetchRanking() {
+  if (!(await currentUserId())) return { error: `ログインすると見られます` };
+  let { data, error } = await supabase.rpc(`player_ranking_get`);
+  if (error) return { error: isMissingServerFeature(error) ? `ランキングは準備中です` : NETWORK_ERROR_TEXT };
+  return data;
+}
 async function fetchFriends() {
   if (!(await currentUserId())) return [];
   let { data: e, error: t } = await supabase.rpc(`friend_list`);
@@ -2794,6 +2802,9 @@ var NEWS = [
       date: `2026-12-20`,
       title: `対戦画面を見やすくしました`,
       items: [
+        `アプリの名前を「Physics Lab」に戻しました。`,
+        `オンライン対戦のターンの制限時間に「5秒」を足しました。`,
+        `電池など、特別な効果のない同じカードは、手札で「×3」のようにまとめて表示します。`,
         `手札の枚数が変わっても、画面の大きさやカードの間隔が変わらないようにしました。`,
         `一度に5点以上入ると、大きな点の表示が出ます。`,
         `広い画面では、カードが大きくなります。スマホでは、棚のタブが1行に収まるようになりました。`,
@@ -7338,7 +7349,7 @@ var PhysicsApp = class {
         (this.closeModal(), this.startFieldTutorial(r));
         break;
       case `dextab`:
-        ((this.dexTab = r), this.render());
+        ((this.dexTab = r), this.render(), r === `rank` && this.loadRanking());
         break;
       case `dexfield`:
         ((this.dexField = r), this.render());
@@ -8047,8 +8058,11 @@ var PhysicsApp = class {
         return i ? i.getBoundingClientRect() : null;
       };
     e.forEach((e, t) => {
-      let a = document.querySelector(`[data-hand="${e}"]`),
-        o = r.hand[e];
+      let o = r.hand[e],
+        a =
+          document.querySelector(`[data-hand="${e}"]`) ??
+          // ×表示でまとめたカードは、まとめた1枚の場所から飛ばす
+          document.querySelector(`[data-hand="${r.hand.lastIndexOf(o)}"]`);
       if (!a || !o) return;
       let c = a.getBoundingClientRect(),
         l = i(o);
@@ -8552,7 +8566,7 @@ var PhysicsApp = class {
       ? FIELD_TUTORIALS[this.tut.field]({ g: e, p: t, opp: n, me: this.me })
       : [
           {
-            text: `ようこそ！ <b>フィジクス・ラボ</b>は、<b>エネルギー（J）</b>を集めてカードを買い、デッキを強くしながら<b>点（★）</b>を集めるゲームです。先に<b>24点</b>を取った人の勝ち。ここでは、実際に動かしながら遊び方を覚えます。`,
+            text: `ようこそ！ <b>Physics Lab</b>は、<b>エネルギー（J）</b>を集めてカードを買い、デッキを強くしながら<b>点（★）</b>を集めるゲームです。先に<b>24点</b>を取った人の勝ち。ここでは、実際に動かしながら遊び方を覚えます。`,
           },
           {
             text: `画面の見方：いちばん上は<b>周回</b>と、今はたらいている<b>法則</b>。その下が<b>相手</b>（点・手札の枚数）。まん中の上が<b>カードを買う棚</b>、その下が<b>あなたの実験台</b>。下の金色の丸が<b>今のエネルギー（J）</b>、★の輪が<b>あなたの点</b>、いちばん下が<b>手札</b>です。`,
@@ -8826,7 +8840,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 04:00`,
+          build: `2026-12-20 04:10`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10179,16 +10193,23 @@ var PhysicsApp = class {
     if (!r) return;
     let i = n.cur.idx;
     ((this.turnClock && this.turnClock.idx === i && this.turnClock.round === n.s.round) ||
-      (this.turnClock = { idx: i, round: n.s.round, start: Date.now() }),
+      (this.turnClock = { idx: i, round: n.s.round, start: Date.now(), from: Date.now() }),
       [...e.choosing].some((e) => e !== i) && (this.turnClock.start += 1e3));
+    // 持ち時間が短いときは、ターンの始めの演出が終わってから数える（長くても8秒まで待つ）
+    r <= 10 &&
+      !this.turnClock.go &&
+      (document.querySelector(`.fxp-myturn, #bigfx`) && Date.now() - this.turnClock.from < 8e3
+        ? (this.turnClock.start = Date.now())
+        : (this.turnClock.go = !0));
+    let low = r <= 10 ? 3 : 10; // 残りがこの秒数になったら警告する
     let a = Math.ceil(r - (Date.now() - this.turnClock.start) / 1e3),
       o = document.getElementById(`tlimit`);
-    o && ((o.textContent = `⏱ ${Math.max(0, a)}秒`), o.classList.toggle(`warn`, a <= 10));
+    o && ((o.textContent = `⏱ ${Math.max(0, a)}秒`), o.classList.toggle(`warn`, a <= low));
     let s = i === this.me;
     if (
-      (document.body.classList.toggle(`tlow`, s && a <= 10 && a > 0),
+      (document.body.classList.toggle(`tlow`, s && a <= low && a > 0),
       s && a === 30 && r > 30 && this.toast(`⏱ 残り30秒です`),
-      s && a <= 10 && a > 0)
+      s && a <= low && a > 0)
     ) {
       playSound(`coin`);
       try {
@@ -10661,7 +10682,7 @@ var PhysicsApp = class {
       n = !tutorialDone(),
       i = savedGameInfo(),
       a = currentTitle();
-    return `<div class="home"><div class="logo">フィジクス・ラボ</div><p class="tag">物理の法則で競う、研究者たちのカードゲーム</p>${a ? `<p class="hometitle">🏅 ${escapeHTML(this.st.nickname.trim() || `あなた`)}　<b>${escapeHTML(a)}</b></p>` : ``}
+    return `<div class="home"><div class="logo">Physics Lab</div><p class="tag">物理の法則で競う、研究者たちのカードゲーム</p>${a ? `<p class="hometitle">🏅 ${escapeHTML(this.st.nickname.trim() || `あなた`)}　<b>${escapeHTML(a)}</b></p>` : ``}
 
       ${this.isStandalone() ? `` : `<button class="homeinstall" data-a="install" title="ホーム画面に追加">${iconSVG(`phone`, 14)}<span>アプリにする</span></button>`}
       <div class="fan-deco">${t}</div>
@@ -10687,7 +10708,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 04:00</p></div>`;
+      <p class="small verline">版：2026-12-20 04:10</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11079,6 +11100,7 @@ var PhysicsApp = class {
         ${this.onlineSeriesSel > 1 ? `<p class="small">2人なら先に${this.onlineSeriesSel}勝で優勝。3〜4人なら全${2 * this.onlineSeriesSel - 1}戦の順位点の合計。同じ分野は1回だけ、下位の人が次の分野を選びます。</p>` : ``}
         <div class="small">ターンの制限時間</div><div class="opts">${[
           [`0`, `なし`],
+          [`5`, `5秒`],
           [`30`, `30秒`],
           [`60`, `60秒`],
           [`90`, `90秒`],
@@ -11128,6 +11150,35 @@ var PhysicsApp = class {
           : ``
       }
       <div style="height:10px"></div><button class="btn sub" data-a="leaveroom">部屋を出る</button></div>`;
+  }
+  async loadRanking() {
+    if (this.rankLoading || (this.rank && !this.rank.error && this.rank.day === tokyoDay())) return;
+    this.rankLoading = !0;
+    try {
+      this.rank = await fetchRanking();
+    } catch {
+      this.rank = { error: NETWORK_ERROR_TEXT };
+    }
+    ((this.rankLoading = !1), this.screen === `dex` && this.dexTab === `rank` && this.render());
+  }
+  rankingHTML() {
+    let d = this.rank,
+      row = (r) =>
+        `<tr class="${r.me ? `me` : ``}${r.rank <= 3 ? ` r${r.rank}` : ``}"><td class="no">${Number(r.rank)}</td><td class="nm2"><b>${escapeHTML(r.name)}</b><small>${Number(r.games)}戦${Number(r.wins)}勝・オンライン${Number(r.on_wins)}勝・大発見${Number(r.discs)}</small></td><td class="pt">${Number(r.score).toLocaleString()}</td></tr>`,
+      body = !d
+        ? `<p class="small">読み込み中…</p>`
+        : d.error
+          ? `<div class="info">${escapeHTML(d.error)}</div>`
+          : `${
+              d.me
+                ? `<div class="info">あなたは <b>${Number(d.total)}人中 ${Number(d.me.rank)}位</b>（${Number(d.me.score).toLocaleString()}点）</div>`
+                : `<div class="info">あなたはまだ載っていません。5回対戦すると、次の更新で載ります。</div>`
+            }<table class="ranktable">${d.top.map(row).join(``)}${d.me && !d.top.some((r) => r.me) ? row(d.me) : ``}</table>`;
+    return `<h2>世界最強ランキング</h2>
+      <p class="small">1日に1回、日本時間の0時を過ぎると新しくなります${d?.day ? `（${escapeHTML(String(d.day).replaceAll(`-`, `/`))} の順位）` : ``}。上位100人を表示します。</p>
+      ${body}
+      <h3>点数のつけ方</h3>
+      <p class="small">勝率：1000点まで（対戦が少ないうちは500点に近くなる）<br>オンライン対戦の勝ち：1回30点<br>CPU戦の勝ち：1回3点（300勝まで）<br>勝ったことのあるいちばん強いCPU：50〜500点<br>勝ったことのある分野：1つ30点<br>大発見：1種類3点</p>`;
   }
   dexHTML() {
     let e = dexForView(),
@@ -11205,6 +11256,8 @@ var PhysicsApp = class {
               `</div>`,
           )
           .join(``);
+    } else if (this.dexTab === `rank`) {
+      o = this.rankingHTML();
     } else if (this.dexTab === `merge`) {
       let t = FIELD_TITLES.map(([e]) => e),
         n = t.includes(this.dexField) ? this.dexField : t[0],
@@ -11236,7 +11289,7 @@ var PhysicsApp = class {
     } else
       o = `<div class="info">大発見　<b>${t}／${DISCOVERY_IDS.length}</b></div><div class="info">発見　<b>${Object.keys(e.merge).length}</b> 種類</div>
         <div class="info">対戦　<b>${e.games}</b> 回（勝ち ${e.wins} 回）<br><span class="small">CPU戦 ${e.cpuGames ?? 0} 回（勝ち ${e.cpuWins ?? 0} 回）／オンライン戦 ${e.onGames ?? 0} 回（勝ち ${e.onWins ?? 0} 回）${e.games > (e.cpuGames ?? 0) + (e.onGames ?? 0) ? `／内訳を記録する前の対戦 ${e.games - (e.cpuGames ?? 0) - (e.onGames ?? 0)} 回` : ``}</span></div><p class="small">この記録はこの端末に保存されます（ログインしていれば、ほかの端末とも同期します）。</p>`;
-    return `<div class="page"><h1>📖 図鑑</h1><div class="tabs">${n(`cards`, `カード ${activeCardIds().length + 1 + hiddenCardIds().length}`)}${n(`disc`, `★ 大発見 ${t}/${DISCOVERY_IDS.length}`)}${n(`merge`, `◆ 発見 ${namedFindPairs().filter((t) => e.merge[t]).length}/${namedFindPairs().length}`)}${n(`stats`, `記録`)}</div>
+    return `<div class="page"><h1>📖 図鑑</h1><div class="tabs">${n(`cards`, `カード ${activeCardIds().length + 1 + hiddenCardIds().length}`)}${n(`disc`, `★ 大発見 ${t}/${DISCOVERY_IDS.length}`)}${n(`merge`, `◆ 発見 ${namedFindPairs().filter((t) => e.merge[t]).length}/${namedFindPairs().length}`)}${n(`stats`, `記録`)}${n(`rank`, `世界ランキング`)}</div>
       ${o}<button class="btn sub" data-a="goto" data-v="home">もどる</button></div>`;
   }
   showDexCard(e) {
@@ -11316,7 +11369,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 04:00（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 04:10（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11549,16 +11602,23 @@ var PhysicsApp = class {
                     }),
                   )
                   .join(``),
+      // 手札で「×3」のようにまとめるカード：エントロピー・いらないカード・効果が「+〇J」だけのカード・説明文のないカード
       ee = (e) => {
-        let t = getCard(e).type;
-        return t === `entropy` || t === `junk`;
+        let t = getCard(e);
+        return (
+          t.type === `entropy` ||
+          t.type === `junk` ||
+          !t.text ||
+          (t.type === `energy` && Object.keys(t.fx).join() === `play` && t.fx.play.every(([e]) => e === `J`))
+        );
       },
       w = [];
     i.hand.forEach((e, t) => {
       if (ee(e)) {
         let n = w.find((t) => t.id === e);
         if (n) {
-          (n.n++, o?.kind === `hand` && !o.cands.includes(n.i) && o.cands.includes(t) && (n.i = t));
+          // 押したときは後ろの1枚を使う（前の1枚が残るので、まとまりの場所が動かない）
+          (n.n++, (o?.kind !== `hand` || o.cands.includes(t)) && (n.i = t));
           return;
         }
       }
@@ -11577,7 +11637,7 @@ var PhysicsApp = class {
               !(isUnitCard(m) && i.field.length >= e.fieldCap()) &&
               !e.usedOnceAlready(i, t),
             g = a && !o ? (h ? ` can` : ` dim`) : ``,
-            _ = this.keepId === t && i.hand.indexOf(t) === c,
+            _ = this.keepId === t && (l > 1 || i.hand.indexOf(t) === c),
             v = miniCardHTML(t, {
               cls: (d ? `pick ` : ``) + (this.liftHand === c ? `lift` : ``) + g + (_ ? ` kept` : ``),
               attrs: `data-a="hand" data-v="${c}" data-hand="${c}" draggable="${a && !o && !isTouchOnly}"`,

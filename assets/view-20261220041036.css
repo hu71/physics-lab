@@ -8001,3 +8001,46 @@ body.theme-C .hand .mini.card.can {
 body.theme-C .hand .mini.card.can {
   box-shadow: 0 0 0 2px #e0f2fe;
 }
+/* 世界ランキング */
+.ranktable {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.ranktable td {
+  padding: 7px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, #0000);
+}
+.ranktable .no {
+  width: 44px;
+  text-align: center;
+  font: 800 17px/1 var(--num), sans-serif;
+}
+.ranktable .nm2 small {
+  display: block;
+  color: var(--sub);
+  font-size: 11px;
+}
+.ranktable .pt {
+  text-align: right;
+  white-space: nowrap;
+  font: 800 16px/1 var(--num), sans-serif;
+}
+.ranktable :is(.r1, .r2, .r3) .no {
+  font-size: 24px;
+}
+.ranktable .r1 .no {
+  color: #d99a00;
+}
+.ranktable .r2 .no {
+  color: #8796a8;
+}
+.ranktable .r3 .no {
+  color: #b8703a;
+}
+.ranktable .me td {
+  background: color-mix(in srgb, var(--accent) 22%, #0000);
+}

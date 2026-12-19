@@ -1,9 +1,9 @@
-import "./preload-20261220040058.js";
+import "./preload-20261220041036.js";
 import {
   DISCOVERIES_PER_FIELD,
   FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261220040058.js";
+} from "./fields-20261220041036.js";
 import {
   DISCOVERY_IDS,
   activeCardIds,
@@ -12,7 +12,7 @@ import {
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261220040058.js";
+} from "./view-20261220041036.js";
 var o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
@@ -110,7 +110,7 @@ function b() {
       .join(``),
     u = t === `cards` ? m(n) : t === `disc` ? h(n) : g(n);
   y.innerHTML = `<div class="page cl-page"><h1>📖 カード一覧</h1>
-    <a class="btn sub cl-back" href="./">← フィジクス・ラボを開く</a>
+    <a class="btn sub cl-back" href="./">← Physics Labを開く</a>
     <div class="tabs">${i}</div><p class="small lead">${_[t]}</p><div class="fieldpick">${l}</div>${u}</div>`;
 }
 (ensureArtDefs(),

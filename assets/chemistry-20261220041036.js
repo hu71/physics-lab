@@ -1,13 +1,13 @@
-import __data_data_chemistry_js from "./data-chemistry-20261220040058.js";
+import __data_data_chemistry_js from "./data-chemistry-20261220041036.js";
 import {
   f as e,
   i as t,
   supabase,
-} from "./main-20261220040058.js";
+} from "./main-20261220041036.js";
 import {
   anonClient,
   clientId,
-} from "./net-20261220040058.js";
+} from "./net-20261220041036.js";
 var a = [
     {
       id: `2026-12-11-v2`,
@@ -5480,7 +5480,7 @@ ${t.cid === clientId() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${
         <button class="ch-setup" data-k="deck"><span>使うデッキ：${T(n.name)}</span><small>デッキを変える ▾</small></button></div>
       <div class="ch-menu3 c2-menu">${En.map((e) => `<button class="ch-mbtn" data-k="${e.k}"><span class="ch-ico">${e.icon}</span><span>${T(e.label)}</span></button>`).join(``)}
         </div>
-      <button class="ch-switch" data-k="physics">⚛ フィジクス・ラボへ</button>
+      <button class="ch-switch" data-k="physics">⚛ Physics Labへ</button>
     </div></div>`),
         this.root
           .querySelectorAll(`[data-k]`)
@@ -5595,7 +5595,7 @@ ${t.cid === clientId() ? ` <small>デッキ「${T(A().name)}」</small>` : ``}${
       <div class="ch-setrow"><b>背景</b>${fe.map((n) => t(e.bg === n.v, `data-bg="${n.v}"`, n.label)).join(``)}</div>
       <div class="ch-setrow"><b>効果音</b>${t(e.sound, `data-snd="1"`, `鳴らす`)}${t(!e.sound, `data-snd="0"`, `鳴らさない`)}</div>
       <div class="ch-setrow"><b>動き</b>${t(e.motion, `data-mo="1"`, `ふつう`)}${t(!e.motion, `data-mo="0"`, `減らす`)}</div>
-      <p class="ch-note">「減らす」にすると、ゆれ・光・紙吹雪などの動きを止めます。設定はこの端末に保存され、フィジクス・ラボの設定とは別です。</p>`;
+      <p class="ch-note">「減らす」にすると、ゆれ・光・紙吹雪などの動きを止めます。設定はこの端末に保存され、Physics Labの設定とは別です。</p>`;
       this.sheet(n());
       let r = document.querySelector(`.ch-sheet`);
       r.addEventListener(`click`, (t) => {
