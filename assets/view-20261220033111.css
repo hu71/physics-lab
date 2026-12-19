@@ -7794,3 +7794,79 @@ body.theme-B .lawbar {
 body.theme-B .card .art {
   background: #e3e7ec;
 }
+/* テーマ「ポップ」の文字をくっきりさせる（2026-12-20）：細かい字のフチ取りと影をやめ、太さを1段下げ、地の色との差を大きく */
+body.theme-B {
+  --sub: #334155;
+}
+body.theme-B .btn {
+  background: #2563c9;
+  font-weight: 800;
+  text-shadow: none;
+}
+body.theme-B .btn.sub {
+  color: #1e293b;
+}
+body.theme-B .btn.gold {
+  color: #1e293b;
+  background: #fb923c;
+}
+body.theme-B .card .nm,
+body.theme-B .big .hd {
+  -webkit-text-stroke: 0;
+  font-weight: 800;
+  text-shadow: none;
+}
+body.theme-B .card:not(.disc, .find, .ent) .nm,
+body.theme-B .big:not(.disc, .find, .ent) .hd {
+  background-color: color-mix(in srgb, var(--fc) 70%, #1e293b);
+}
+body.theme-B .big .ty span {
+  text-shadow: none;
+}
+body.theme-B .pchip .score {
+  color: #92400e;
+  -webkit-text-stroke: 0;
+}
+/* 手札は傾けずに横一列（2026-12-20）：間をあけて並べ、入りきらないときだけ少しずつ重ねる。--n は並べる枚数 */
+.battle > .hand {
+  container-type: inline-size;
+  background: linear-gradient(#0000 30%, color-mix(in srgb, var(--accent) 16%, #0000));
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 55%, #0000);
+  border-radius: 14px;
+}
+.battle > .hand .card {
+  flex: none;
+  margin: 0;
+  transform-origin: 50% 100%;
+}
+.battle > .hand .card + .card {
+  margin-left: clamp(var(--w) * -0.55, (100cqw - var(--w) * var(--n) - 2px) / max(1, var(--n) - 1), 10px);
+}
+.battle > .hand .card.can {
+  transform: translateY(-4px);
+}
+.battle > .hand .card:hover,
+.battle > .hand .card.lift {
+  transform: translateY(-10px) scale(1.04) !important;
+}
+/* 闇市のカードの種類のしぼりこみ（2026-12-20） */
+.shelf .tabs.kinds {
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  gap: 5px;
+  padding: 4px 6px 0;
+  overflow-x: auto;
+}
+.shelf .tabs.kinds button {
+  flex: none;
+  min-height: 32px;
+  padding: 3px 11px;
+  font-size: 12px;
+}
+/* ポップ：小さい大発見カードは、名前に重なる光る粒を出さない */
+body.theme-B .mini.card.disc:after {
+  display: none;
+}
+body.theme-B .mini.card:is(.disc, .find) .nm {
+  text-shadow: none;
+}

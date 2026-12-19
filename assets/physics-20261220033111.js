@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220031805.js";
+} from "./fields-20261220033111.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220031805.js";
+} from "./cpu-20261220033111.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220031805.js";
+} from "./main-20261220033111.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220031805.js";
+} from "./net-20261220033111.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,12 +53,14 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220031805.js";
+} from "./rules-20261220033111.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
   SUPPLY_IDS,
   activeCardIds,
+  TYPE_NAMES,
+  cardMap,
   cardHTML,
   CARD_DESIGNS,
   applyCardLook,
@@ -74,7 +76,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220031805.js";
+} from "./view-20261220033111.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -146,6 +148,7 @@ var audioContext = null,
   masterGain = null,
   bgmGain = null,
   seGain = null,
+  seLimit = null, // 効果音が重なっても音が割れないようにする
   audioNodeA = null,
   noiseSource = null,
   soundOn = !0,
@@ -173,7 +176,9 @@ function ensureAudio() {
         bgmGain.connect(masterGain),
         bgmGain.connect(noiseSource),
         (seGain = audioContext.createGain()),
-        seGain.connect(masterGain),
+        (seLimit = audioContext.createDynamicsCompressor()),
+        seGain.connect(seLimit),
+        seLimit.connect(masterGain),
         seGain.connect(noiseSource),
         applyVolumes());
     }
@@ -199,6 +204,7 @@ function unlockAudioOnTouch() {
   let e = () => {
     (ensureAudio(),
       wantedBgm && playBgm(wantedBgm),
+      soundOn && prepareSounds(),
       window.removeEventListener(`pointerdown`, e),
       window.removeEventListener(`keydown`, e));
   };
@@ -236,71 +242,6 @@ function playPluck(e, t = {}) {
     a = n.currentTime + (t.delay ?? 0);
   (i.gain.setValueAtTime(t.vol ?? 0.25, a), r.connect(i), i.connect(gainFor(t.bus ?? `sfx`)), r.start(a));
 }
-function playTone(e, t = {}) {
-  let n = ensureAudio();
-  if (!n || !seGain) return;
-  let r = n.currentTime + (t.delay ?? 0),
-    i = t.dur ?? 1.4,
-    a = n.createOscillator(),
-    o = n.createOscillator(),
-    s = n.createGain(),
-    c = n.createGain();
-  ((a.frequency.value = e),
-    (o.frequency.value = e * (t.ratio ?? 1.41)),
-    s.gain.setValueAtTime(e * 2.2, r),
-    s.gain.exponentialRampToValueAtTime(e * 0.05, r + i),
-    c.gain.setValueAtTime(0, r),
-    c.gain.linearRampToValueAtTime(t.vol ?? 0.08, r + 0.005),
-    c.gain.exponentialRampToValueAtTime(1e-4, r + i),
-    o.connect(s),
-    s.connect(a.frequency),
-    a.connect(c),
-    c.connect(gainFor(t.bus ?? `sfx`)),
-    a.start(r),
-    o.start(r),
-    a.stop(r + i + 0.05),
-    o.stop(r + i + 0.05));
-}
-function playNoise(e, t = {}) {
-  let n = ensureAudio();
-  if (!n || !seGain) return;
-  let r = Math.floor(n.sampleRate * e),
-    i = n.createBuffer(1, r, n.sampleRate),
-    a = i.getChannelData(0);
-  for (let e = 0; e < r; e++) a[e] = Math.random() * 2 - 1;
-  let o = n.createBufferSource();
-  o.buffer = i;
-  let s = n.createBiquadFilter();
-  ((s.type = t.type ?? `bandpass`), (s.frequency.value = t.freq ?? 1500), (s.Q.value = t.q ?? 0.8));
-  let c = n.createGain(),
-    l = n.currentTime + (t.delay ?? 0),
-    u = t.attack ?? 0.004;
-  (t.to && s.frequency.exponentialRampToValueAtTime(t.to, l + e),
-    c.gain.setValueAtTime(0, l),
-    c.gain.linearRampToValueAtTime(t.vol ?? 0.1, l + u),
-    c.gain.exponentialRampToValueAtTime(1e-4, l + e),
-    o.connect(s),
-    s.connect(c),
-    c.connect(seGain),
-    o.start(l),
-    o.stop(l + e + 0.02));
-}
-function playSweep(e, t = {}) {
-  let n = ensureAudio();
-  if (!n || !seGain) return;
-  let r = n.createOscillator(),
-    i = n.createGain(),
-    a = n.currentTime + (t.delay ?? 0),
-    o = t.dur ?? 0.25;
-  (r.frequency.setValueAtTime(e, a),
-    r.frequency.exponentialRampToValueAtTime(e * 0.4, a + o),
-    i.gain.setValueAtTime(t.vol ?? 0.3, a),
-    i.gain.exponentialRampToValueAtTime(1e-4, a + o),
-    r.connect(i),
-    i.connect(seGain),
-    r.start(a),
-    r.stop(a + o + 0.05));
-}
 function playBgmNote(e, t, n = {}) {
   let r = ensureAudio();
   if (!r || !bgmGain) return;
@@ -322,73 +263,194 @@ function playBgmNote(e, t, n = {}) {
   }
   (a.connect(o), o.connect(bgmGain));
 }
-function playSound(e) {
-  if (soundOn)
-    switch (e) {
-      case `play`:
-        (playNoise(0.07, { type: `highpass`, freq: 2500, vol: 0.09 }),
-          playNoise(0.09, { freq: 900, to: 2600, vol: 0.05, delay: 0.01 }),
-          playPluck(midiToHz(76), { vol: 0.06, dur: 0.5, bright: 0.7, delay: 0.02 }));
-        break;
-      case `tick`:
-        (playNoise(0.025, { type: `highpass`, freq: 4e3, vol: 0.05 }),
-          playPluck(midiToHz(84), { vol: 0.03, dur: 0.08, bright: 0.5 }));
-        break;
-      case `buy`:
-        (playTone(midiToHz(88), { vol: 0.06, dur: 0.6 }),
-          playTone(midiToHz(95), { vol: 0.05, dur: 0.8, delay: 0.07 }),
-          playNoise(0.12, { type: `highpass`, freq: 6e3, vol: 0.03, delay: 0.05 }));
-        break;
-      case `attack`:
-        (playNoise(0.2, { freq: 300, to: 2400, vol: 0.18, q: 1.2, attack: 0.04 }),
-          playSweep(140, { vol: 0.28, dur: 0.18, delay: 0.16 }),
-          playNoise(0.06, { type: `highpass`, freq: 3e3, vol: 0.1, delay: 0.16 }));
-        break;
-      case `destroy`:
-        (playSweep(110, { vol: 0.35, dur: 0.35 }),
-          playNoise(0.45, { type: `lowpass`, freq: 3e3, to: 160, vol: 0.22, q: 0.6 }));
-        for (let e = 0; e < 4; e++)
-          playNoise(0.04, { type: `highpass`, freq: 4e3, vol: 0.05, delay: 0.06 + e * 0.05 });
-        break;
-      case `dp`:
-        (playPluck(midiToHz(84), { vol: 0.16, dur: 0.9, bright: 0.35 }),
-          playPluck(midiToHz(91), { vol: 0.14, dur: 1.1, bright: 0.35, delay: 0.09 }));
-        break;
-      case `research`:
-        ([72, 76, 79].forEach((e, t) => playPluck(midiToHz(e), { vol: 0.12, dur: 0.8, bright: 0.45, delay: t * 0.07 })),
-          playNoise(0.25, { freq: 1200, to: 3e3, vol: 0.03, delay: 0.05 }));
-        break;
-      case `discovery`:
-        ([60, 64, 67, 72, 76, 79, 84].forEach((e, t) =>
-          playPluck(midiToHz(e), { vol: 0.13, dur: 1.4, bright: 0.4, delay: t * 0.07 }),
-        ),
-          [84, 88, 91].forEach((e, t) => playTone(midiToHz(e), { vol: 0.045, dur: 2.2, delay: 0.55 + t * 0.03 })),
-          playNoise(1.4, { type: `highpass`, freq: 7e3, vol: 0.03, delay: 0.5, attack: 0.3 }));
-        break;
-      case `dex`:
-        (playTone(midiToHz(91), { vol: 0.06, dur: 0.7 }), playTone(midiToHz(96), { vol: 0.06, dur: 1.2, delay: 0.12 }));
-        break;
-      case `res`:
-        [69, 76, 81].forEach((e, t) => playPluck(midiToHz(e), { vol: 0.11, dur: 1.2, bright: 0.55, delay: t * 0.035 }));
-        break;
-      case `coin`:
-        (playTone(midiToHz(98), { vol: 0.05, dur: 0.35, ratio: 2.76 }),
-          playNoise(0.05, { type: `highpass`, freq: 5e3, vol: 0.05 }));
-        break;
-      case `turn`:
-        (playPluck(midiToHz(72), { vol: 0.1, dur: 0.4, bright: 0.25 }),
-          playPluck(midiToHz(79), { vol: 0.09, dur: 0.6, bright: 0.25, delay: 0.09 }));
-        break;
-      case `myturn`:
-        (playSweep(180, { vol: 0.22, dur: 0.16 }),
-          [76, 81, 84, 88].forEach((e, t) => playTone(midiToHz(e), { vol: 0.09, dur: 0.9, delay: 0.05 + t * 0.08 })),
-          playNoise(0.3, { freq: 1500, to: 5e3, vol: 0.04, delay: 0.05 }));
-        break;
-      case `end`:
-        [67, 72, 76, 79, 84].forEach((e, t) =>
-          playPluck(midiToHz(e), { vol: 0.13, dur: 1.4, bright: 0.4, delay: t * 0.11 }),
-        );
-    }
+// ---- 効果音 ----
+// 音は、はじめて使うときに1回だけ計算して作り（renderSound）、あとは作った音を鳴らすだけ。SOUNDS：名前 → [長さ（秒）, 大きさ, 作り方]
+// 作り方の道具（k）：noise 雑音／osc 音程のある音（f→f2 へ動く）／bell 金属の音／boom 重い衝撃／zap 電撃。t は始まる時刻、v は大きさ
+function soundKit(ctx, out) {
+  let wave = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
+    raw = wave.getChannelData(0);
+  for (let i = 0; i < raw.length; i++) raw[i] = Math.random() * 2 - 1;
+  let curve = new Float32Array(257).map((e, i) => Math.tanh((i / 128 - 1) * 3.5)),
+    env = (t, d, v, a) => {
+      let g = ctx.createGain();
+      (g.gain.setValueAtTime(1e-4, t),
+        g.gain.exponentialRampToValueAtTime(v, t + a),
+        g.gain.exponentialRampToValueAtTime(1e-4, t + Math.max(a + 0.01, d)));
+      return g;
+    },
+    send = (node, pan = 0) => {
+      if (pan && ctx.createStereoPanner) {
+        let p = ctx.createStereoPanner();
+        ((p.pan.value = pan), node.connect(p), (node = p));
+      }
+      node.connect(out);
+    },
+    noise = (t, d, { type = `bandpass`, f = 1500, f2, q = 0.8, v = 0.3, a = 0.004, pan } = {}) => {
+      let s = ctx.createBufferSource(),
+        b = ctx.createBiquadFilter(),
+        g = env(t, d, v, a);
+      ((s.buffer = wave), (s.loop = !0), (b.type = type), (b.Q.value = q), b.frequency.setValueAtTime(f, t));
+      (f2 && b.frequency.exponentialRampToValueAtTime(f2, t + d), s.connect(b), b.connect(g), send(g, pan));
+      (s.start(t, Math.random()), s.stop(t + d + 0.02));
+    },
+    osc = (t, d, { w = `sine`, f = 440, f2, v = 0.3, a = 0.004, lp, lp2, det = 0, drive, pan } = {}) => {
+      let g = env(t, d, v, a),
+        head = g;
+      if (lp) {
+        let b = ctx.createBiquadFilter();
+        ((b.type = `lowpass`), (b.Q.value = 3), b.frequency.setValueAtTime(lp, t));
+        (lp2 && b.frequency.exponentialRampToValueAtTime(lp2, t + d), b.connect(head), (head = b));
+      }
+      if (drive) {
+        let h = ctx.createWaveShaper();
+        ((h.curve = curve), h.connect(head), (head = h));
+      }
+      for (let x of det ? [-det, det] : [0]) {
+        let o = ctx.createOscillator();
+        ((o.type = w), (o.detune.value = x), o.frequency.setValueAtTime(f, t));
+        (f2 && o.frequency.exponentialRampToValueAtTime(f2, t + d), o.connect(head), o.start(t), o.stop(t + d + 0.02));
+      }
+      send(g, pan);
+    },
+    bell = (t, d, f, v = 0.2, pan = 0) =>
+      [1, 2.76, 5.4, 8.93].forEach((r, i) => f * r < 14e3 && osc(t, d / (1 + i * 0.7), { f: f * r, v: v / (1 + i * 1.4), a: 0.002, pan })),
+    boom = (t, d, f, v = 0.8) => {
+      (osc(t, d, { f: f * 3, f2: f * 0.6, v, a: 0.002, drive: !0 }), osc(t, d * 1.3, { f, f2: f * 0.5, v: v * 0.7 }));
+      noise(t, 0.05, { type: `highpass`, f: 2500, v: v * 0.35, a: 0.001 });
+    },
+    zap = (t, d, v = 0.3) => {
+      for (let i = 0; i < 7; i++) {
+        let s = t + (i / 7) * d * (0.7 + Math.random() * 0.3);
+        osc(s, d * 0.28, { w: `sawtooth`, f: 900 + Math.random() * 2600, f2: 90, v: v * (1 - i / 10), a: 0.001, lp: 6e3, pan: Math.random() - 0.5 });
+      }
+      noise(t, d, { type: `highpass`, f: 3500, v: v * 0.6, a: 0.001 });
+    };
+  return { noise, osc, bell, boom, zap };
+}
+var note = (e) => 440 * 2 ** ((e - 69) / 12),
+  // 分野ごとの味つけ。t：始まる時刻、v：大きさ、big：攻撃なら true（出すときは短く軽く）
+  FIELD_SOUNDS = {
+    mech: (k, t, v, big) => (k.bell(t, big ? 0.7 : 0.35, big ? 210 : 420, v), big && k.noise(t, 0.18, { f: 900, f2: 200, v })),
+    heat: (k, t, v, big) => (k.noise(t, big ? 0.7 : 0.35, { type: `lowpass`, f: 400, f2: 3200, q: 2, v: v * 1.4, a: 0.08 }), k.osc(t, big ? 0.5 : 0.25, { w: `sawtooth`, f: 70, f2: 140, v: v * 0.5, lp: 500 })),
+    elec: (k, t, v, big) => k.zap(t, big ? 0.45 : 0.16, v),
+    mag: (k, t, v, big) => (k.osc(t, big ? 0.7 : 0.35, { w: `sawtooth`, f: big ? 55 : 110, f2: big ? 165 : 220, v, det: 18, lp: 300, lp2: 2400, a: 0.05 }), k.bell(t + (big ? 0.2 : 0.1), 0.4, 520, v * 0.5)),
+    wave: (k, t, v, big) => [0, 1, 2].forEach((i) => k.osc(t + i * 0.07, big ? 0.6 : 0.3, { f: 330 * 1.5 ** i, f2: 300 * 1.5 ** i, v: v / (1 + i * 0.4), det: 9, pan: (i - 1) * 0.6 })),
+    atom: (k, t, v, big) => {
+      for (let i = 0; i < (big ? 12 : 5); i++) k.noise(t + Math.random() * (big ? 0.5 : 0.2), 0.018, { f: 3200, q: 4, v: v * 1.5, a: 0.001, pan: Math.random() - 0.5 });
+      k.osc(t, big ? 0.6 : 0.25, { w: `square`, f: 82, f2: 41, v: v * 0.5, lp: 420 });
+    },
+    rel: (k, t, v, big) => (k.osc(t, big ? 0.9 : 0.4, { w: `triangle`, f: 1400, f2: 60, v, det: 12 }), k.noise(t, big ? 0.9 : 0.4, { f: 5e3, f2: 180, q: 5, v: v * 0.9, a: 0.1 })),
+    qnt: (k, t, v, big) => {
+      for (let i = 0; i < (big ? 9 : 5); i++) k.osc(t + i * 0.035, 0.06, { w: `square`, f: note(72 + [0, 7, 12, 3, 15, 10, 19, 5, 24][i]), v: v * 0.45, lp: 4500, pan: i % 2 ? 0.6 : -0.6 });
+    },
+    fluid: (k, t, v, big) => {
+      k.noise(t, big ? 0.6 : 0.3, { f: 500, f2: 1800, q: 1.5, v: v * 1.2, a: 0.04 });
+      for (let i = 0; i < (big ? 5 : 3); i++) k.osc(t + i * 0.055, 0.09, { f: 350 + Math.random() * 400, f2: 1100 + Math.random() * 500, v: v * 0.7, a: 0.01 });
+    },
+  },
+  FIELD_SOUND_NAMES = new Set([`play`, `attack`]),
+  chord = (k, t, notes, gap, d, v) => notes.forEach((n, i) => k.osc(t + i * gap, d, { w: `sawtooth`, f: note(n), v, det: 7, lp: 4200, lp2: 500, a: 0.01, pan: ((i % 3) - 1) * 0.4 })),
+  sparkle = (k, t, d, n, v) => {
+    for (let i = 0; i < n; i++) k.bell(t + (i / n) * d, 0.5, note(84 + [0, 4, 7, 11, 12, 16, 19][Math.floor(Math.random() * 7)]), v, Math.random() * 1.6 - 0.8);
+  },
+  SOUNDS = {
+    tap: [0.12, 0.12, (k) => (k.osc(0, 0.05, { f: 1500, f2: 700, v: 0.4, a: 0.001 }), k.noise(0, 0.02, { type: `highpass`, f: 5e3, v: 0.2, a: 0.001 }))],
+    close: [0.15, 0.1, (k) => k.osc(0, 0.1, { f: 800, f2: 380, v: 0.4 })],
+    tick: [0.1, 0.2, (k) => (k.bell(0, 0.06, 1900, 0.3), k.noise(0, 0.02, { type: `highpass`, f: 4e3, v: 0.3, a: 0.001 }))],
+    play: [0.8, 0.42, (k, f) => {
+      (k.noise(0, 0.14, { f: 700, f2: 4200, q: 1.2, v: 0.5, a: 0.05 }), k.boom(0.1, 0.18, 85, 0.45), k.noise(0.1, 0.04, { type: `highpass`, f: 3500, v: 0.3, a: 0.001 }));
+      FIELD_SOUNDS[f]?.(k, 0.12, 0.22, !1);
+    }],
+    power: [0.9, 0.36, (k) => (k.osc(0, 0.4, { w: `sawtooth`, f: 110, f2: 440, v: 0.3, det: 10, lp: 400, lp2: 5e3, a: 0.03 }), k.bell(0.3, 0.5, 1320, 0.25), k.noise(0, 0.35, { f: 800, f2: 6e3, v: 0.15, a: 0.2 }))],
+    buy: [0.9, 0.34, (k) => (k.bell(0, 0.4, 1568, 0.3, -0.3), k.bell(0.07, 0.7, 2093, 0.3, 0.3), k.noise(0, 0.06, { type: `highpass`, f: 6e3, v: 0.2, a: 0.001 }), k.osc(0, 0.12, { f: 160, f2: 70, v: 0.35 }))],
+    attack: [1.3, 0.75, (k, f) => {
+      (k.noise(0, 0.2, { f: 350, f2: 5200, q: 1.6, v: 0.5, a: 0.13 }), k.boom(0.17, 0.45, 62, 0.95), k.noise(0.17, 0.3, { type: `lowpass`, f: 5e3, f2: 250, v: 0.5, a: 0.002 }));
+      FIELD_SOUNDS[f]?.(k, 0.18, 0.36, !0);
+    }],
+    destroy: [1.7, 0.85, (k) => {
+      (k.boom(0, 0.8, 45, 1), k.noise(0, 1.1, { type: `lowpass`, f: 6e3, f2: 120, v: 0.7, a: 0.002 }));
+      for (let i = 0; i < 9; i++) k.bell(0.05 + Math.random() * 0.5, 0.18, 1200 + Math.random() * 2600, 0.1, Math.random() * 1.6 - 0.8);
+    }],
+    dp: [1.2, 0.42, (k) => (k.bell(0, 0.7, note(84), 0.3, -0.3), k.bell(0.08, 0.9, note(91), 0.3, 0.3), k.osc(0, 0.25, { w: `triangle`, f: note(60), f2: note(72), v: 0.25 }))],
+    research: [1.5, 0.42, (k) => {
+      (k.noise(0, 0.6, { f: 400, f2: 5e3, q: 3, v: 0.3, a: 0.45 }), k.osc(0, 0.6, { w: `sawtooth`, f: 90, f2: 360, v: 0.25, det: 12, lp: 300, lp2: 3500, a: 0.4 }));
+      (chord(k, 0.55, [72, 79, 84], 0.02, 0.7, 0.16), k.bell(0.55, 0.8, note(96), 0.2));
+    }],
+    discovery: [3, 0.85, (k) => {
+      (k.noise(0, 0.6, { f: 250, f2: 7e3, q: 1.5, v: 0.4, a: 0.5 }), k.osc(0, 0.6, { w: `sawtooth`, f: 55, f2: 220, v: 0.3, det: 14, lp: 250, lp2: 5e3, a: 0.45 }), k.boom(0.6, 1, 48, 0.9));
+      (chord(k, 0.6, [48, 60, 64, 67, 72, 76], 0.012, 1.9, 0.16), k.noise(0.6, 1.6, { type: `highpass`, f: 5500, v: 0.18, a: 0.004 }), sparkle(k, 0.7, 1.5, 14, 0.09));
+    }],
+    law: [2.4, 0.7, (k) => (k.boom(0, 1, 52, 0.8), [110, 164.8, 220].forEach((f, i) => k.bell(0.02, 2, f * 2, 0.22, i - 1)), chord(k, 0.1, [45, 52, 57, 64], 0.03, 1.8, 0.14))],
+    theme: [1.8, 0.55, (k) => (k.noise(0, 0.35, { f: 500, f2: 5e3, v: 0.3, a: 0.25 }), chord(k, 0.3, [67, 71, 74, 79], 0.06, 1, 0.16), sparkle(k, 0.45, 0.6, 6, 0.1))],
+    dex: [1.6, 0.4, (k) => (k.bell(0, 0.7, note(91), 0.25, -0.4), k.bell(0.11, 1.2, note(96), 0.25, 0.4), k.bell(0.22, 1.3, note(103), 0.14))],
+    res: [1.4, 0.5, (k) => (k.osc(0, 0.25, { w: `sawtooth`, f: 220, f2: 880, v: 0.25, det: 9, lp: 700, lp2: 6e3, a: 0.02 }), [69, 76, 81, 88].forEach((n, i) => k.bell(0.12 + i * 0.045, 0.9, note(n), 0.2, (i - 1.5) / 2)), k.boom(0.12, 0.25, 70, 0.35))],
+    miss: [0.6, 0.3, (k) => (k.osc(0, 0.18, { w: `square`, f: 196, f2: 165, v: 0.25, lp: 900 }), k.osc(0.17, 0.3, { w: `square`, f: 147, f2: 98, v: 0.25, lp: 700 }))],
+    cancel: [0.9, 0.6, (k) => (k.osc(0, 0.35, { w: `sawtooth`, f: 900, f2: 55, v: 0.4, det: 15, lp: 4e3, lp2: 300 }), k.boom(0.22, 0.35, 60, 0.7), k.zap(0.02, 0.2, 0.15))],
+    coin: [0.9, 0.36, (k) => (k.bell(0, 0.7, 2637, 0.3), k.bell(0.05, 0.5, 3136, 0.18), k.noise(0, 0.03, { type: `highpass`, f: 6e3, v: 0.2, a: 0.001 }))],
+    turn: [0.9, 0.36, (k) => (k.noise(0, 0.25, { f: 600, f2: 2600, v: 0.25, a: 0.15 }), k.osc(0.08, 0.5, { w: `triangle`, f: note(60), v: 0.3, det: 6 }), k.osc(0.18, 0.6, { w: `triangle`, f: note(67), v: 0.3, det: 6 }))],
+    myturn: [1.6, 0.62, (k) => (k.noise(0, 0.22, { f: 500, f2: 6e3, v: 0.35, a: 0.18 }), k.boom(0.2, 0.45, 60, 0.7), chord(k, 0.2, [60, 67, 72, 76], 0.05, 0.9, 0.18), k.bell(0.38, 0.9, note(91), 0.15))],
+    start: [2, 0.65, (k) => (k.osc(0, 0.7, { w: `sawtooth`, f: 55, f2: 165, v: 0.3, det: 16, lp: 200, lp2: 3e3, a: 0.5 }), k.boom(0.65, 0.8, 50, 0.9), chord(k, 0.65, [48, 55, 60, 67], 0.015, 1.2, 0.18))],
+    win: [3.6, 0.8, (k) => {
+      ([[60, 64, 67], [65, 69, 72], [67, 71, 74]].forEach((c, i) => chord(k, i * 0.22, c, 0, 0.35, 0.16)), k.boom(0.66, 1, 50, 0.8), chord(k, 0.66, [48, 60, 67, 72, 76, 79, 84], 0.02, 2.4, 0.15));
+      (k.noise(0.66, 1.8, { type: `highpass`, f: 5e3, v: 0.18 }), sparkle(k, 0.8, 1.9, 18, 0.08));
+    }],
+    lose: [2.4, 0.5, (k) => ([[64, 60], [62, 59], [60, 57], [52, 45]].forEach((c, i) => chord(k, i * 0.28, c, 0, i === 3 ? 1.4 : 0.4, 0.18)), k.boom(0.84, 1, 40, 0.6))],
+  },
+  soundCache = new Map(),
+  soundLast = new Map();
+// 対戦の記録の文の先頭にあるカードの名前から、そのカードの分野を調べる
+function soundFieldOf(text) {
+  let best = null;
+  for (let e of cardMap.values()) text?.startsWith(e.name) && e.name.length > (best?.name.length ?? 0) && (best = e);
+  return [best?.field].flat()[0];
+}
+// 音を1つ作って覚えておく。大きさは、いちばん大きい所が決めた値になるようにそろえる
+function renderSound(name, field) {
+  let key = FIELD_SOUND_NAMES.has(name) && FIELD_SOUNDS[field] ? `${name}-${field}` : name;
+  if (!soundCache.has(key)) {
+    let [length, peak, make] = SOUNDS[name],
+      rate = 32e3,
+      ctx = new OfflineAudioContext(2, Math.ceil(rate * length), rate);
+    (make(soundKit(ctx, ctx.destination), field),
+      soundCache.set(
+        key,
+        ctx.startRendering().then((b) => {
+          let top = 0,
+            list = [0, 1].map((c) => b.getChannelData(c)),
+            fade = rate * 0.03;
+          for (let d of list) for (let x of d) top = Math.max(top, Math.abs(x));
+          for (let d of list)
+            for (let i = 0; i < d.length; i++) d[i] *= (peak / (top || 1)) * Math.min(1, (d.length - i) / fade);
+          return b;
+        }),
+      ));
+  }
+  return soundCache.get(key);
+}
+// 効果音を鳴らす。field：分野（出す音・攻撃の音が変わる）。同じ音が重なりすぎないように、短い間の2回目は鳴らさない
+function playSound(name, field) {
+  if (!soundOn || !SOUNDS[name]) return;
+  let now = performance.now(),
+    ctx = ensureAudio();
+  if (!ctx || !seGain || now - (soundLast.get(name) ?? -1e3) < 60) return;
+  (soundLast.set(name, now),
+    renderSound(name, field)
+      .then((b) => {
+        if (!soundOn || performance.now() - now > 400) return;
+        let s = ctx.createBufferSource();
+        ((s.buffer = b), (s.playbackRate.value = /^(tap|play|buy|attack|coin)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1));
+        (s.connect(seGain), s.start());
+      })
+      .catch(() => {}));
+}
+// よく使う音を、すいているときに1つずつ先に作っておく
+async function prepareSounds(field) {
+  for (let e of field ? [`play`, `attack`] : Object.keys(SOUNDS).filter((e) => !FIELD_SOUND_NAMES.has(e))) {
+    await new Promise((t) => setTimeout(t, 60));
+    try {
+      await renderSound(e, field);
+    } catch {}
+  }
 }
 var BGM_TRACKS = {
     home: {
@@ -1014,7 +1076,7 @@ async function showSeriesScore(e, t) {
     ${s ? `<div class="se-mp">${s}</div>` : ``}</div>`,
     );
   try {
-    playSound(`turn`);
+    playSound(`start`);
   } catch {}
   (s &&
     setTimeout(() => {
@@ -2286,6 +2348,22 @@ function tidyDex(e) {
     }
   return e;
 }
+// 図鑑の画面で使う記録。決まったユーザー名（登録制で重ならない）でログインしているときは、全部開いた形で見せる。
+// 見せ方だけで、保存してある記録・実績は変えない
+var FULL_DEX_USERS = [`ryota`];
+function dexForView() {
+  let dex = loadDex();
+  if (!FULL_DEX_USERS.includes((w()?.name ?? ``).trim().toLowerCase())) return dex;
+  for (let id of DISCOVERY_IDS) {
+    let [a, b] = getCard(id).parents;
+    dex.disc[id] ??= { id, a, b, date: ``, count: 0 };
+  }
+  for (let key of namedFindPairs()) {
+    let [a, b] = key.split(`|`);
+    dex.merge[key] ??= { id: `G:${a}+${b}`, a, b, date: ``, count: 0 };
+  }
+  return dex;
+}
 function saveDex(e) {
   try {
     localStorage.setItem(DEX_KEY, JSON.stringify(e));
@@ -2678,6 +2756,18 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-20-sound`,
+      date: `2026-12-20`,
+      title: `効果音を新しくし、手札を横一列にしました`,
+      items: [
+        `カードを出す・攻撃・破壊・大発見・法則・勝ち負けなどの音を、すべて作り直しました。`,
+        `カードを出す音と攻撃の音は、分野ごとにちがいます。ボタンを押したときの音も足しました。`,
+        `音の大きさは、設定の「音」で変えられます。`,
+        `手札を傾けずに横一列に並べ、押しやすくしました。`,
+        `対戦中の棚で、カードを種類（粒子・装置・実験など）でしぼりこめるようになりました。`,
+      ],
+    },
     {
       id: `2026-12-20-cardlook`,
       date: `2026-12-20`,
@@ -6304,6 +6394,7 @@ var PhysicsApp = class {
   lobbyTab = `make`;
   lastDmg = new Map();
   attackFrom = null;
+  blackType = ``; // 闇市でしぼりこむカードの種類（空なら全部）
   attackPow = 0;
   newAch = [];
   practiceOpen = !1;
@@ -6613,6 +6704,7 @@ var PhysicsApp = class {
     let n = t.dataset.a,
       r = t.dataset.v ?? ``,
       i = this.modalHandlers[n];
+    playSound(/close|cancel|back$|no$/.test(n) || (n === `goto` && r === `home`) ? `close` : `tap`);
     if (i) {
       i();
       return;
@@ -6820,6 +6912,9 @@ var PhysicsApp = class {
         break;
       case `tab`:
         ((this.tab = r), r === `theme` && (this.shelfNew = !1), this.render());
+        break;
+      case `blacktype`:
+        ((this.blackType = r), this.render(), document.querySelector(`.shelf .cardrow`)?.scrollTo(0, 0));
         break;
       case `shelfgo`:
         ((this.tab = `theme`),
@@ -7592,6 +7687,7 @@ var PhysicsApp = class {
       : Promise.resolve();
   }
   announceThemes() {
+    (playSound(`start`), soundOn && this.game?.s.fields?.length === 1 && prepareSounds(this.game.s.fields[0]));
     let e = this.game;
     if (!e?.s.themes?.length) return Promise.resolve();
     let t = (e.s.fields ?? []).map((e) => FIELD_NAMES[e] ?? e).join(`・`),
@@ -8550,8 +8646,10 @@ var PhysicsApp = class {
                 : e.kind === `induce`
                   ? this.bigFx({ type: `fire`, text: e.text, src: this.game?.curSrc ?? null, who: e.player })
                   : e.kind && [`play`, `buy`, `attack`, `destroy`, `dp`, `res`, `research`].includes(e.kind)
-                    ? playSound(e.kind)
-                    : /コイン/.test(e.text) && playSound(`coin`);
+                    ? playSound(e.kind, soundFieldOf(e.text))
+                    : e.kind === `charge` || e.kind === `chain` || e.kind === `phase`
+                      ? playSound(`power`)
+                      : /コイン/.test(e.text) && playSound(`coin`);
   }
   recordTurnFrame(e) {
     if (this.rp || this.spectate || this.tut || this.autoAll || e.s.finished) return;
@@ -8661,7 +8759,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 03:18`,
+          build: `2026-12-20 03:31`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -9098,7 +9196,7 @@ var PhysicsApp = class {
         return;
       }
       if (e.s.finished) return;
-      (playSound(`end`),
+      (playSound(`lose`),
         recordGame(!1, `online`),
         this.storeReplay(e, `online`),
         this.leaveOnline(),
@@ -9110,7 +9208,7 @@ var PhysicsApp = class {
     let t = e.cur.idx === this.me;
     (await e.surrender(this.me),
       this.rematch || recordGame(!1, `cpu`),
-      playSound(`end`),
+      playSound(`lose`),
       (this.screen = `result`),
       this.render(),
       (e.s.finished || t) && (await this.loop()));
@@ -9131,11 +9229,11 @@ var PhysicsApp = class {
         return;
       this.spectate || this.saveGame();
     }
-    if (((this.busy = !1), e.s.finished && this.spectate)) (playSound(`end`), (this.screen = `result`));
+    if (((this.busy = !1), e.s.finished && this.spectate)) (playSound(`win`), (this.screen = `result`));
     else if (e.s.finished) {
       let t = this.rematch;
       (t || this.recordSeries(e),
-        this.giveUp || (playSound(`end`), (this.screen = `result`)),
+        this.giveUp || (playSound(e.s.winner === this.me ? `win` : `lose`), (this.screen = `result`)),
         clearSavedGame(),
         this.autoAll ||
           (t
@@ -10090,7 +10188,7 @@ var PhysicsApp = class {
         ${t ? `<div class="bffx" style="--d:${(n.length * 1.1).toFixed(1)}s">${escapeHTML(t.text)}</div>` : ``}`),
         playSound(`coin`),
         n.forEach((e, t) => t && setTimeout(() => playSound(`coin`), t * 1100)),
-        setTimeout(() => playSound(r ? `dp` : `turn`), n.length * 1100));
+        setTimeout(() => playSound(r ? `dp` : `miss`), n.length * 1100));
     } else {
       if (e.type === `newtheme` && n) {
         let t = n.s.themes?.find((t) => (e.text ?? ``).includes(`「${getCard(t.d).name}」`)) ?? n.s.themes?.at(-1);
@@ -10099,7 +10197,7 @@ var PhysicsApp = class {
             <div class="bftheme"><div class="bft-m">${miniCardHTML(t.a, { cost: !1, style: `--w:70px` })}</div><div class="bft-p">＋</div><div class="bft-m">${miniCardHTML(t.b, { cost: !1, style: `--w:70px` })}</div><div class="bft-p">→</div><div class="bft-d">${miniCardHTML(t.d, { cost: !1, style: `--w:84px` })}</div></div>
             <div class="bfreason">${t.owners ? `${escapeHTML(i)}だけの研究テーマが1つ増えました。ほかの人がこの組み合わせで研究すると「試作」になります。材料はテーマの棚に並びます。` : `${escapeHTML(i)}がテーマを作ったので、テーマが1つ増えました（全部で${n.s.themes.length}つ、最大${n.s.themeMax ?? n.s.params.themeAdd}つ）。材料はテーマの棚にも並びます。`}</div>
             <button class="btn gold" data-a="shelfgo">テーマを見る</button>`),
-            playSound(`discovery`),
+            playSound(`theme`),
             document.body.appendChild(a),
             this.st.motion &&
               (fxFlash(450),
@@ -10136,7 +10234,7 @@ var PhysicsApp = class {
           .join(``)}</div>
           <div class="bfreason">「テーマ」から ${t} 枚を${n?.s.params.shelfDiscount ? `${n.s.params.shelfDiscount}J安く` : ``}買えます。研究テーマの大発見を作ろう！</div>
           <button class="btn gold" data-a="shelfgo">テーマの棚を見る</button>`),
-          playSound(`discovery`),
+          playSound(`theme`),
           document.body.appendChild(a));
         let o = !1,
           s = () => {
@@ -10153,7 +10251,7 @@ var PhysicsApp = class {
       }
       if (e.type === `law`) {
         ((a.innerHTML = `<div class="bfhead">時代が変わった！</div><div class="bfcard">${t ? cardHTML(t.id) : ``}</div><div class="bfreason">この法則が全員に効きます${n?.s.lawNext ? `（次は「${escapeHTML(getCard(n.s.lawNext).name)}」が${(n.s.lawAt ?? 0) + 1}周目から）` : ``}</div>`),
-          playSound(`discovery`),
+          playSound(`law`),
           document.body.appendChild(a));
         let e = !1,
           r = () => {
@@ -10166,7 +10264,7 @@ var PhysicsApp = class {
         c = e.type === `cancel` ? e.text : e.text.split(`：`).slice(1).join(`：`) || e.text;
       ((a.innerHTML = `<div class="bfcard">${t ? miniCardHTML(t.id, { cost: !1 }) : ``}<div class="stamp">${o}</div></div>
         <div class="bfname">${t ? `「${escapeHTML(t.name)}」` : ``}<small>${escapeHTML(i)}</small></div><div class="bfreason">${e.type === `fire` ? `✓` : `✗`} ${escapeHTML(c)}</div>`),
-        playSound(e.type === `fire` ? `res` : e.type === `cancel` ? `destroy` : `turn`));
+        playSound(e.type === `fire` ? `res` : e.type === `cancel` ? `cancel` : `miss`));
     }
     document.body.appendChild(a);
     let c = !1,
@@ -10308,7 +10406,7 @@ var PhysicsApp = class {
       n.children.length > 3;
     )
       n.firstElementChild?.remove();
-    (t === `fire` ? playSound(`res`) : t === `miss` && playSound(`turn`),
+    (playSound(t === `fire` ? `res` : t === `cancel` ? `cancel` : `miss`),
       r.addEventListener(`click`, () => r.remove()),
       setTimeout(() => {
         (r.classList.add(`out`), setTimeout(() => r.remove(), 400));
@@ -10522,7 +10620,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 03:18</p></div>`;
+      <p class="small verline">版：2026-12-20 03:31</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -10709,7 +10807,7 @@ var PhysicsApp = class {
     e &&
       e.s.finished &&
       this.screen === `battle` &&
-      (playSound(`end`),
+      (playSound(e.s.winner === this.me ? `win` : `lose`),
       (this.screen = `result`),
       recordGame(e.s.winner === this.me, `online`),
       this.storeReplay(e, `online`),
@@ -10965,7 +11063,7 @@ var PhysicsApp = class {
       <div style="height:10px"></div><button class="btn sub" data-a="leaveroom">部屋を出る</button></div>`;
   }
   dexHTML() {
-    let e = loadDex(),
+    let e = dexForView(),
       t = DISCOVERY_IDS.filter((t) => e.disc[t]).length,
       n = (e, t) =>
         `<button class="${this.dexTab === e ? `on` : ``}" data-a="dextab" data-v="${e}">${t}</button>`,
@@ -11075,7 +11173,7 @@ var PhysicsApp = class {
       ${o}<button class="btn sub" data-a="goto" data-v="home">もどる</button></div>`;
   }
   showDexCard(e) {
-    let t = loadDex();
+    let t = dexForView();
     if (!e.startsWith(`D`) && !e.includes(`+`) && !getCard(e).gen) {
       this.openModal(
         `<div class="sheet">${cardHTML(e)}${cardGlossaryHTML(e)}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
@@ -11087,7 +11185,7 @@ var PhysicsApp = class {
         : (Object.values(t.merge).find((t) => t.id === e) ??
           (getCard(e).parents ? t.merge[pairKey(getCard(e).parents[0], getCard(e).parents[1])] : void 0)),
       r = n
-        ? `<div class="info">作り方：<b>${escapeHTML(themeRecipeText(n))}</b><br><span class="small">はじめて作った日 ${n.date}・作った回数 ${n.count}</span></div>`
+        ? `<div class="info">作り方：<b>${escapeHTML(themeRecipeText(n))}</b><br><span class="small">${n.count ? `はじめて作った日 ${n.date}・作った回数 ${n.count}` : `まだ作っていません`}</span></div>`
         : `<div class="info">作り方：<b>？ ＋ ？</b><br><span class="small">まだ見つけていません。物理の説明を手がかりに、同じ分野・同じ種類の2枚を研究で組み合わせてみよう。</span></div>`;
     this.openModal(
       `<div class="sheet">${cardHTML(e, { recipe: !!n })}${cardGlossaryHTML(e)}${r}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
@@ -11151,7 +11249,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 03:18（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 03:31（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11309,6 +11407,12 @@ var PhysicsApp = class {
         !o &&
         (r < 0 || b.some((e) => e.from === n && e.index === r)) &&
         (r < 0 ? e.price(getCard(t)) : x(n, r, t)) <= i.J,
+      blackType = (e.s.black ?? []).some((e) => getCard(e).type === this.blackType) ? this.blackType : ``,
+      blackKinds = [``, ...Object.keys(TYPE_NAMES)]
+        .map((t) => [t, (e.s.black ?? []).filter((e) => !t || getCard(e).type === t).length])
+        .filter(([, n]) => n)
+        .map(([t, n]) => this.opt(`blacktype`, t, `${t ? TYPE_NAMES[t] : `全部`} ${n}`, t === blackType))
+        .join(``),
       C =
         this.tab === `market`
           ? e.s.market
@@ -11324,7 +11428,9 @@ var PhysicsApp = class {
             ? `<div class="themecard"><b>闇市</b><span>この分野のカードがいつでも買える（何枚でも）。値段は<b>2倍</b></span></div>` +
               (e.s.black ?? [])
                 .map((e, t) =>
-                  miniCardHTML(e, {
+                  blackType && getCard(e).type !== blackType
+                    ? ``
+                    : miniCardHTML(e, {
                     price: x(`black`, t, e),
                     priceCls: x(`black`, t, e) === getCard(e).cost ? `` : `black`,
                     cls: S(e, `black`, t) ? `can` : `dim`,
@@ -11392,12 +11498,9 @@ var PhysicsApp = class {
       w.push({ id: e, i: t, n: 1 });
     });
     let te = w.length,
-      ne = (te - 1) / 2,
       re = w
-        .map(({ id: t, i: c, n: l }, u) => {
+        .map(({ id: t, i: c, n: l }) => {
           let d = o?.kind === `hand` && o.cands.includes(c),
-            f = (u - ne) * Math.min(6, 30 / Math.max(1, te)),
-            p = Math.abs(u - ne) ** 2 * 2.2,
             m = getCard(t),
             h =
               ![`entropy`, `junk`, `paper`].includes(m.type) &&
@@ -11408,7 +11511,6 @@ var PhysicsApp = class {
             v = miniCardHTML(t, {
               cls: (d ? `pick ` : ``) + (this.liftHand === c ? `lift` : ``) + g + (_ ? ` kept` : ``),
               attrs: `data-a="hand" data-v="${c}" data-hand="${c}" draggable="${a && !o && !isTouchOnly}"`,
-              style: `transform:rotate(${f}deg) translateY(${p}px)`,
             });
           return l > 1 ? v.replace(/<\/div>$/, `<div class="stackn">×${l}</div></div>`) : v;
         })
@@ -11467,14 +11569,14 @@ var PhysicsApp = class {
       <div class="board">
         <div class="shelf"><div class="tabs">${this.opt(`tab`, `market`, `${iconSVG(`cart`, 16)}研究市場`, this.tab === `market`)}${this.opt(`tab`, `supply`, `${iconSVG(`cards`, 16)}常設の山`, this.tab === `supply`)}${e.s.black?.length ? this.opt(`tab`, `black`, `${iconSVG(`cart`, 16)}闇市`, this.tab === `black`) : ``}${e.s.themes?.length ? this.opt(`tab`, `theme`, `${iconSVG(`flask`, 16)}テーマ ${e.s.themes.filter((e) => e.by === null).length}${this.shelfNew ? `<span class="newtag tabnew">NEW</span>` : ``}`, this.tab === `theme`) : ``}
           ${e.s.fields && e.s.fields.length < 7 ? `<span class="fieldtag" data-a="fieldsinfo">${e.s.fields.map((e) => `<i style="--fc:var(--f-${e})">${FIELD_NAMES[e] ?? e}</i>`).join(``)}</span>` : ``}</div>
-          <div class="cardrow">${C}</div></div>${this.tempBarHTML()}
+          ${this.tab === `black` ? `<div class="tabs kinds">${blackKinds}</div>` : ``}<div class="cardrow">${C}</div></div>${this.tempBarHTML()}
         <div class="bench mine field"><span class="lbl">${this.spectate ? `${escapeHTML(i.name.replace(/（Lv\.\d+）$/, ``))}の実験台` : `あなたの実験台`} ${i.field.length}/${e.fieldCap()}</span><div class="cardrow">${i.field.map(f).join(``)}</div></div>
         ${ue}<div class="spacer"></div>
       </div>
       <div class="sidelog loglist"><b>⚡ 今はたらいている効果</b><div class="actfx">${this.activeHTML()}</div><b>📜 対戦の記録</b>${fe}</div>
       ${de}<div class="mybar"><div class="orb">${i.J}<small>J</small></div>${e.fieldRule() === `elec` || (i.charge ?? 0) > 0 ? `<button class="corb${this.isMyTurn() && e.chargeToJLeft(i) > 0 ? ` canconv` : ``}" data-a="chargeinfo"><b>${i.charge ?? 0}</b><small>⚡/${e.chargeCap(i)}</small></button>` : ``}${se}<div class="chips">${le}</div>
         <div class="piles">${pileHTML(i.deck.length, `山札`, `data-a="discard"`)}<div class="pile discard" data-a="discard"><div class="back">捨</div><div class="cnt">${i.discard.length}</div><div class="pl">捨て札</div></div></div></div>
-      <div class="hand">${re}</div>
+      <div class="hand" style="--n:${te}">${re}</div>
       ${this.rp ? this.replayBarHTML() : this.spectate ? `<div class="actions specbar"><span class="small">👀 観戦中：下の手札は ${escapeHTML(i.name)} のもの。「次へ」で1手ずつ進みます</span></div>` : ``}<div class="actions${this.spectate ? ` hidden` : ``}"><button class="btn sub" data-a="playall" ${me}><span class="ico">${iconSVG(`bolt`)}</span>まとめて出す</button>
         ${this.undoSnap && a && !o && !this.online ? `<button class="btn sub icon-only" data-a="undo" title="1つもどす">${iconSVG(`undo`)}</button>` : ``}
         ${a && !o && e.canHasten() ? `<button class="btn sub icon-only hasten" data-a="hasten" title="予約を早める（相対論のルール：1ターンに1回、1Jで自分の予約を1ターン早める）" aria-label="予約を早める（${e.hastenCost(i)}J）">${iconSVG(`clock`, 18)}<small>${e.hastenCost(i)}J</small></button>` : ``}

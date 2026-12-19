@@ -4,7 +4,7 @@ import {
   createSupabaseClient,
   i as t,
   supabase,
-} from "./main-20261220031805.js";
+} from "./main-20261220033111.js";
 var anonClient = createSupabaseClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: !1 } });
 function clientId() {
   try {

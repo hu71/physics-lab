@@ -1,13 +1,13 @@
-import __data_data_chemistry_js from "./data-chemistry-20261220031805.js";
+import __data_data_chemistry_js from "./data-chemistry-20261220033111.js";
 import {
   f as e,
   i as t,
   supabase,
-} from "./main-20261220031805.js";
+} from "./main-20261220033111.js";
 import {
   anonClient,
   clientId,
-} from "./net-20261220031805.js";
+} from "./net-20261220033111.js";
 var a = [
     {
       id: `2026-12-11-v2`,
