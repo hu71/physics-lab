@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220033111.js";
+} from "./fields-20261220033732.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220033111.js";
+} from "./cpu-20261220033732.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220033111.js";
+} from "./main-20261220033732.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220033111.js";
+} from "./net-20261220033732.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,7 +53,7 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220033111.js";
+} from "./rules-20261220033732.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -76,7 +76,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220033111.js";
+} from "./view-20261220033732.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -353,51 +353,70 @@ var note = (e) => 440 * 2 ** ((e - 69) / 12),
   sparkle = (k, t, d, n, v) => {
     for (let i = 0; i < n; i++) k.bell(t + (i / n) * d, 0.5, note(84 + [0, 4, 7, 11, 12, 16, 19][Math.floor(Math.random() * 7)]), v, Math.random() * 1.6 - 0.8);
   },
+  // ごほうびの音の部品。run：駆け上がる音の列／riser：ためる音／hit：ためたあとに弾ける音／shower：コインが降る音
+  run = (k, t, notes, gap, d, v) => notes.forEach((n, i) => (k.bell(t + i * gap, d, note(n), v, i % 2 ? 0.35 : -0.35), k.osc(t + i * gap, 0.09, { w: `square`, f: note(n - 12), v: v * 0.5, lp: 3500, a: 0.002 }))),
+  riser = (k, t, d, v) => {
+    (k.noise(t, d, { f: 300, f2: 9e3, q: 2, v, a: d * 0.95 }), k.osc(t, d, { w: `sawtooth`, f: 82, f2: 660, v: v * 0.7, det: 16, lp: 300, lp2: 7e3, a: d * 0.9 }));
+    for (let i = 0, p = 0; p < d * 0.94; i++, p += Math.max(0.035, (d - p) * 0.17)) k.osc(t + p, 0.04, { w: `square`, f: note(60 + i), v: v * (0.25 + (0.5 * p) / d), lp: 4e3, a: 0.001 });
+  },
+  hit = (k, t, root, v, d) => (k.boom(t, 0.9, 46, v), k.noise(t, d * 0.8, { type: `highpass`, f: 5e3, v: v * 0.28, a: 0.002 }), chord(k, t, [0, 12, 16, 19, 24, 28].map((e) => e + root), 0.008, d, v * 0.2)),
+  shower = (k, t, d, n, v) => {
+    for (let i = 0; i < n; i++) k.bell(t + d * (i / n) ** 1.3, 0.22, note([91, 96, 98, 100, 103, 108][Math.floor(Math.random() * 6)]), v * (1 - (i / n) * 0.6), Math.random() * 1.8 - 0.9);
+  },
   SOUNDS = {
-    tap: [0.12, 0.12, (k) => (k.osc(0, 0.05, { f: 1500, f2: 700, v: 0.4, a: 0.001 }), k.noise(0, 0.02, { type: `highpass`, f: 5e3, v: 0.2, a: 0.001 }))],
-    close: [0.15, 0.1, (k) => k.osc(0, 0.1, { f: 800, f2: 380, v: 0.4 })],
+    tap: [0.14, 0.16, (k) => (k.osc(0, 0.07, { f: 520, f2: 1250, v: 0.4, a: 0.002 }), k.noise(0, 0.015, { type: `highpass`, f: 6e3, v: 0.15, a: 0.001 }))],
+    close: [0.15, 0.12, (k) => k.osc(0, 0.1, { f: 900, f2: 400, v: 0.4 })],
     tick: [0.1, 0.2, (k) => (k.bell(0, 0.06, 1900, 0.3), k.noise(0, 0.02, { type: `highpass`, f: 4e3, v: 0.3, a: 0.001 }))],
-    play: [0.8, 0.42, (k, f) => {
-      (k.noise(0, 0.14, { f: 700, f2: 4200, q: 1.2, v: 0.5, a: 0.05 }), k.boom(0.1, 0.18, 85, 0.45), k.noise(0.1, 0.04, { type: `highpass`, f: 3500, v: 0.3, a: 0.001 }));
-      FIELD_SOUNDS[f]?.(k, 0.12, 0.22, !1);
+    play: [0.9, 0.46, (k, f) => {
+      (k.noise(0, 0.07, { f: 1200, f2: 6e3, v: 0.4, a: 0.03 }), k.boom(0.05, 0.2, 78, 0.55), k.osc(0.05, 0.11, { f: 420, f2: 1050, v: 0.35, a: 0.002 }));
+      (k.bell(0.07, 0.5, note(79), 0.24, -0.2), k.bell(0.12, 0.6, note(84), 0.22, 0.2), FIELD_SOUNDS[f]?.(k, 0.07, 0.2, !1));
     }],
-    power: [0.9, 0.36, (k) => (k.osc(0, 0.4, { w: `sawtooth`, f: 110, f2: 440, v: 0.3, det: 10, lp: 400, lp2: 5e3, a: 0.03 }), k.bell(0.3, 0.5, 1320, 0.25), k.noise(0, 0.35, { f: 800, f2: 6e3, v: 0.15, a: 0.2 }))],
-    buy: [0.9, 0.34, (k) => (k.bell(0, 0.4, 1568, 0.3, -0.3), k.bell(0.07, 0.7, 2093, 0.3, 0.3), k.noise(0, 0.06, { type: `highpass`, f: 6e3, v: 0.2, a: 0.001 }), k.osc(0, 0.12, { f: 160, f2: 70, v: 0.35 }))],
-    attack: [1.3, 0.75, (k, f) => {
-      (k.noise(0, 0.2, { f: 350, f2: 5200, q: 1.6, v: 0.5, a: 0.13 }), k.boom(0.17, 0.45, 62, 0.95), k.noise(0.17, 0.3, { type: `lowpass`, f: 5e3, f2: 250, v: 0.5, a: 0.002 }));
-      FIELD_SOUNDS[f]?.(k, 0.18, 0.36, !0);
+    power: [1, 0.42, (k) => (k.osc(0, 0.3, { w: `sawtooth`, f: 130, f2: 1040, v: 0.28, det: 12, lp: 500, lp2: 7e3, a: 0.02 }), run(k, 0.12, [79, 83, 86, 91], 0.045, 0.4, 0.2))],
+    buy: [1.1, 0.42, (k) => (k.noise(0, 0.035, { f: 3200, q: 2, v: 0.5, a: 0.001 }), k.boom(0.0, 0.1, 95, 0.4), run(k, 0.06, [88, 95, 100], 0.055, 0.5, 0.25), shower(k, 0.2, 0.35, 6, 0.1))],
+    attack: [1.3, 0.8, (k, f) => {
+      (k.noise(0, 0.13, { f: 500, f2: 7e3, q: 1.6, v: 0.5, a: 0.1 }), k.boom(0.12, 0.5, 55, 1), k.noise(0.12, 0.22, { type: `lowpass`, f: 8e3, f2: 300, v: 0.6, a: 0.001 }));
+      (k.osc(0.12, 0.14, { w: `square`, f: 1400, f2: 160, v: 0.22, lp: 5e3, a: 0.001 }), FIELD_SOUNDS[f]?.(k, 0.13, 0.36, !0));
     }],
-    destroy: [1.7, 0.85, (k) => {
-      (k.boom(0, 0.8, 45, 1), k.noise(0, 1.1, { type: `lowpass`, f: 6e3, f2: 120, v: 0.7, a: 0.002 }));
-      for (let i = 0; i < 9; i++) k.bell(0.05 + Math.random() * 0.5, 0.18, 1200 + Math.random() * 2600, 0.1, Math.random() * 1.6 - 0.8);
+    destroy: [1.8, 0.88, (k) => {
+      (k.boom(0, 0.9, 42, 1), k.boom(0.09, 0.4, 70, 0.6), k.noise(0, 0.9, { type: `lowpass`, f: 8e3, f2: 130, v: 0.7, a: 0.001 }));
+      for (let i = 0; i < 14; i++) k.bell(0.03 + Math.random() * 0.45, 0.16, 1500 + Math.random() * 3200, 0.11, Math.random() * 1.8 - 0.9);
+      run(k, 0.42, [84, 88, 91, 96], 0.05, 0.6, 0.15);
     }],
-    dp: [1.2, 0.42, (k) => (k.bell(0, 0.7, note(84), 0.3, -0.3), k.bell(0.08, 0.9, note(91), 0.3, 0.3), k.osc(0, 0.25, { w: `triangle`, f: note(60), f2: note(72), v: 0.25 }))],
-    research: [1.5, 0.42, (k) => {
-      (k.noise(0, 0.6, { f: 400, f2: 5e3, q: 3, v: 0.3, a: 0.45 }), k.osc(0, 0.6, { w: `sawtooth`, f: 90, f2: 360, v: 0.25, det: 12, lp: 300, lp2: 3500, a: 0.4 }));
-      (chord(k, 0.55, [72, 79, 84], 0.02, 0.7, 0.16), k.bell(0.55, 0.8, note(96), 0.2));
+    dp: [1.3, 0.5, (k) => (run(k, 0, [79, 84, 88, 91], 0.055, 0.6, 0.26), k.boom(0.165, 0.18, 85, 0.35), shower(k, 0.25, 0.45, 7, 0.1))],
+    jackpot: [2.6, 0.85, (k) => (riser(k, 0, 0.35, 0.3), hit(k, 0.36, 60, 0.85, 1.3), run(k, 0.4, [84, 88, 91, 96, 100, 103], 0.065, 0.6, 0.18), shower(k, 0.7, 1.4, 26, 0.12))],
+    combo: [1, 0.42, (k) => (run(k, 0, [84, 88, 91, 96, 100], 0.035, 0.45, 0.22), k.noise(0, 0.4, { type: `highpass`, f: 7e3, v: 0.12, a: 0.1 }))],
+    research: [1.7, 0.5, (k) => (riser(k, 0, 0.5, 0.3), k.boom(0.52, 0.35, 65, 0.6), run(k, 0.52, [84, 88, 91, 96], 0.05, 0.7, 0.2))],
+    discovery: [4.2, 0.92, (k) => {
+      (riser(k, 0, 0.95, 0.42), hit(k, 1.02, 60, 1, 2.2), run(k, 1.06, [72, 76, 79, 84, 88, 91, 96, 100], 0.07, 0.8, 0.15));
+      (hit(k, 1.75, 65, 0.6, 1.4), k.osc(1.02, 0.9, { f: 98, f2: 33, v: 0.6 }), shower(k, 1.5, 2.2, 44, 0.12));
     }],
-    discovery: [3, 0.85, (k) => {
-      (k.noise(0, 0.6, { f: 250, f2: 7e3, q: 1.5, v: 0.4, a: 0.5 }), k.osc(0, 0.6, { w: `sawtooth`, f: 55, f2: 220, v: 0.3, det: 14, lp: 250, lp2: 5e3, a: 0.45 }), k.boom(0.6, 1, 48, 0.9));
-      (chord(k, 0.6, [48, 60, 64, 67, 72, 76], 0.012, 1.9, 0.16), k.noise(0.6, 1.6, { type: `highpass`, f: 5500, v: 0.18, a: 0.004 }), sparkle(k, 0.7, 1.5, 14, 0.09));
-    }],
-    law: [2.4, 0.7, (k) => (k.boom(0, 1, 52, 0.8), [110, 164.8, 220].forEach((f, i) => k.bell(0.02, 2, f * 2, 0.22, i - 1)), chord(k, 0.1, [45, 52, 57, 64], 0.03, 1.8, 0.14))],
-    theme: [1.8, 0.55, (k) => (k.noise(0, 0.35, { f: 500, f2: 5e3, v: 0.3, a: 0.25 }), chord(k, 0.3, [67, 71, 74, 79], 0.06, 1, 0.16), sparkle(k, 0.45, 0.6, 6, 0.1))],
-    dex: [1.6, 0.4, (k) => (k.bell(0, 0.7, note(91), 0.25, -0.4), k.bell(0.11, 1.2, note(96), 0.25, 0.4), k.bell(0.22, 1.3, note(103), 0.14))],
-    res: [1.4, 0.5, (k) => (k.osc(0, 0.25, { w: `sawtooth`, f: 220, f2: 880, v: 0.25, det: 9, lp: 700, lp2: 6e3, a: 0.02 }), [69, 76, 81, 88].forEach((n, i) => k.bell(0.12 + i * 0.045, 0.9, note(n), 0.2, (i - 1.5) / 2)), k.boom(0.12, 0.25, 70, 0.35))],
+    law: [2.4, 0.72, (k) => (riser(k, 0, 0.3, 0.2), k.boom(0.3, 1, 48, 0.9), [110, 164.8, 220].forEach((f, i) => k.bell(0.32, 1.9, f * 2, 0.22, i - 1)), chord(k, 0.32, [45, 57, 64, 69, 73], 0.03, 1.7, 0.14))],
+    theme: [2.2, 0.62, (k) => (riser(k, 0, 0.35, 0.25), hit(k, 0.36, 55, 0.5, 1.1), run(k, 0.4, [79, 83, 86, 91, 95], 0.06, 0.6, 0.17), shower(k, 0.7, 0.9, 12, 0.1))],
+    dex: [1.8, 0.5, (k) => (run(k, 0, [84, 91, 96, 103], 0.08, 0.9, 0.25), shower(k, 0.35, 0.8, 12, 0.1))],
+    res: [1.5, 0.56, (k) => (k.osc(0, 0.2, { w: `sawtooth`, f: 180, f2: 1100, v: 0.28, det: 10, lp: 700, lp2: 8e3, a: 0.02 }), k.boom(0.15, 0.3, 65, 0.6), run(k, 0.15, [81, 85, 88, 93], 0.04, 0.8, 0.22), shower(k, 0.4, 0.4, 6, 0.08))],
     miss: [0.6, 0.3, (k) => (k.osc(0, 0.18, { w: `square`, f: 196, f2: 165, v: 0.25, lp: 900 }), k.osc(0.17, 0.3, { w: `square`, f: 147, f2: 98, v: 0.25, lp: 700 }))],
     cancel: [0.9, 0.6, (k) => (k.osc(0, 0.35, { w: `sawtooth`, f: 900, f2: 55, v: 0.4, det: 15, lp: 4e3, lp2: 300 }), k.boom(0.22, 0.35, 60, 0.7), k.zap(0.02, 0.2, 0.15))],
-    coin: [0.9, 0.36, (k) => (k.bell(0, 0.7, 2637, 0.3), k.bell(0.05, 0.5, 3136, 0.18), k.noise(0, 0.03, { type: `highpass`, f: 6e3, v: 0.2, a: 0.001 }))],
+    coin: [1, 0.44, (k) => (k.bell(0, 0.12, note(95), 0.3, -0.2), k.osc(0, 0.07, { w: `square`, f: note(83), v: 0.15, lp: 5e3 }), k.bell(0.075, 0.8, note(100), 0.34, 0.2), k.osc(0.075, 0.3, { w: `square`, f: note(88), v: 0.15, lp: 5e3 }))],
     turn: [0.9, 0.36, (k) => (k.noise(0, 0.25, { f: 600, f2: 2600, v: 0.25, a: 0.15 }), k.osc(0.08, 0.5, { w: `triangle`, f: note(60), v: 0.3, det: 6 }), k.osc(0.18, 0.6, { w: `triangle`, f: note(67), v: 0.3, det: 6 }))],
-    myturn: [1.6, 0.62, (k) => (k.noise(0, 0.22, { f: 500, f2: 6e3, v: 0.35, a: 0.18 }), k.boom(0.2, 0.45, 60, 0.7), chord(k, 0.2, [60, 67, 72, 76], 0.05, 0.9, 0.18), k.bell(0.38, 0.9, note(91), 0.15))],
-    start: [2, 0.65, (k) => (k.osc(0, 0.7, { w: `sawtooth`, f: 55, f2: 165, v: 0.3, det: 16, lp: 200, lp2: 3e3, a: 0.5 }), k.boom(0.65, 0.8, 50, 0.9), chord(k, 0.65, [48, 55, 60, 67], 0.015, 1.2, 0.18))],
-    win: [3.6, 0.8, (k) => {
-      ([[60, 64, 67], [65, 69, 72], [67, 71, 74]].forEach((c, i) => chord(k, i * 0.22, c, 0, 0.35, 0.16)), k.boom(0.66, 1, 50, 0.8), chord(k, 0.66, [48, 60, 67, 72, 76, 79, 84], 0.02, 2.4, 0.15));
-      (k.noise(0.66, 1.8, { type: `highpass`, f: 5e3, v: 0.18 }), sparkle(k, 0.8, 1.9, 18, 0.08));
+    myturn: [1.8, 0.68, (k) => (riser(k, 0, 0.25, 0.25), hit(k, 0.26, 60, 0.6, 0.9), run(k, 0.28, [79, 84, 88, 91], 0.06, 0.7, 0.18))],
+    start: [2.4, 0.75, (k) => (riser(k, 0, 0.7, 0.35), hit(k, 0.72, 48, 0.9, 1.5), run(k, 0.75, [72, 79, 84, 91], 0.07, 0.7, 0.14))],
+    win: [5, 0.9, (k) => {
+      (riser(k, 0, 0.6, 0.35), [[60, 64, 67], [60, 64, 67], [60, 64, 67], [65, 69, 72], [67, 71, 74]].forEach((c, i) => (chord(k, 0.62 + [0, 0.12, 0.24, 0.4, 0.62][i], c.map((e) => e + 12), 0, 0.28, 0.17), k.boom(0.62 + [0, 0.12, 0.24, 0.4, 0.62][i], 0.16, 75, 0.45))));
+      (hit(k, 1.5, 60, 1, 2.6), run(k, 1.54, [72, 76, 79, 84, 88, 91, 96, 100, 103], 0.075, 0.8, 0.14), shower(k, 2, 2.6, 56, 0.12));
     }],
     lose: [2.4, 0.5, (k) => ([[64, 60], [62, 59], [60, 57], [52, 45]].forEach((c, i) => chord(k, i * 0.28, c, 0, i === 3 ? 1.4 : 0.4, 0.18)), k.boom(0.84, 1, 40, 0.6))],
   },
+  // コンボ：ごほうびの音が短い間に続くと、音の高さが1段ずつ上がる（ターンが変わると戻る）
+  COMBO_SOUNDS = new Set([`play`, `buy`, `dp`, `coin`, `res`, `power`]),
+  COMBO_STEPS = [0, 2, 4, 5, 7, 9, 11, 12],
+  comboCount = 0,
+  comboAt = -1e5,
   soundCache = new Map(),
   soundLast = new Map();
+// 一度に5点以上入ったら、大当たりの音にする
+function bigPoints(text) {
+  return Number(/DP\+(\d+)|\+(\d+)点/.exec(text ?? ``)?.slice(1).find(Boolean) ?? 0) >= 5;
+}
 // 対戦の記録の文の先頭にあるカードの名前から、そのカードの分野を調べる
 function soundFieldOf(text) {
   let best = null;
@@ -433,12 +452,19 @@ function playSound(name, field) {
   let now = performance.now(),
     ctx = ensureAudio();
   if (!ctx || !seGain || now - (soundLast.get(name) ?? -1e3) < 60) return;
+  let rate = /^(tap|attack)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1;
+  if (/^(turn|myturn|start)$/.test(name)) comboCount = 0;
+  if (COMBO_SOUNDS.has(name)) {
+    ((comboCount = now - comboAt < 2500 ? comboCount + 1 : 0), (comboAt = now));
+    rate = 2 ** (COMBO_STEPS[Math.min(comboCount, COMBO_STEPS.length - 1)] / 12);
+    comboCount > 0 && comboCount % 4 === 0 && setTimeout(() => playSound(`combo`), 130);
+  }
   (soundLast.set(name, now),
     renderSound(name, field)
       .then((b) => {
         if (!soundOn || performance.now() - now > 400) return;
         let s = ctx.createBufferSource();
-        ((s.buffer = b), (s.playbackRate.value = /^(tap|play|buy|attack|coin)$/.test(name) ? 0.97 + Math.random() * 0.06 : 1));
+        ((s.buffer = b), (s.playbackRate.value = rate));
         (s.connect(seGain), s.start());
       })
       .catch(() => {}));
@@ -8646,7 +8672,7 @@ var PhysicsApp = class {
                 : e.kind === `induce`
                   ? this.bigFx({ type: `fire`, text: e.text, src: this.game?.curSrc ?? null, who: e.player })
                   : e.kind && [`play`, `buy`, `attack`, `destroy`, `dp`, `res`, `research`].includes(e.kind)
-                    ? playSound(e.kind, soundFieldOf(e.text))
+                    ? playSound(e.kind === `dp` && bigPoints(e.text) ? `jackpot` : e.kind, soundFieldOf(e.text))
                     : e.kind === `charge` || e.kind === `chain` || e.kind === `phase`
                       ? playSound(`power`)
                       : /コイン/.test(e.text) && playSound(`coin`);
@@ -8759,7 +8785,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 03:31`,
+          build: `2026-12-20 03:37`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10620,7 +10646,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 03:31</p></div>`;
+      <p class="small verline">版：2026-12-20 03:37</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11249,7 +11275,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 03:31（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 03:37（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
