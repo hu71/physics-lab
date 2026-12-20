@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220151056.js";
+} from "./fields-20261220152944.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220151056.js";
+} from "./cpu-20261220152944.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220151056.js";
+} from "./main-20261220152944.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220151056.js";
+} from "./net-20261220152944.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,8 +53,8 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220151056.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220151056.js";
+} from "./rules-20261220152944.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220152944.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -77,7 +77,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220151056.js";
+} from "./view-20261220152944.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -406,25 +406,52 @@ var BGM_TRACKS = {
   bgmNextTime = 0;
 // ホーム画面の曲（mp3）。読みこめないとき（電波がないときなど）は、計算で作る曲（BGM_TRACKS.home）を鳴らす
 var HOME_MUSIC = new URL(`./bgm-home.mp3`, import.meta.url).href,
-  HOME_MUSIC_LEVEL = 0.4, // 曲の大きさ（設定の音量にかける）
+  HOME_MUSIC_LEVEL = 0.55, // 曲の大きさ（設定の音量にかける）
+  HOME_MUSIC_SMOOTH = { speed: 0.9, even: 5, round: 14, echo: 1.1 }, // 変化のゆるやかさ。speed 速さ／even・round は smoothMusic／echo ひびき
   homeMusic = null, // { audio, gain, failed }
   homeMusicWanted = () => currentBgm === `home` && soundOn && bgmVolume > 0 && !document.hidden;
+// 曲の変化をゆるやかにする。音の高さのバランスは変えない
+// even：静かな所と盛り上がる所の大きさの差を、ゆっくりならす／round：1つ1つの音の鳴りはじめの強さをならす（どちらも数が大きいほど強い）
+function smoothMusic(ctx, smooth, dest) {
+  let comp = (threshold, ratio, attack, release) => {
+      let c = ctx.createDynamicsCompressor();
+      return ((c.threshold.value = threshold), (c.knee.value = 24), (c.ratio.value = ratio), (c.attack.value = attack), (c.release.value = release), c);
+    },
+    even = comp(-38, smooth.even, 0.5, 1),
+    round = comp(-34, smooth.round, 0.001, 0.18);
+  (even.connect(round), round.connect(dest));
+  return even;
+}
 function syncHomeMusic() {
   if (!audioContext) return;
   if (!homeMusicWanted()) {
-    homeMusic?.audio.pause();
+    // 少しずつ小さくしてから止める
+    if (homeMusic && !homeMusic.audio.paused && !homeMusic.stopping) {
+      homeMusic.gain.gain.setTargetAtTime(0, audioContext.currentTime, 0.25);
+      homeMusic.stopping = setTimeout(() => (homeMusic.audio.pause(), (homeMusic.stopping = 0)), 1000);
+    }
     return;
   }
   if (!homeMusic) {
     let audio = new Audio(HOME_MUSIC),
-      gain = audioContext.createGain();
-    ((homeMusic = { audio, gain, failed: !1 }),
+      gain = audioContext.createGain(),
+      echo = audioContext.createGain();
+    ((homeMusic = { audio, gain, failed: !1, stopping: 0 }),
       (audio.loop = !0),
+      (audio.preservesPitch = !0),
+      (audio.defaultPlaybackRate = audio.playbackRate = HOME_MUSIC_SMOOTH.speed),
+      (echo.gain.value = HOME_MUSIC_SMOOTH.echo),
+      gain.connect(echo),
+      echo.connect(noiseSource),
       audio.addEventListener(`error`, () => (homeMusic.failed = !0)),
-      audioContext.createMediaElementSource(audio).connect(gain),
+      audioContext.createMediaElementSource(audio).connect(smoothMusic(audioContext, HOME_MUSIC_SMOOTH, gain)),
       gain.connect(masterGain));
   }
-  homeMusic.gain.gain.setTargetAtTime(bgmVolume * HOME_MUSIC_LEVEL, audioContext.currentTime, 0.1);
+  clearTimeout(homeMusic.stopping);
+  // 鳴りはじめは、3秒ほどかけて少しずつ大きくする
+  let fade = homeMusic.audio.paused || homeMusic.stopping ? 1 : 0.1;
+  ((homeMusic.stopping = 0), homeMusic.audio.paused && homeMusic.gain.gain.setValueAtTime(0, audioContext.currentTime));
+  homeMusic.gain.gain.setTargetAtTime(bgmVolume * HOME_MUSIC_LEVEL, audioContext.currentTime, fade);
   homeMusic.audio.paused && !homeMusic.failed && homeMusic.audio.play().catch(() => {});
 }
 function playBgm(e) {
@@ -8729,7 +8756,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 15:10`,
+          build: `2026-12-20 15:29`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10583,7 +10610,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 15:10</p></div>`;
+      <p class="small verline">版：2026-12-20 15:29</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11232,7 +11259,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 15:10（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 15:29（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
