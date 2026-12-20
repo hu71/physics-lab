@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220154014.js";
+} from "./fields-20261220184700.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220154014.js";
+} from "./cpu-20261220184700.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220154014.js";
+} from "./main-20261220184700.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220154014.js";
+} from "./net-20261220184700.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,9 +53,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220154014.js";
-import { renderSong } from "./music-20261220154014.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220154014.js";
+} from "./rules-20261220184700.js";
+import { renderSong } from "./music-20261220184700.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220184700.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -78,7 +78,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220154014.js";
+} from "./view-20261220184700.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -383,23 +383,10 @@ var BGM_TRACKS = {
   bgmStep = 0,
   bgmNextTime = 0;
 // ホーム画面の曲（mp3）。読みこめないとき（電波がないときなど）は、計算で作る曲（BGM_TRACKS.home）を鳴らす
-var HOME_MUSIC = new URL(`./bgm-home.mp3`, import.meta.url).href,
-  HOME_MUSIC_LEVEL = 0.55, // 曲の大きさ（設定の音量にかける）
-  HOME_MUSIC_SMOOTH = { speed: 0.9, even: 5, round: 14, echo: 1.1 }, // 変化のゆるやかさ。speed 速さ／even・round は smoothMusic／echo ひびき
+var HOME_MUSIC = new URL(`./bgm-home-idol.mp3`, import.meta.url).href,
+  HOME_MUSIC_LEVEL = 0.4, // 曲の大きさ（設定の音量にかける）
   homeMusic = null, // { audio, gain, failed }
   homeMusicWanted = () => currentBgm === `home` && soundOn && bgmVolume > 0 && !document.hidden;
-// 曲の変化をゆるやかにする。音の高さのバランスは変えない
-// even：静かな所と盛り上がる所の大きさの差を、ゆっくりならす／round：1つ1つの音の鳴りはじめの強さをならす（どちらも数が大きいほど強い）
-function smoothMusic(ctx, smooth, dest) {
-  let comp = (threshold, ratio, attack, release) => {
-      let c = ctx.createDynamicsCompressor();
-      return ((c.threshold.value = threshold), (c.knee.value = 24), (c.ratio.value = ratio), (c.attack.value = attack), (c.release.value = release), c);
-    },
-    even = comp(-38, smooth.even, 0.5, 1),
-    round = comp(-34, smooth.round, 0.001, 0.18);
-  (even.connect(round), round.connect(dest));
-  return even;
-}
 function syncHomeMusic() {
   if (!audioContext) return;
   if (!homeMusicWanted()) {
@@ -412,22 +399,16 @@ function syncHomeMusic() {
   }
   if (!homeMusic) {
     let audio = new Audio(HOME_MUSIC),
-      gain = audioContext.createGain(),
-      echo = audioContext.createGain();
+      gain = audioContext.createGain();
     ((homeMusic = { audio, gain, failed: !1, stopping: 0 }),
       (audio.loop = !0),
-      (audio.preservesPitch = !0),
-      (audio.defaultPlaybackRate = audio.playbackRate = HOME_MUSIC_SMOOTH.speed),
-      (echo.gain.value = HOME_MUSIC_SMOOTH.echo),
-      gain.connect(echo),
-      echo.connect(noiseSource),
       audio.addEventListener(`error`, () => (homeMusic.failed = !0)),
-      audioContext.createMediaElementSource(audio).connect(smoothMusic(audioContext, HOME_MUSIC_SMOOTH, gain)),
+      audioContext.createMediaElementSource(audio).connect(gain),
       gain.connect(masterGain));
   }
   clearTimeout(homeMusic.stopping);
-  // 鳴りはじめは、3秒ほどかけて少しずつ大きくする
-  let fade = homeMusic.audio.paused || homeMusic.stopping ? 1 : 0.1;
+  // 鳴りはじめは、すばやくなめらかに大きくする
+  let fade = homeMusic.audio.paused || homeMusic.stopping ? 0.15 : 0.1;
   ((homeMusic.stopping = 0), homeMusic.audio.paused && homeMusic.gain.gain.setValueAtTime(0, audioContext.currentTime));
   homeMusic.gain.gain.setTargetAtTime(bgmVolume * HOME_MUSIC_LEVEL, audioContext.currentTime, fade);
   homeMusic.audio.paused && !homeMusic.failed && homeMusic.audio.play().catch(() => {});
@@ -2704,6 +2685,15 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-20-homebgm2`,
+      date: `2026-12-20`,
+      title: `ホーム画面のBGMと、対戦画面の表示を変えました`,
+      items: [
+        `ホーム画面のBGMが、明るくテンポの速いシンセポップになりました。`,
+        `スマホ・iPadの対戦画面で、相手の実験台がはじめから見えるようになりました。相手の名前をタップすると、たたんだり開いたりできます。`,
+      ],
+    },
     {
       id: `2026-12-20-battlebgm`,
       date: `2026-12-20`,
@@ -6337,7 +6327,7 @@ var PhysicsApp = class {
   modal = null;
   modalHandlers = {};
   tab = `market`;
-  oppOpen = new Set();
+  oppClosed = new Set(); // 実験台をたたんだ相手。はじめは全員ひらいて見せる（名前をタップするとたたむ）
   undoSnap = null;
   research = null;
   setup = { players: 2, level: `normal`, field: `random`, tier: 4, opp: `auto`, series: 1 };
@@ -6923,7 +6913,7 @@ var PhysicsApp = class {
         this.clickMarket(`black`, a);
         break;
       case `opp`:
-        (this.oppOpen.has(a) ? this.oppOpen.delete(a) : this.oppOpen.add(a), this.render());
+        (this.oppClosed.has(a) ? this.oppClosed.delete(a) : this.oppClosed.add(a), this.render());
         break;
       case `playall`:
         this.playAllEnergy();
@@ -7538,7 +7528,7 @@ var PhysicsApp = class {
       (this.game.stepHook = (e, t) => this.showStep(e, t)),
       (this.game.onFx = (e) => this.queueFx(e)),
       (this.me = 0),
-      this.oppOpen.clear(),
+      this.oppClosed.clear(),
       this.seenUids.clear(),
       (this.undoSnap = null),
       (this.fxFeed = []),
@@ -7616,7 +7606,7 @@ var PhysicsApp = class {
       (this.game.stepHook = (e, t) => this.showStep(e, t)),
       (this.game.onFx = (e) => this.queueFx(e)),
       (this.me = e.me),
-      this.oppOpen.clear(),
+      this.oppClosed.clear(),
       this.seenUids.clear(),
       (this.undoSnap = null),
       (this.fxFeed = []),
@@ -8475,7 +8465,7 @@ var PhysicsApp = class {
       (this.game = o),
       (this.me = 0),
       (this.tut = null),
-      this.oppOpen.clear(),
+      this.oppClosed.clear(),
       this.seenUids.clear(),
       (this.undoSnap = null),
       (this.fxFeed = []),
@@ -8776,7 +8766,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 15:40`,
+          build: `2026-12-20 18:47`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -8965,7 +8955,7 @@ var PhysicsApp = class {
     ((this.rp = { meta: e, data: t, i: 0, timer: null, notes: new Map(), jumps: a, hl: o }),
       (this.spectate = !0),
       (this.me = e.me),
-      (this.oppOpen = new Set(e.names.map((e, t) => t).filter((t) => t !== e.me))),
+      this.oppClosed.clear(),
       (this.online = null),
       (this.screen = `battle`),
       this.showFrame(0),
@@ -9164,7 +9154,7 @@ var PhysicsApp = class {
       (this.game.stepHook = (e, t) => this.showStep(e, t)),
       (this.game.onFx = (e) => this.queueFx(e)),
       (this.me = 0),
-      (this.oppOpen = new Set([1])),
+      this.oppClosed.clear(),
       this.seenUids.clear(),
       (this.undoSnap = null),
       (this.fxFeed = []),
@@ -9639,7 +9629,7 @@ var PhysicsApp = class {
     let t = this.game;
     ((this.attackFrom = e.card), (this.attackPow = t.power(e)));
     let n = t.attackTargets(e);
-    for (let e of n) this.oppOpen.add(e.owner);
+    for (let e of n) this.oppClosed.delete(e.owner);
     let r = await new Promise((e) => {
       ((this.pending = { kind: `target`, cands: n, purpose: `attack`, resolve: e }), this.render());
     });
@@ -10630,7 +10620,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 15:40</p></div>`;
+      <p class="small verline">版：2026-12-20 18:47</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -10709,7 +10699,7 @@ var PhysicsApp = class {
       (this.tut = null),
       (this.undoSnap = null),
       this.seenUids.clear(),
-      this.oppOpen.clear());
+      this.oppClosed.clear());
     let t;
     ((e.askPref = async (t, n, r) => (
       e.series &&
@@ -10766,7 +10756,7 @@ var PhysicsApp = class {
       (this.clearReplayView(),
         (this.game = t),
         this.seenUids.clear(),
-        this.oppOpen.clear(),
+        this.oppClosed.clear(),
         (this.undoSnap = null),
         (this.fxFeed = []));
     };
@@ -11279,7 +11269,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 15:40（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 18:47（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11419,14 +11409,14 @@ var PhysicsApp = class {
         .map(
           (
             t,
-          ) => `<div class="pwrap ${this.oppOpen.has(t.idx) || h(t) ? `open` : ``}"><div class="pchip ${e.cur.idx === t.idx ? `cur` : ``}" data-a="opp" data-v="${t.idx}">
+          ) => `<div class="pwrap ${!this.oppClosed.has(t.idx) || h(t) ? `open` : ``}"><div class="pchip ${e.cur.idx === t.idx ? `cur` : ``}" data-a="opp" data-v="${t.idx}">
         <div class="avatar" style="background:${l[t.idx % 4]}">${this.faceOf(t.idx) ?? (this.ais.has(t.idx) ? iconSVG(`robot`, 20) : escapeHTML(t.name.slice(0, 1)))}<small style="position:absolute;margin:24px 0 0 24px;font-size:10px;background:#0006;border-radius:6px;padding:0 3px">${t.idx}</small></div>
         <div class="who"><b>${escapeHTML(t.name.replace(/（Lv\.\d+）$/, ``))}</b><span>${/（Lv\.(\d+)）$/.exec(t.name) ? `Lv.${/（Lv\.(\d+)）$/.exec(t.name)[1]}・` : ``}${d(t.idx)}位・${t.J}J・手札${t.hand.length}・実験台${t.field.length}${e.fieldRule() === `elec` || (t.charge ?? 0) > 0 ? `・⚡${t.charge ?? 0}` : ``}${t.ambush?.length ? `・🪤待ちぶせ${t.ambush.length}` : ``}${e.fieldRule() === `wave` ? `・🎵${t.resCounter ?? 0}` : ``}${e.s.temp === void 0 ? `` : `・温度${e.benchTemp(t)}`}</span></div>
         <div class="score">${iconSVG(`star`, 16)}${t.dp}</div></div>
         <div class="ofield cardrow">${t.field.map(f).join(``) || `<span class="small">（実験台は空）</span>`}<button class="btn sub mini-btn" data-a="oppdeck" data-v="${t.idx}">🂠 デッキを見る</button></div></div>`,
         )
         .join(``),
-      v = m.filter((e) => this.oppOpen.has(e.idx) || h(e)),
+      v = m.filter((e) => !this.oppClosed.has(e.idx) || h(e)),
       y = v.length
         ? `<div class="oppfield">${v.map((e) => `<div class="lbl">${escapeHTML(e.name.slice(0, 6))}</div>${e.field.map(f).join(``) || `<span class="small">（空）</span>`}<button class="btn sub mini-btn" data-a="oppdeck" data-v="${e.idx}">🂠 デッキを見る</button>`).join(``)}</div>`
         : ``,
