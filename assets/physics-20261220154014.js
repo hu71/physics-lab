@@ -8,7 +8,7 @@ import {
   FIELD_NAMES,
   fieldTable,
   OFF_FIELD_IDS,
-} from "./fields-20261220152944.js";
+} from "./fields-20261220154014.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +20,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220152944.js";
+} from "./cpu-20261220154014.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +30,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220152944.js";
+} from "./main-20261220154014.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +43,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220152944.js";
+} from "./net-20261220154014.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,8 +53,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220152944.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220152944.js";
+} from "./rules-20261220154014.js";
+import { renderSong } from "./music-20261220154014.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220154014.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -77,7 +78,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220152944.js";
+} from "./view-20261220154014.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -203,6 +204,7 @@ function applyVolumes() {
     bgmGain.gain.setTargetAtTime(bgmVolume * 0.5, e, 0.1),
     seGain.gain.setTargetAtTime(seVolume, e, 0.05));
   syncHomeMusic();
+  syncBattleMusic();
 }
 function setSoundOn(e) {
   ((soundOn = e), applyVolumes());
@@ -348,30 +350,6 @@ var BGM_TRACKS = {
       pad: 0.035,
       bright: 0.35,
     },
-    battle: {
-      bpm: 96,
-      chords: [
-        [57, 60, 64, 67],
-        [53, 57, 60, 64],
-        [60, 64, 67, 71],
-        [55, 59, 62, 67],
-      ],
-      arp: 4,
-      pad: 0.03,
-      bright: 0.4,
-    },
-    late: {
-      bpm: 124,
-      chords: [
-        [57, 60, 64],
-        [53, 57, 60],
-        [55, 59, 62],
-        [52, 56, 59],
-      ],
-      arp: 4,
-      pad: 0.03,
-      bright: 0.55,
-    },
     win: {
       bpm: 120,
       chords: [
@@ -454,8 +432,38 @@ function syncHomeMusic() {
   homeMusic.gain.gain.setTargetAtTime(bgmVolume * HOME_MUSIC_LEVEL, audioContext.currentTime, fade);
   homeMusic.audio.paused && !homeMusic.failed && homeMusic.audio.play().catch(() => {});
 }
+// 対戦中の曲（作り方は music.js）。battle：ふつう／late：勝ちが近いとき。作った曲を覚えておくのは、対戦の間だけ
+var BATTLE_SONG = `city`,
+  battleSongs = new Map(),
+  battleMusic = null; // { name, source, gain }
+function syncBattleMusic() {
+  if (!audioContext) return;
+  let inBattle = currentBgm === `battle` || currentBgm === `late`,
+    name = inBattle && soundOn && bgmVolume > 0 ? currentBgm : null,
+    now = audioContext.currentTime;
+  if ((battleMusic?.name ?? null) === name) return;
+  if (battleMusic?.source) {
+    (battleMusic.gain.gain.setTargetAtTime(0, now, 0.15), battleMusic.source.stop(now + 1));
+  }
+  battleMusic = name ? { name } : null;
+  inBattle || battleSongs.clear();
+  if (!name) return;
+  let mine = battleMusic;
+  battleSongs.has(name) || battleSongs.set(name, renderSong(BATTLE_SONG, name === `late`));
+  battleSongs
+    .get(name)
+    .then((buffer) => {
+      if (battleMusic !== mine) return;
+      let source = audioContext.createBufferSource(),
+        gain = audioContext.createGain();
+      ((source.buffer = buffer), (source.loop = !0), source.connect(gain), gain.connect(bgmGain));
+      (gain.gain.setValueAtTime(0, audioContext.currentTime), gain.gain.setTargetAtTime(1, audioContext.currentTime, 0.2), source.start());
+      Object.assign(mine, { source, gain });
+    })
+    .catch(() => {});
+}
 function playBgm(e) {
-  if (((wantedBgm = e), (currentBgm === e && bgmTimer !== null) || (currentBgm === e && BGM_TRACKS[e].once))) return;
+  if (((wantedBgm = e), (currentBgm === e && bgmTimer !== null) || (currentBgm === e && BGM_TRACKS[e]?.once))) return;
   let t = ensureAudio();
   t &&
     t.state === `running` &&
@@ -464,7 +472,8 @@ function playBgm(e) {
     (bgmNextTime = t.currentTime + 0.1),
     bgmTimer !== null && clearInterval(bgmTimer),
     (bgmTimer = window.setInterval(scheduleBgm, 100)),
-    syncHomeMusic());
+    syncHomeMusic(),
+    syncBattleMusic());
 }
 function scheduleBgm() {
   let e = audioContext;
@@ -473,6 +482,7 @@ function scheduleBgm() {
     bgmNextTime = e.currentTime + 0.1; // mp3 が鳴っている間は、計算で作る曲を止めておく
     return;
   }
+  if (!BGM_TRACKS[currentBgm]) return; // 対戦中の曲は syncBattleMusic が鳴らす
   let t = BGM_TRACKS[currentBgm],
     n = 60 / t.bpm;
   for (; bgmNextTime < e.currentTime + 0.4;) {
@@ -507,7 +517,7 @@ typeof document < `u` &&
         : audioContext.resume()
             .then(() => {
               let e = wantedBgm;
-              e && !BGM_TRACKS[e].once && bgmTimer === null && ((currentBgm = null), playBgm(e));
+              e && !BGM_TRACKS[e]?.once && bgmTimer === null && ((currentBgm = null), playBgm(e));
             })
             .catch(() => {}));
   });
@@ -2694,6 +2704,16 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-20-battlebgm`,
+      date: `2026-12-20`,
+      title: `対戦中のBGMを新しくしました`,
+      items: [
+        `対戦中のBGMが、おしゃれなシティポップになりました。だれかが勝ちに近づくと、テンポが上がります。`,
+        `ホーム画面のBGMを、ゆったりなめらかに聞こえるようにしました。`,
+        `音の大きさは、設定の「音」で変えられます。`,
+      ],
+    },
     {
       id: `2026-12-20-options`,
       date: `2026-12-20`,
@@ -8756,7 +8776,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 15:29`,
+          build: `2026-12-20 15:40`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10610,7 +10630,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 15:29</p></div>`;
+      <p class="small verline">版：2026-12-20 15:40</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11259,7 +11279,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 15:29（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-20 15:40（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
