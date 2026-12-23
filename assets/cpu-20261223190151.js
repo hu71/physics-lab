@@ -1,10 +1,10 @@
 import {
   FIELD_IDS,
-} from "./fields-20261220184700.js";
+} from "./fields-20261223190151.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261220184700.js";
+} from "./rules-20261223190151.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +16,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261220184700.js";
+} from "./view-20261223190151.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -493,13 +493,15 @@ function levelTitles(e) {
 }
 // 物性のカードの派（カードのデータの archetype と同じ。読み込んだカードは archetype をもたないので、ここで表にする）
 var SOLID_FACTION = Object.fromEntries([
-  ...`C01 C02 C03 C04 C09 C10 C11 C12 C13 C19 C20 C21 C22 C23 C24 C31 C32 S37`.split(` `).map((e) => [e, -1]),
-  ...`C05 C06 C07 C08 C14 C15 C16 C17 C18 C25 C26 C27 C28 C29 C30 C33 C34 S38`.split(` `).map((e) => [e, 1]),
+  ...`C01 C02 C03 C04 C09 C10 C11 C12 C13 C19 C20 C21 C22 C23 C24 C31 C32 S37 S39 C36 C38 C40 C42 C44 C46 C49 C50 C52 C54 C56 C58 C60 C62 C64 C66 C68 C69`.split(` `).map((e) => [e, -1]),
+  ...`C05 C06 C07 C08 C14 C15 C16 C17 C18 C25 C26 C27 C28 C29 C30 C33 C34 C35 S38 S40 C37 C39 C41 C43 C45 C47 C48 C51 C53 C55 C57 C59 C61 C63 C65 C67 C70`.split(` `).map((e) => [e, 1]),
 ]);
 // 物性：冷やす派だけのカードは−1、温める派だけのカードは+1、どちらでもないカードは0
 var SOLID_ACTS = new Set([
     `temp`, `temp_set`, `tmod_opp`, `crit_up`, `hot_down`, `bounce_if_ord`, `dmg_device_if_cond`,
     `J_if_tge`, `dp_if_tle`, `dp_if_ord`, `draw_if_cooling`, `retrigger_dev`,
+    `stun_opp`, `dmg_any_n`, `dmg_any_if_cond`, `dmg_all_units`, `shield_one`, `shield_all`, `tmod_self`,
+    `measure_ord`, `measure_cond`, `bounce_opp`, `J_if_tle`,
   ]),
   factionCache = new WeakMap();
 function cardFaction(card) {
@@ -1265,7 +1267,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
             `reflect_wave`,
             `qcrypt`,
           ].some((e) => c.has(e)) && (g += 0.6),
-          [`gyro`, `antenna_all`, `cloud_all`, `double_attack`, `pierce`, `inertia`].some((e) => c.has(e)) &&
+          [`gyro`, `antenna_all`, `cloud_all`, `double_attack`, `pierce`, `inertia`, `team_hp2`, `team_pow1`, `team_crit1`, `team_hot1`, `ord_measure_plus`, `cond_measure_plus`, `atk_plus`].some((e) => c.has(e)) &&
             (g += 1.5));
       }
       t.s.temp !== void 0 && (g += this.solidCardValue(t, r, i, o));
@@ -1332,6 +1334,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     // ---- 物性 ----
     // その人が冷やす派（-1）か温める派（1）か。対戦の設定（シミュレーション用）→ もっているカード → 決まった乱数、の順に決める
     factionOf(e, t) {
+      if (t.fac) return t.fac === `cold` ? -1 : 1;
       let n = e.s.params.factions?.[t.idx];
       if (n) return n === `cold` ? -1 : 1;
       let r = 0;
@@ -1383,11 +1386,15 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           o && s < 3 && (c += 0.75 * l * a),
           i.crit.first && !t.firstOrder && (c += this.actValue(e, [`dp`, i.crit.first])),
           i.crit.guard && (c += 2.5),
+          i.crit.red && (c += 1.5 * i.crit.red),
           i.crit.hide ? (c += 1) : i.crit.noexp && (c += 0.6)),
         i.hot &&
           ((c += this.w.unit * 0.5 * (i.hot.pow ?? 0) + u(i.hot.turn)),
           o && s < 3 && s + (i.hot.pow ?? 0) >= 3 && (c += 0.75 * l * a),
           i.hot.haste && (c += 0.8),
+          i.hot.atk && (c += 1.2 * i.hot.atk),
+          i.hot.teamAtk && (c += 2.5),
+          i.hot.first && !t.firstCond && (c += this.actValue(e, [`dp`, i.hot.first])),
           i.hot.devAtk && (c += 0.6)),
         c
       );
@@ -1445,6 +1452,27 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           return 1.1 * i * (e.benchAdj(n) < 0 ? 0.95 : 0.4);
         case `retrigger_dev`:
           return 0.9 * i * Math.min(2, n.field.filter((e) => getCard(e.card).type === `device`).length * 0.7);
+        case `stun_opp`:
+          return (0.5 + 0.5 * this.solidThreat(e, n)) * Math.min(t[1] ?? 1, 1 + 0.5 * ((t[1] ?? 1) - 1));
+        case `shield_one`:
+          return 0.4 + 0.45 * this.solidThreat(e, n);
+        case `shield_all`:
+          return 0.8 + 0.6 * this.solidThreat(e, n);
+        case `dmg_any_n`:
+          return 0.8 * this.w.aggro * t[1] * t[2];
+        case `dmg_any_if_cond`:
+          return 0.9 * t[1] * this.w.aggro * (n.field.some((e) => e.cond) ? 1 : 0.5);
+        case `dmg_all_units`:
+          return 1.6 * this.w.aggro * (t[1] ?? 1);
+        case `tmod_self`:
+          return 0.8;
+        case `measure_ord`:
+        case `measure_cond`:
+          return this.actValue(e, [`dp`, 1]) * (n.field.some((e) => e[r === `measure_ord` ? `ord` : `cond`]) ? 0.9 : 0.3);
+        case `bounce_opp`:
+          return 2.2 * this.w.aggro;
+        case `J_if_tle`:
+          return i * t[2] * (e.benchTemp(n) <= t[1] ? 0.9 : 0.5);
       }
       return 0;
     }
@@ -1458,6 +1486,18 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         r += a === t ? c : -0.8 * c;
       }
       return r;
+    }
+    // 物性：相手の粒子の攻撃の強さの見こみ（導通したときの力も入れる。止める・守るカードの値うちに使う）
+    solidThreat(e, t) {
+      let n = 1;
+      for (let r of e.opponents(t)) {
+        for (let t of r.field) getCard(t.card).type === `particle` && (n = Math.max(n, e.power(t) + e.phaseDevAtk(t, t)));
+        for (let t of this.owned(r)) {
+          let r = getCard(t);
+          r.type === `particle` && (n = Math.max(n, (r.power ?? 0) + (r.fx.hot?.pow ?? 0) + (r.fx.hot?.atk ?? 0)));
+        }
+      }
+      return n;
     }
     tmodGain(e, t, n) {
       return this.phaseSwing(e, e.cur, e.phasePreview(e.s.temp, t, n));
@@ -1473,7 +1513,9 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         if (r[0] === `tmod_opp` && !e.opponents(t).some((t) => this.tmodGain(e, t, r[1]) > 0)) return !1;
         if (r[0] === `bounce_if_ord` && !(t.field.some((e) => e.ord) && e.opponents(t).some((e) => e.field.length)))
           return !1;
-        if (r[0] === `dmg_device_if_cond` && !t.field.some((e) => e.cond)) return !1;
+        if ((r[0] === `dmg_device_if_cond` || r[0] === `dmg_any_if_cond` || r[0] === `measure_cond`) && !t.field.some((e) => e.cond)) return !1;
+        if (r[0] === `measure_ord` && !t.field.some((e) => e.ord)) return !1;
+        if (r[0] === `tmod_self` && this.tmodGain(e, t, r[1]) < 0) return !1;
         if (r[0] === `crit_up` && !t.field.some((t) => e.critNum(t) !== null && e.critNum(t) < 4)) return !1;
         if (r[0] === `hot_down` && !t.field.some((t) => e.hotNum(t) !== null && e.hotNum(t) > 6)) return !1;
       }

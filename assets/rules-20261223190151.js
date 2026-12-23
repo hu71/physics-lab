@@ -1,6 +1,7 @@
 import {
   fieldTable,
-} from "./fields-20261220184700.js";
+  fieldsForPlayers,
+} from "./fields-20261223190151.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -17,7 +18,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261220184700.js";
+} from "./view-20261223190151.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -288,8 +289,10 @@ var DEFAULT_PARAMS = {
     shelfMode: `late`,
     shelfRound: 4,
     // 物性：はじめの場の温度、周の終わりに室温（5）へ戻る量、協力現象の耐久、状態を失ったときのダメージ
-    solidStart: 5,
-    solidReturn: 1,
+    solidStart: 4,
+    solidRoom: 4,
+    solidReturn: 3,
+    solidReturnEach: !0,
     solidCoop: 1,
     solidBreakDmg: 2,
     starterByField: fieldTable(`starter`),
@@ -297,7 +300,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-11`,
+  RULES_VERSION = `9s-13`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -334,6 +337,45 @@ function newTurnState() {
     buys: 0,
   };
 }
+// ---- 物性の派（冷やす派 cold／温める派 hot） ----
+var FACTION_KEYS = [`market`, `mdeck`, `black`, `base`, `baseUnlimited`, `themes`, `shelf`, `shelfLater`, `shelfOpenAt`, `shelfOpenBuys`, `themeRest`, `themeMax`, `themeField`, `themePool`, `themeOrder`, `dealt`];
+function factionOf(e) {
+  let t = getCard(e).archetype;
+  return t === `冷やす派` ? `cold` : t === `温める派` ? `hot` : null;
+}
+// 対のカード（大発見は、材料の対から探す）。対のないカードはそのまま
+function pairCard(e) {
+  let t = getCard(e);
+  if (typeof t.pair == `string`) return t.pair;
+  if (DISCOVERY_IDS.includes(e) && t.parents) {
+    let [n, r] = t.parents.map(pairCard),
+      i = discoveryOf(n, r);
+    if (i) return i;
+  }
+  return e;
+}
+function factionSet(e, t) {
+  let n = (e) => (Array.isArray(e) ? e.map((e) => (typeof e == `string` ? t(e) : e && typeof e == `object` ? n(e) : e)) : e && typeof e == `object` ? Object.fromEntries(Object.entries(e).map(([e, r]) => [e, typeof r == `string` && /^(a|b|d)$/.test(e) ? t(r) : n(r)])) : e),
+    r = {};
+  for (let i of FACTION_KEYS)
+    e[i] !== void 0 && (r[i] = typeof e[i] == `string` ? t(e[i]) : n(JSON.parse(JSON.stringify(e[i]))));
+  return (r.black && (r.black = [...r.black].sort()), r);
+}
+// 派を決める：希望 [席0, 席1]（cold／hot／null）。かぶったら、くじで決める
+function solidFactions(e, t) {
+  let [n, r] = t ?? [null, null];
+  return (
+    n && r && n !== r
+      ? [n, r]
+      : n && !r
+        ? [n, n === `cold` ? `hot` : `cold`]
+        : r && !n
+          ? [r === `cold` ? `hot` : `cold`, r]
+          : randomInt(e, 2)
+            ? [`cold`, `hot`]
+            : [`hot`, `cold`]
+  );
+}
 var Game = class r {
     s;
     deciders;
@@ -353,16 +395,21 @@ var Game = class r {
         f = null;
       if (l.fieldsFixed?.length) f = [...l.fieldsFixed];
       else if (l.fieldsPerGame && l.fieldsPerGame < CARD_FIELD_IDS.length) {
-        let e = [...CARD_FIELD_IDS];
-        (shuffleInPlace(c, e), (f = e.slice(0, l.fieldsPerGame)));
+        let p = fieldsForPlayers(e.length, CARD_FIELD_IDS);
+        (shuffleInPlace(c, p), (f = p.slice(0, l.fieldsPerGame)));
       }
+      // 物性の2人対戦：冷やす派と温める派。市場などは冷やす派の分で作り、温める派の分は対のカードに置きかえて作る
+      let FAC = f?.length === 1 && f[0] === `solid` && e.length === 2 && l.fieldRules !== !1 && l.factions !== !1;
+      FAC && (l = { ...l, fieldShelf: { ...l.fieldShelf, solid: (l.fieldShelf?.solid ?? []).filter((e) => factionOf(e) === `cold`) } });
+      let facs = FAC ? solidFactions(c, l.factions) : null;
       let p = activeCardIds().filter(
           (e) =>
             !e.startsWith(`N`) &&
             !e.startsWith(`S`) &&
             getCard(e).field !== `neutral` &&
             getCard(e).type !== `junk` &&
-            (!f || f.includes(getCard(e).field)),
+            (!f || f.includes(getCard(e).field)) &&
+            (!FAC || factionOf(e) !== `hot`),
         ),
         h = p;
       if (l.subset && f && f.length === 1 && p.length > l.subset) {
@@ -397,8 +444,10 @@ var Game = class r {
               a.push(i.splice(e, 1)[0]);
             }
           return (
+            facs && (i = i.map((e) => (factionOf(e) && factionOf(e) !== facs[t] ? pairCard(e) : e))),
             shuffleInPlace(c, i),
             {
+              ...(facs ? { fac: facs[t] } : {}),
               idx: t,
               name: e,
               dp: 0,
@@ -581,8 +630,9 @@ var Game = class r {
               i = e(r.a, r.b)[0];
             S.dealt = i;
             for (let e of v) {
-              let t = n ? e.deck.indexOf(n) : -1;
-              t >= 0 ? (e.deck[t] = i) : e.deck.splice(randomInt(c, e.deck.length + 1), 0, i);
+              let r = e.fac === `hot` ? pairCard(i) : i,
+                t = n ? e.deck.indexOf(e.fac === `hot` ? pairCard(n) : n) : -1;
+              t >= 0 ? (e.deck[t] = r) : e.deck.splice(randomInt(c, e.deck.length + 1), 0, r);
             }
             if (n && !h.includes(n) && S.themes.some((e) => e.a === n || e.b === n))
               for (let e = 0; e < 2; e++) S.mdeck.splice(randomInt(c, S.mdeck.length + 1), 0, n);
@@ -623,6 +673,7 @@ var Game = class r {
         }
         S.themeOrder = r;
       }
+      facs && (S.fsets = { cold: factionSet(S, (e) => e), hot: factionSet(S, pairCard) }, (S.curFac = `cold`));
       let w = new r(S, i);
       for (let e of v) w.draw(e, Math.max(0, l.handSize - e.hand.length));
       return w;
@@ -945,6 +996,7 @@ var Game = class r {
           (r += a.n),
         e.pr && (r += e.pr * (hasFlag(t, `sail`) ? 2 : 1)),
         (e.ord || e.cond) && (r += this.phasePow(e)),
+        t.type === `particle` && this.s.temp !== void 0 && (r += i.field.filter((e) => hasFlag(getCard(e.card), `team_pow1`)).length),
         this.debuffImmune(e) || (r -= e.debuff),
         Math.max(0, r)
       );
@@ -1086,6 +1138,11 @@ var Game = class r {
     }
     async damage(e, t, n = !1, r = null) {
       let i = this.p(e.owner);
+      if ((e.shieldT ?? 0) > 0 || ((i.shieldT ?? 0) > 0 && getCard(e.card).type !== `law`)) {
+        this.log(i.idx, `${getCard(e.card).name}はダメージを受けない（守られている）`, `info`);
+        return;
+      }
+      e.ord && getCard(e.card).fx.crit?.red && (t -= getCard(e.card).fx.crit.red);
       (n && this.hasFlagP(i, `protect_exp`)) ||
         (n && i !== this.cur && hasFlag(getCard(e.card), `sub_exp`)
           ? this.log(i.idx, `${getCard(e.card).name}は相手の実験からダメージを受けない`, `info`)
@@ -2569,6 +2626,84 @@ var Game = class r {
           t && (await this.damage(t, i, n.type === `experiment`));
           break;
         }
+        case `J_if_tle`: {
+          let r = this.benchTemp(e) <= i;
+          (this.chk(e, n, r, `自分の実験台の温度が${i}以下`, `自分の実験台の温度が${i}より高い`), r && (e.J += t[2]));
+          break;
+        }
+        // 相手の粒子 i 体を、次のその人のターンの終わりまで攻撃できなくする
+        case `stun_opp`: {
+          let t = [];
+          for (let r = 0; r < i; r++) {
+            let r = await this.pick(e, `stun`, 0, (e) => getCard(e.card).type === `particle` && !t.includes(e));
+            if (!r) break;
+            (t.push(r),
+              (r.noAtkT = 2),
+              this.log(e.idx, `${n.name}：${getCard(r.card).name}は次の${this.p(r.owner).name}のターンの終わりまで攻撃できない`, `attack`));
+          }
+          t.length || this.log(e.idx, `${n.name}：止める相手の粒子がいない`, `miss`);
+          break;
+        }
+        case `dmg_any_n`: {
+          let r = [];
+          for (let a = 0; a < i; a++) {
+            let i = await this.pick(e, `damage`, t[2], (e) => !r.includes(e));
+            if (!i) break;
+            (r.push(i), await this.damage(i, t[2], n.type === `experiment`));
+          }
+          break;
+        }
+        case `dmg_any_if_cond`: {
+          if (!e.field.some((e) => e.cond && getCard(e.card).type === `particle`)) {
+            this.chk(e, n, !1, ``, `自分の導通している粒子がいない`);
+            break;
+          }
+          let t = await this.pick(e, `damage`, i, () => !0);
+          t && (await this.damage(t, i, n.type === `experiment`));
+          break;
+        }
+        case `dmg_all_units`:
+          for (let t of this.opponents(e))
+            for (let e of [...t.field])
+              [`particle`, `device`].includes(getCard(e.card).type) && (await this.damage(e, i, n.type === `experiment`));
+          break;
+        case `shield_one`: {
+          let t = await this.pickMine(e, `shield`, 0, e.field.filter((e) => getCard(e.card).type === `particle`));
+          t
+            ? ((t.shieldT = 2), this.log(e.idx, `${getCard(t.card).name}は次の相手のターンの終わりまでダメージを受けない`, `info`))
+            : this.log(e.idx, `${n.name}：守る粒子がいない`, `miss`);
+          break;
+        }
+        case `shield_all`:
+          ((e.shieldT = 2), this.log(e.idx, `${n.name}：次の相手のターンの終わりまで、自分の粒子・装置はダメージを受けない`, `info`));
+          break;
+        case `tmod_self`:
+          ((e.tmods ??= []).push(i),
+            (e.tmodKeep ??= []).push(i),
+            this.log(e.idx, `${n.name}：自分の温度調整を${signed(i)}（次の自分のターンの終わりまで。実験台の温度${this.benchTemp(e)}）`, `info`));
+          break;
+        case `measure_ord`:
+        case `measure_cond`: {
+          let t = r === `measure_ord` ? `ord` : `cond`,
+            a = await this.pickMine(e, `measure`, 0, e.field.filter((e) => e[t] && getCard(e.card).type === `particle`));
+          if (!a) {
+            this.chk(e, n, !1, ``, t === `ord` ? `自分の秩序相の粒子がいない` : `自分の導通している粒子がいない`);
+            break;
+          }
+          ((e.dp += 1),
+            (e.measureDp = (e.measureDp ?? 0) + 1),
+            this.log(e.idx, `${getCard(a.card).name}で計測した（+1点）`, `dp`));
+          break;
+        }
+        case `bounce_opp`: {
+          let t = await this.pick(e, `bounce_opp`, 0, (e) => getCard(e.card).type === `particle`);
+          if (!t) break;
+          let r = this.p(t.owner);
+          (r.field.splice(r.field.indexOf(t), 1),
+            r.hand.push(t.orig ?? t.card),
+            this.log(e.idx, `${getCard(t.card).name}を${r.name}の手札に戻した`, `attack`));
+          break;
+        }
         case `J_if_tge`: {
           let r = this.benchTemp(e) >= i;
           (this.chk(e, n, r, `自分の実験台の温度が${i}以上`, `自分の実験台の温度が${i}より低い`), r && (e.J += t[2]));
@@ -3052,11 +3187,15 @@ var Game = class r {
     // 【臨界】の数字（4より大きくならない）／【高温】の数字（6より小さくならない）。もたないカードは null
     critNum(e) {
       let t = getCard(e.card).fx.crit;
-      return t ? Math.min(4, t.n + (e.critAdd ?? 0) + +(this.lawKey() === `bcs`)) : null;
+      return t
+        ? Math.min(4, t.n + (e.critAdd ?? 0) + +(this.lawKey() === `bcs`) + +this.hasFlagP(this.p(e.owner), `team_crit1`))
+        : null;
     }
     hotNum(e) {
       let t = getCard(e.card).fx.hot;
-      return t ? Math.max(6, t.n - (e.hotAdd ?? 0) - +(this.lawKey() === `band`)) : null;
+      return t
+        ? Math.max(6, t.n - (e.hotAdd ?? 0) - +(this.lawKey() === `band`) - +this.hasFlagP(this.p(e.owner), `team_hot1`))
+        : null;
     }
     phasePow(e) {
       return e.cond ? (getCard(e.card).fx.hot?.pow ?? 0) : 0;
@@ -3069,6 +3208,7 @@ var Game = class r {
         e.ord &&
           ((n += t.fx.crit?.hp ?? 0),
           t.type === `particle` && this.cooperating(this.p(e.owner)) && (n += this.s.params.solidCoop ?? 0)),
+        (t.type === `particle` || t.type === `device`) && (n += 2 * this.p(e.owner).field.filter((e) => hasFlag(getCard(e.card), `team_hp2`)).length),
         this.lawKey() === `matthiessen` && t.type === `particle` && !e.ord && !e.cond && (n += 1),
         n
       );
@@ -3089,8 +3229,17 @@ var Game = class r {
       let t = getCard(e.card).fx.crit;
       return !!t?.hide || (!!t?.noexp && this.actCard?.type === `experiment`);
     }
+    // 物性の攻撃のダメージ+：導通の【攻撃+】、装置への攻撃+（前の版）、サイリスタ（自分の粒子）、pn接合の★
     phaseDevAtk(e, t) {
-      return e.cond && getCard(t.card).type === `device` ? (getCard(e.card).fx.hot?.devAtk ?? 0) : 0;
+      if (this.s.temp === void 0) return 0;
+      let n = getCard(e.card),
+        r = e.cond ? (n.fx.hot?.atk ?? 0) + (getCard(t.card).type === `device` ? (n.fx.hot?.devAtk ?? 0) : 0) : 0;
+      return (
+        n.type === `particle` &&
+          (r += this.p(e.owner).field.filter((e) => e.cond && getCard(e.card).fx.hot?.teamAtk).length),
+        hasFlag(n, `atk_plus`) && (r += 1),
+        r
+      );
     }
     coilGuard(e) {
       return e.field.some((e) => e.ord && getCard(e.card).fx.crit?.guard);
@@ -3109,15 +3258,16 @@ var Game = class r {
     }
     // 周の終わり：場の温度が室温（5）へ戻る。ここで壊れたカードは、だれの点にもならない
     async roomReturn() {
-      let e = this.s.temp;
-      if (e === void 0 || e === 5) return;
-      let t = this.lawKey() === `newtoncool` ? 2 : (this.s.params.solidReturn ?? 1),
-        n = e < 5 ? Math.min(5, e + t) : Math.max(5, e - t);
+      let e = this.s.temp,
+        room = this.s.params.solidRoom ?? 5;
+      if (e === void 0 || e === room) return;
+      let t = (this.s.params.solidReturn ?? 1) + +(this.lawKey() === `newtoncool`),
+        n = e < room ? Math.min(room, e + t) : Math.max(room, e - t);
       if (n === e) return;
       this.natural = !0;
       try {
         ((this.s.temp = n),
-          this.log(this.cur.idx, `周の終わり：場の温度が室温へ戻る ${e}→${n}`, `temp`),
+          this.log(this.cur.idx, `${this.s.params.solidReturnEach ? `ターンの終わり` : `周の終わり`}：場の温度が室温へ戻る ${e}→${n}`, `temp`),
           this.onPhase?.({ kind: `temp`, from: e, to: n, src: null }),
           await this.phaseCheck());
       } finally {
@@ -3163,14 +3313,22 @@ var Game = class r {
             ((e.firstOrder = !0),
             (e.dp += i.fx.crit.first),
             this.log(e.idx, `${i.name}：はじめて秩序相になった（+${i.fx.crit.first}点）`, `dp`)),
-          a && o === `landau` && (this.draw(e, 1), this.log(e.idx, `ランダウの相転移理論：カードを1枚引いた`, `law`)),
+          !a &&
+            i.fx.hot?.first &&
+            !e.firstCond &&
+            ((e.firstCond = !0),
+            (e.dp += i.fx.hot.first),
+            this.log(e.idx, `${i.name}：はじめて導通した（+${i.fx.hot.first}点）`, `dp`)),
+          a &&
+            o === `landau` &&
+            (e === this.cur ? (e.J += 1) : (e.nextJ += 1), this.log(e.idx, `ランダウの相転移理論：+1J`, `law`)),
           !a &&
             o === `fermidirac` &&
             (e === this.cur ? (e.J += 1) : (e.nextJ += 1), this.log(e.idx, `フェルミ＝ディラック統計：+1J`, `law`)));
         return;
       }
       // 周の終わりに室温へ戻ったとき（natural）は、状態を失うだけでダメージなし（後手だけが弱ったまま先手の番を迎えるのを防ぐ）
-      let s = this.natural ? 0 : (this.s.params.solidBreakDmg ?? 2);
+      let s = this.natural ? 0 : ((a ? this.s.params.solidQuenchDmg : this.s.params.solidFreezeDmg) ?? this.s.params.solidBreakDmg ?? 2);
       (this.log(
         e.idx,
         `${a ? `クエンチ` : `キャリア凍結`}：${i.name}の${a ? `秩序相がこわれた` : `導通が止まった`}${s ? `（${s}ダメージ）` : `（室温への戻りなのでダメージなし）`}`,
@@ -3283,6 +3441,17 @@ var Game = class r {
     papersLeft() {
       return Math.max(0, this.s.players.length - (this.s.papersSold ?? 0));
     }
+    // ノートの枚数制限（全分野共通）：デッキ（山札・手札・捨て札・このターンに使ったカード。いらないカードは数えない）の枚数÷5（切り捨て）まで。
+    // 持っている数が上限以上なら買えない。減って上限を超えても、持っているノートはそのまま
+    deckCount(e) {
+      return [...e.deck, ...e.hand, ...e.discard, ...e.played].filter((e) => ![`junk`, `entropy`].includes(getCard(e).type)).length;
+    }
+    noteInfo(e = this.cur) {
+      let t = [...e.deck, ...e.hand, ...e.discard, ...e.played].filter((e) => e === `N03`).length,
+        n = this.deckCount(e),
+        r = Math.floor(n / 5);
+      return { have: t, max: r, deck: n, ok: this.s.params.noteLimit === !1 || t < r };
+    }
     buyOptions() {
       let e = this.s.market.map((e, t) => ({ from: `market`, index: t, id: e, price: this.price(getCard(e)) })),
         n = (this.s.shelf ?? [])
@@ -3313,7 +3482,8 @@ var Game = class r {
           r,
           i,
         )
-        .filter((e) => !(e.id === `N10` && this.s.round + 1 < 4));
+        .filter((e) => !(e.id === `N10` && this.s.round + 1 < 4))
+        .filter((e) => e.id !== `N03` || this.noteInfo().ok);
     }
     async buy(e, n) {
       let i = this.cur;
@@ -3331,6 +3501,10 @@ var Game = class r {
       if (e === `supply` && i.bought.filter((e) => e === a).length >= (BUY_LIMITS[a] ?? 99))
         throw Error(`${getCard(a).name}は1人${BUY_LIMITS[a]}枚までしか買えない`);
       let o = getCard(a);
+      if (a === `N03` && !this.noteInfo(i).ok) {
+        let e = this.noteInfo(i);
+        throw Error(`ノートは${e.have}枚持っていて、上限の${e.max}枚（デッキ${e.deck}枚÷5）に届いているので買えない`);
+      }
       if (o.type === `paper` && this.papersLeft() <= 0) throw Error(`論文はこの試合ではもう売り切れ`);
       if (a === `N10` && this.s.round + 1 < 4) throw Error(`学会発表は4周目から買える`);
       if (a === `N10` && this.s.params.confTheme && !this.nextConfTheme(i))
@@ -3870,6 +4044,7 @@ var Game = class r {
     chargeNeed = 0;
     chargeOpts = [];
     attackTargets(e) {
+      if ((e.noAtkT ?? 0) > 0) return [];
       let t = this.cur,
         n = this.lawKey(),
         r = this.opponents(t);
@@ -4082,7 +4257,25 @@ var Game = class r {
               (this.log(this.cur.idx, `作用反作用の法則：${a.name}にも${o}ダメージが返った`, `law`),
               await this.damage(n, o)));
     }
+    // 物性の2人対戦：市場・闇市・研究テーマ・棚を、番の人の派のものに入れかえる
+    swapFaction() {
+      let e = this.s;
+      if (!e.fsets) return;
+      let t = this.cur.fac;
+      if (t === e.curFac) return;
+      for (let t of FACTION_KEYS) e.fsets[e.curFac][t] = e[t];
+      for (let n of FACTION_KEYS) e[n] = e.fsets[t][n];
+      e.curFac = t;
+    }
+    // 画面が見る市場など：見る人の派のもの（派がないときは、いつもの s）
+    sv(e) {
+      let t = this.s;
+      if (!t.fsets || e == null) return t;
+      let n = this.p(e)?.fac;
+      return !n || n === t.curFac ? t : t.fsets[n];
+    }
     async startTurn() {
+      this.swapFaction();
       this.onTurnStart?.(this);
       let e = this.cur;
       for (let t of e.field) t.shield &&= 0;
@@ -4315,7 +4508,9 @@ var Game = class r {
         )) {
           let r = this.onFx ? this.fxSnap() : null;
           n && ((e.charge = (e.charge ?? 0) - n), this.log(e.idx, `計測のために電荷を${n}使った`, `info`));
-          let i = this.fieldRule() === `mech` && this.power(t) >= 5 ? 2 : 1;
+          let i =
+            (this.fieldRule() === `mech` && this.power(t) >= 5 ? 2 : 1) +
+            +!!((t.ord && hasFlag(getCard(t.card), `ord_measure_plus`)) || (t.cond && hasFlag(getCard(t.card), `cond_measure_plus`)));
           ((e.dp += i),
             (e.measureDp = (e.measureDp ?? 0) + i),
             this.st(`hit:auto_measure`),
@@ -4413,15 +4608,24 @@ var Game = class r {
               (n.debuff = 0),
               (n.tempSrc = []),
               (n.debuffSrc = void 0)));
+      for (let t of this.s.players) {
+        (t.shieldT ?? 0) > 0 && --t.shieldT;
+        for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT);
+      }
+      let keep = e.tmodKeep ?? [];
+      e.tmodKeep = [];
       e.tmods?.length &&
-        ((e.tmods = []),
+        ((e.tmods = keep),
         this.log(e.idx, `急な温度調整が終わった（実験台の温度${this.benchTemp(e)}）`, `info`),
         await this.phaseCheck());
+      !e.tmods?.length && keep.length && (e.tmods = keep);
       this.draw(e, Math.max(0, this.s.params.handSize - e.hand.length));
       for (let e = 0; e < (this.lawKey() === `hubble` ? 2 : 1); e++)
         this.s.market.length &&
           this.s.mdeck.length &&
           (this.s.mdeck.unshift(this.s.market.shift()), this.s.market.push(r.drawMarket(this.s)));
+      // 物性：ターンの終わりごとに室温へ戻る（solidReturnEach）。どちらの番も、戻ったあとの温度から始まる
+      this.s.params.solidReturnEach && (await this.roomReturn());
       return this.advanceTurn();
     }
     async advanceTurn() {
@@ -4429,16 +4633,19 @@ var Game = class r {
         if (((this.s.curPos += 1), this.s.curPos >= this.s.order.length)) {
           ((this.s.curPos = 0),
             (this.s.round += 1),
-            await this.roomReturn(),
+            this.s.params.solidReturnEach || (await this.roomReturn()),
             this.eraLaw(),
             this.s.temp !== void 0 && (await this.phaseCheck()),
-            this.s.shelfLater?.length &&
-              this.s.round + 1 >= (this.s.params.shelfRound ?? 4) &&
-              ((this.s.shelf = [...(this.s.shelf ?? []), ...this.s.shelfLater]),
-              (this.s.shelfLater = []),
-              (this.s.shelfOpenAt = this.s.round),
-              (this.s.shelfOpenBuys = []),
-              this.log(this.cur.idx, `研究テーマの材料が棚に並んだ`, `shelf`)));
+            [this.s, ...Object.entries(this.s.fsets ?? {}).filter(([e]) => e !== this.s.curFac).map(([, e]) => e)].forEach(
+              (e, t) =>
+                e.shelfLater?.length &&
+                this.s.round + 1 >= (this.s.params.shelfRound ?? 4) &&
+                ((e.shelf = [...(e.shelf ?? []), ...e.shelfLater]),
+                (e.shelfLater = []),
+                (e.shelfOpenAt = this.s.round),
+                (e.shelfOpenBuys = []),
+                t || this.log(this.cur.idx, `研究テーマの材料が棚に並んだ`, `shelf`)),
+            ));
           let e = this.s.players.filter((e) => !e.surrendered),
             t = Math.max(...e.map((e) => e.dp));
           if (t >= this.s.params.target || this.s.round >= this.s.params.maxRounds) {

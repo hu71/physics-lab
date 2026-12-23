@@ -7578,6 +7578,7 @@ body.tlow:after {
 @keyframes tbNeedle {
   from { left: calc((var(--from) + 0.5) * 100% / 11); }
 }
+.tb-fac{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px;margin:0 0 4px}
 .tb-sum {
   margin-top: 3px;
   font-size: 11.5px;

@@ -1,14 +1,16 @@
 import {
   DISCOVERIES_PER_FIELD,
   DISCOVERY_TOTAL,
+  DISCOVERY_NOTE,
   FIELDS,
   FIELD_COUNT,
   FIELD_COUNT_WORD,
   FIELD_IDS,
   FIELD_NAMES,
   fieldTable,
+  fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261220184700.js";
+} from "./fields-20261223190151.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -20,7 +22,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261220184700.js";
+} from "./cpu-20261223190151.js";
 import {
   c as ee,
   currentUserId,
@@ -30,7 +32,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261220184700.js";
+} from "./main-20261223190151.js";
 import {
   clientId,
   createRoom,
@@ -43,7 +45,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261220184700.js";
+} from "./net-20261223190151.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,9 +55,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261220184700.js";
-import { renderSong } from "./music-20261220184700.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261220184700.js";
+} from "./rules-20261223190151.js";
+import { renderSong } from "./music-20261223190151.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261223190151.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -78,7 +80,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261220184700.js";
+} from "./view-20261223190151.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -626,6 +628,85 @@ function askTurnPreference(e, t, n = 0) {
   });
 }
 var waitMsOrder = (e) => new Promise((t) => setTimeout(t, e));
+// 物性（2人対戦）：派の名前と色
+var FACTION_INFO = {
+  cold: { name: `冷やす派`, mark: `❄`, color: `#4fb3ff`, sub: `温度を下げて【臨界】の秩序相に。耐久を上げて守る` },
+  hot: { name: `温める派`, mark: `🔥`, color: `#ff7a45`, sub: `温度を上げて【高温】で導通。力を上げて攻める` },
+};
+var factionLabel = (e) => (FACTION_INFO[e] ? `${FACTION_INFO[e].mark}${FACTION_INFO[e].name}` : ``);
+// 物性：派の希望を聞く（-1 はどちらでもいい）。n 秒たったら「どちらでも」
+function askFactionPreference(e = 0) {
+  return new Promise((t) => {
+    let n = openOrderOverlay(
+        `to-ask`,
+        `<div class="to-box"><div class="to-title">派の希望</div>
+      <p class="to-sub">物性は<b>冷やす派</b>と<b>温める派</b>に分かれて戦います。希望がかぶったら<b>ルーレット</b>で決めます。</p>
+      <div class="to-opts">${[`cold`, `hot`].map((e) => `<button class="to-opt" data-p="${e}" style="border-color:${FACTION_INFO[e].color}"><b style="color:${FACTION_INFO[e].color}">${factionLabel(e)}</b><small>${FACTION_INFO[e].sub}</small></button>`).join(``)}<button class="to-opt" data-p=""><b>どちらでもいい</b></button>
+      ${e ? `<div class="to-timer"><i style="animation-duration:${e}s"></i></div>` : ``}</div>`,
+      ),
+      r = !1,
+      i = (e) => {
+        r || ((r = !0), n.classList.add(`out`), setTimeout(() => n.remove(), 250), t(e || null));
+      };
+    (n.querySelectorAll(`.to-opt`).forEach((e) =>
+      e.addEventListener(`click`, () => {
+        try {
+          playSound(`coin`);
+        } catch {}
+        i(e.dataset.p);
+      }),
+    ),
+      e && setTimeout(() => i(null), e * 1e3));
+  });
+}
+// 物性：希望から派を決める。かぶった・どちらも希望なしならランダム。[席0の派, 席1の派] と、ルーレットをしたか
+function resolveFactions(e, t = Math.random) {
+  let [n, r] = e;
+  if (n && r && n !== r) return { fac: [n, r], spin: !1 };
+  if (n && !r) return { fac: [n, n === `cold` ? `hot` : `cold`], spin: !1 };
+  if (r && !n) return { fac: [r === `cold` ? `hot` : `cold`, r], spin: !1 };
+  let i = t() < 0.5 ? `cold` : `hot`;
+  return { fac: [i, i === `cold` ? `hot` : `cold`], spin: !0 };
+}
+// 物性：派を決める演出。e は名前2つ、t は希望2つ、n は resolveFactions の結果
+async function showFactionRoulette(e, t, n) {
+  let r = (e) => (e ? factionLabel(e) : `どちらでも`),
+    i = openOrderOverlay(
+      `to-roul`,
+      `<div class="to-box wide"><div class="to-title">派を決める</div>
+    <div class="to-prefs">${e.map((e, n) => `<div class="to-chip" data-i="${n}"><span>${escapeHTML(e)}</span><small>希望：${r(t[n])}</small></div>`).join(``)}</div>
+    <div class="to-slots">${[`cold`, `hot`].map((e) => `<div class="to-slot" data-k="${e}" style="border-color:${FACTION_INFO[e].color}"><em style="color:${FACTION_INFO[e].color}">${factionLabel(e)}</em><span>？</span></div>`).join(``)}</div>
+    <div class="to-wheel"></div><div class="to-msg"></div></div>`,
+    ),
+    a = i.querySelector(`.to-msg`),
+    o = i.querySelector(`.to-wheel`),
+    s = n.fac.indexOf(`cold`);
+  (await waitMsOrder(700),
+    n.spin
+      ? ((a.textContent = t[0] && t[0] === t[1] ? `希望がかぶった → ルーレット！` : `どちらも希望なし → ルーレット！`),
+        await spinWheel(
+          o,
+          e.map((e) => e.replace(/（Lv\.\d+）/, ``)),
+          s,
+          { size: Math.min(240, innerWidth - 80) },
+        ),
+        (o.innerHTML = ``))
+      : await waitMsOrder(350));
+  for (let t of [`cold`, `hot`]) {
+    let r = i.querySelector(`.to-slot[data-k="${t}"]`);
+    ((r.querySelector(`span`).textContent = e[n.fac.indexOf(t)]), r.classList.add(`won`, `pop`));
+    try {
+      playSound(`buy`);
+    } catch {}
+    await waitMsOrder(450);
+  }
+  ((a.innerHTML = `<b>${escapeHTML(e[s])}</b> が${factionLabel(`cold`)}、<b>${escapeHTML(e[1 - s])}</b> が${factionLabel(`hot`)}！`),
+    i.classList.add(`finish`),
+    await waitMsOrder(1800),
+    i.classList.add(`out`),
+    await waitMsOrder(300),
+    i.remove());
+}
 async function showOrderRoulette(e, t, n) {
   let r = e.length,
     i = (e) => (e < 0 ? `どこでも` : orderLabel(e, r)),
@@ -871,7 +952,7 @@ async function showMyTurn(e, t = `カードを使って、研究を進めよう`
 }
 var FIELD_COLORS = fieldTable(`color`),
   FIELD_ICONS = fieldTable(`icon`),
-  seriesMaxGames = (e) => Math.min(FIELD_IDS.length, 2 * e.need - 1),
+  seriesMaxGames = (e) => Math.min(fieldsForPlayers(e.n).length, 2 * e.need - 1),
   seriesPoints = (e) => (e >= 4 ? [3, 2, 1, 0] : e === 3 ? [2, 1, 0] : [1, 0]);
 function seriesStandings(e) {
   let t = seriesPoints(e.n),
@@ -905,7 +986,7 @@ function seriesMatchPoint(e) {
       ? [-1]
       : [];
 }
-var unusedSeriesFields = (e) => FIELD_IDS.filter((t) => !e.games.some((e) => e.field === t)),
+var unusedSeriesFields = (e) => fieldsForPlayers(e.n).filter((t) => !e.games.some((e) => e.field === t)),
   lastPlaceOf = (e) => e.games[e.games.length - 1].ranking[e.n - 1];
 function pickSeriesField(e, t) {
   let n = unusedSeriesFields(e);
@@ -919,7 +1000,7 @@ var openSeriesOverlay = (e, t) => {
   closeOverlay = async (e) => {
     (e.classList.add(`out`), await waitMsSeries(260), e.remove());
   };
-async function showFieldRoulette(e, t) {
+async function showFieldRoulette(e, t, i = FIELD_IDS) {
   let n = openSeriesOverlay(
     `se-ov`,
     `<div class="to-box wide"><div class="to-title">${escapeHTML(t)}</div><p class="to-sub">第1戦の分野を、ルーレットで決めます！</p><div class="se-wheel"></div><div class="to-msg"></div></div>`,
@@ -927,9 +1008,9 @@ async function showFieldRoulette(e, t) {
   (await waitMsSeries(500),
     await spinWheel(
       n.querySelector(`.se-wheel`),
-      FIELD_IDS.map((e) => `${FIELD_ICONS[e]} ${e === `rel` ? `相対論` : FIELD_NAMES[e]}`),
-      FIELD_IDS.indexOf(e),
-      { colors: FIELD_IDS.map((e) => FIELD_COLORS[e]), size: Math.min(300, innerWidth - 70), ms: 5200 },
+      i.map((e) => `${FIELD_ICONS[e]} ${e === `rel` ? `相対論` : FIELD_NAMES[e]}`),
+      i.indexOf(e),
+      { colors: i.map((e) => FIELD_COLORS[e]), size: Math.min(300, innerWidth - 70), ms: 5200 },
     ));
   let r = n.querySelector(`.to-msg`);
   ((r.innerHTML = `<span class="se-fieldbig" style="--fc:${FIELD_COLORS[e]}">${FIELD_ICONS[e]} ${FIELD_NAMES[e]}</span>`),
@@ -938,7 +1019,7 @@ async function showFieldRoulette(e, t) {
 }
 async function askSeriesField(e, t, n, r) {
   let i = unusedSeriesFields(e),
-    a = FIELD_IDS.map(
+    a = fieldsForPlayers(e.n).map(
       (e) =>
         `<button class="se-tile${i.includes(e) ? `` : ` used`}" data-f="${e}" style="--fc:${FIELD_COLORS[e]}" ${i.includes(e) ? `` : `disabled`}><b>${FIELD_ICONS[e]}</b><span>${FIELD_NAMES[e]}</span>${i.includes(e) ? `` : `<small>使用済み</small>`}</button>`,
     ).join(``),
@@ -1070,10 +1151,11 @@ function recordSeriesGame(e, t, n, r, i = []) {
     .sort((e, t) => Number(i.includes(e)) - Number(i.includes(t)) || r[t] - r[e]);
   (e.games.push({ field: t, ranking: [n, ...a], dp: [...r] }), (e.nextField = null), (e.done = isSeriesOver(e)));
 }
-function hashText(e) {
-  let t = 0x811c9dc5;
+function hashText(e, n) {
+  let t = 0x811c9dc5,
+    i = n ? fieldsForPlayers(n) : FIELD_IDS;
   for (let n = 0; n < e.length; n++) ((t ^= e.charCodeAt(n)), (t = Math.imul(t, 16777619) >>> 0));
-  return FIELD_IDS[t % FIELD_IDS.length];
+  return i[t % i.length];
 }
 var SKIN_COLOR = `#f2c9a0`,
   SKIN_SHADOW = `#e8b48a`,
@@ -2153,36 +2235,40 @@ var PHASE_FX_SVG = {
 function solidGaugeSVG() {
   let e = (e) => 30 + e * 54,
     t = Array.from({ length: 11 }, (t, n) => {
-      let r = n < 5 ? `hsl(205 85% ${40 + n * 9}%)` : n === 5 ? `#e5e7eb` : `hsl(8 80% ${88 - (n - 5) * 8}%)`;
+      let r = n < 4 ? `hsl(205 85% ${40 + n * 11}%)` : n === 4 ? `#e5e7eb` : `hsl(8 80% ${88 - (n - 4) * 7}%)`;
       return `<rect x="${e(n)}" y="74" width="50" height="34" rx="6" fill="${r}" stroke="#1f2937" stroke-width="1.5"/><text x="${e(n) + 25}" y="97" text-anchor="middle" font-size="18" font-weight="800" fill="${n < 3 || n > 8 ? `#fff` : `#1f2937`}">${n}</text>`;
     }).join(``);
-  return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。5が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(5) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(5) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場5（室温）</text><path d="M${e(5) + 10} 146 H${e(3) + 34}" stroke="#0284c7" stroke-width="4" fill="none"/><path d="M${e(3) + 22} 146 l14 -8 v16z" fill="#0284c7"/><text x="${e(3) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">冷凍機2台で−2 → 実験台の温度3</text></svg>`;
+  return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。4が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(4) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(4) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場4（室温）</text><path d="M${e(4) + 40} 146 H${e(6) + 16}" stroke="#dc2626" stroke-width="4" fill="none"/><path d="M${e(6) + 28} 146 l-14 -8 v16z" fill="#dc2626"/><text x="${e(6) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">電気炉で+2 → 実験台の温度6</text></svg>`;
 }
 function solidPageHTML() {
   let e = researcherOfField(`solid`),
     t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
   return `<div class="page reform solid" style="--fc:var(--f-solid)">
     <header class="rf-hero"><div class="rf-kicker">10番目の分野</div><h1>🧊 物性</h1>
-      <p class="rf-lead">温度で、物の性質を変える。<br>冷やして超伝導、温めて半導体。</p>
+      <p class="rf-lead">温度で、物の性質を変える。<br>冷やす派と温める派の、2人対戦。</p>
       <div class="rf-cta"><button class="btn gold" data-a="goto" data-v="home">さっそく遊ぶ</button></div>
-      <div class="rf-herocards">${[`C04`, `D140`, `C08`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
+      <div class="rf-herocards">${[`C01`, `D140`, `C05`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
+    <section class="rf-sec"><h2>2つの派に分かれる</h2>
+      <p>物性は<b>2人対戦だけ</b>の分野です。対戦の前に、<b>❄冷やす派</b>と<b>🔥温める派</b>のどちらがいいか、希望を選びます。希望がかぶったとき（どちらも「どちらでもいい」のときも）は、<b>ルーレット</b>で決めます。</p>
+      <p>研究市場・闇市・研究テーマ・材料の棚は、<b>自分の派のカード</b>で、2人が別々に持ちます。2つの派のカードは<b>1枚ずつ対</b>になっていて、対の2枚は値段と強さが同じです。研究市場では、対のカードが同じときに同じ場所に並びます。</p>
+      <p>対戦中は、温度の目盛りの上に、どちらがどの派かが出ます。</p></section>
     <section class="rf-sec"><h2>2つの温度</h2>
-      <p><b>場の温度</b>は全員に共通で、0〜10。はじめは室温の5です。<b>自分の温度調整</b>は、冷凍機や電気炉などで、自分の実験台だけを冷やしたり温めたりした分です。</p>
+      <p><b>場の温度</b>は2人に共通で、0〜10。はじめは室温の4です。<b>自分の温度調整</b>は、冷凍機や電気炉などで、自分の実験台だけを冷やしたり温めたりした分です。</p>
       <p class="rf-rule">自分の実験台の温度 ＝ 場の温度 ＋ 自分の温度調整</p>${solidGaugeSVG()}
       <p>温度を動かすカードは、使う前に「だれのカードがどう変わるか」の予告が出ます。</p></section>
     <section class="rf-sec"><h2>状態が変わる</h2><div class="rf-tiles">
-      ${t(`❄`, `秩序相`, `実験台の温度が【臨界】の数字以下のとき。耐久が上がり、粒子は力が3より小さくても計測（+1点）できます。`)}
-      ${t(`♨`, `導通`, `実験台の温度が【高温】の数字以上のとき。力が上がったり、出してすぐ動けたりします。`)}
+      ${t(`❄`, `秩序相`, `実験台の温度が【臨界】の数字以下のとき。耐久が上がります。冷やす派の粒子は、秩序相なら力が3より小さくても計測（+1点）できます。`)}
+      ${t(`♨`, `導通`, `実験台の温度が【高温】の数字以上のとき。力が上がったり、攻撃のダメージが増えたり、出してすぐ動けたりします。`)}
       ${t(`💥`, `クエンチ`, `温度が上がって秩序相がこわれること。そのカードに2ダメージ。`)}
       ${t(`🥶`, `キャリア凍結`, `温度が下がって導通が止まること。そのカードに2ダメージ。`)}</div></section>
     <section class="rf-sec"><h2>特別ルール</h2><ul class="rf-list">
-      <li>周の終わりに、場の温度が1つ<b>室温（5）へ戻る</b>。この戻りで状態を失っても、ダメージは受けません。</li>
-      <li><b>協力現象</b>：自分の秩序相の粒子が3体以上そろうと、その粒子すべての耐久がさらに上がります。</li></ul></section>
+      <li><b>ターンの終わりごと</b>に、場の温度が<b>室温（4）へ3まで戻る</b>。この戻りで状態を失っても、ダメージは受けません。</li>
+      <li>どちらの番も、室温に近い温度から始まります。相手の番に温度を大きく動かすには、温度を動かすカードを使います。</li></ul></section>
     <section class="rf-field" style="--fc:#0284c7"><div class="rf-fhead"><span class="rf-ficon">❄</span><div><h3>冷やす派</h3><p class="rf-theme">かたく守って、計測で点を重ねる</p></div></div>
-      <ul><li>冷凍機などで自分の実験台を冷やし、超伝導体を秩序相にする</li><li>秩序相の粒子を3体そろえて協力現象へ</li><li>弱点：温度を上げられるとクエンチ</li></ul>${reformCardsHTML([`C01`, `C09`, `C22`])}</section>
+      <ul><li>冷凍機などで自分の実験台を冷やし、超伝導体を秩序相にする</li><li>相手の粒子を<b>止める</b>（攻撃できなくする）・<b>手札に戻す</b>・ダメージを防ぐ。カードで直接ダメージは与えない</li><li>弱点：温度を上げられるとクエンチ</li></ul>${reformCardsHTML([`C01`, `C09`, `S39`])}</section>
     <section class="rf-field" style="--fc:#dc2626"><div class="rf-fhead"><span class="rf-ficon">♨</span><div><h3>温める派</h3><p class="rf-theme">力と速さで攻める</p></div></div>
-      <ul><li>電気炉や太陽炉で温めて、半導体を導通させる</li><li>上がった力で計測し、相手の粒子も壊す</li><li>弱点：温度を下げられるとキャリア凍結</li></ul>${reformCardsHTML([`C06`, `C14`, `C30`])}</section>
-    <section class="rf-sec"><h2>大発見の例</h2><p>物性の大発見は12種。実際の発見にゆかりのある材料から生まれます。</p>${reformCardsHTML([`D140`, `D144`, `D148`])}
+      <ul><li>電気炉やヒーターで温めて、半導体を導通させる</li><li>上がった力で計測し、相手の粒子や装置にダメージを与える</li><li>弱点：温度を下げられるとキャリア凍結</li></ul>${reformCardsHTML([`C05`, `C14`, `S40`])}</section>
+    <section class="rf-sec"><h2>大発見の例</h2><p>物性の大発見は、各派12種（全部で24種）。実際の発見にゆかりのある材料から生まれます。対の大発見は同じ強さです。</p>${reformCardsHTML([`D140`, `D152`, `D156`])}
       <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
   </div>`;
 }
@@ -2685,6 +2771,31 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-23-notelimit`,
+      date: `2026-12-23`,
+      title: `ノートを持てる枚数に、上限ができました`,
+      items: [
+        `ノートを持てるのは「自分のデッキの枚数÷5（端数は切り捨て）」枚までになりました。たとえばデッキが12枚なら2枚までです。`,
+        `デッキの枚数は、山札・手札・捨て札・そのターンに使ったカードで数えます。実験台のカードと、いらないカード（エントロピー・摩擦損失など）は数えません。`,
+        `上限に届いていると、ノートは買えません。常設の山のノートの下に「ノート 2/2枚」のように、今の数と上限が出ます。`,
+        `デッキが減って上限をこえても、持っているノートはそのままです。ノートの値段と効果は変わりません。最初のデッキにノートを2枚まで入れられるのも同じです。`,
+      ],
+    },
+    {
+      id: `2026-12-23-solidreform`,
+      date: `2026-12-23`,
+      title: `物性が、冷やす派と温める派の2人対戦になって帰ってきました`,
+      page: `solid`,
+      items: [
+        `物性は2人対戦だけの分野になりました。対戦の前に「❄冷やす派」か「🔥温める派」かの希望を選びます。希望がかぶったら、ルーレットで決めます。`,
+        `研究市場・闇市・研究テーマは、自分の派のカードで別々に持ちます。2つの派のカードは1枚ずつ対になっていて、値段と強さが同じです。`,
+        `冷やす派は、超伝導体を冷やして秩序相にし、相手の粒子を止めたり手札に戻したりして守ります。温める派は、半導体を温めて導通させ、力とダメージで攻めます。`,
+        `カードが新しく35枚増え、大発見は各派12種（全部で24種）になりました。協力現象はなくなりました。`,
+        `場の温度は、はじめと室温が4になり、ターンの終わりごとに室温へ3まで戻ります。`,
+        `コンピューターどうしの対戦で、どちらの派が先手でも、勝ち負けがほぼ半分ずつになるように合わせました。`,
+      ],
+    },
     {
       id: `2026-12-20-homebgm2`,
       date: `2026-12-20`,
@@ -4029,8 +4140,8 @@ var KEYWORD_HELP = {
     放射線: `【放射線N】自分のターンのはじめに、相手の粒子と装置すべてにNダメージ（相手の【遮へい】で1減る）。`,
     遮へい: `自分の粒子・装置が受ける放射線のダメージを1減らす。`,
     燃料: `【燃料N】出してからN回目の自分のターンのはじめに燃料が切れて、捨て札へ。`,
-    臨界: `【臨界N】物性のカード。自分の実験台の温度がN以下になると「秩序相」になり、あとの効果がはたらく。秩序相の粒子は、力3より小さくても計測できる。温度がNより高くなると秩序相がこわれて2ダメージ（クエンチ）。周の終わりに室温へ戻ったときは、ダメージなし。`,
-    高温: `【高温N】物性のカード。自分の実験台の温度がN以上になると「導通」し、あとの効果がはたらく。温度がNより低くなると導通が止まって2ダメージ（キャリア凍結）。周の終わりに室温へ戻ったときは、ダメージなし。`,
+    臨界: `【臨界N】物性のカード。自分の実験台の温度がN以下になると「秩序相」になり、あとの効果がはたらく。秩序相の粒子は、力3より小さくても計測できる（冷やす派の特別ルール）。温度がNより高くなると秩序相がこわれて2ダメージ（クエンチ）。ターンの終わりに室温へ戻ったときは、ダメージなし。`,
+    高温: `【高温N】物性のカード。自分の実験台の温度がN以上になると「導通」し、あとの効果がはたらく。温度がNより低くなると導通が止まって2ダメージ（キャリア凍結）。ターンの終わりに室温へ戻ったときは、ダメージなし。`,
     ターンの終わり: `自分のターンの終わりに起こる効果。`,
     待ちぶせ: `自分のターンに使って捨て札に置く。相手の次のターンの間に条件が起きたら、1回だけ効果が起こる。`,
     電荷攻撃: `【電荷攻撃N】電気の粒子。力は0で、電荷1につき力+1（N個まで）。自分のターンに粒子をタップして電荷をためるか、攻撃するときに使う。ためた力は1回攻撃するまで残り、力3以上ならターンの終わりに計測される。`,
@@ -4044,7 +4155,7 @@ var KEYWORD_HELP = {
       `温度調整`,
       `自分の実験台だけの温度の足し引き。自分の実験台の温度＝場の温度＋自分の温度調整（0〜10）。冷凍機などは置いてある間ずっとはたらく。`,
     ],
-    [`場の温度`, `全員に共通の温度（0〜10、はじめは5）。周の終わりに1つ、室温の5へ戻る。`],
+    [`場の温度`, `2人に共通の温度（0〜10、はじめは4）。ターンの終わりごとに、室温の4へ3まで戻る。`],
     [`廃棄`, `カードをゲームから取り除くこと。弱いカードを廃棄すると、強いカードを引きやすくなる。`],
     [`電荷をもつ粒子`, `電子・陽子・イオン・α粒子・ミュー粒子・陽電子。電気・磁気の法則の対象になる。`],
     [`フェルミ粒子`, `電子・陽子・中性子・クォーク・ミュー粒子・陽電子。`],
@@ -4117,7 +4228,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       body: () => `<ol class="flow">
       <li><b>手札が5枚</b>ある状態で始まる（1周目の手札は、そのうち<b>4枚が電池</b>）</li>
       <li><b>カードを出す</b>（何枚でも・タダ）。電池などを出してJを集める。粒子・装置は実験台へ</li>
-      <li><b>買う</b>：集めたJでカードを買う（何枚でも）。買ったカードは<b>捨て札</b>へ。買う場所は、<b>研究市場</b>（5枚並ぶ）・<b>常設の山</b>（いつでも同じカード）・<b>闇市</b>（市場にない分野のカードが、割高な値段で何枚でも）</li>
+      <li><b>買う</b>：集めたJでカードを買う（何枚でも）。買ったカードは<b>捨て札</b>へ。買う場所は、<b>研究市場</b>（5枚並ぶ）・<b>常設の山</b>（いつでも同じカード）・<b>闇市</b>（市場にない分野のカードが、割高な値段で何枚でも）。<b>ノート</b>は、持てるのが<b>自分のデッキの枚数÷5（切り捨て）</b>枚まで（デッキは山札・手札・捨て札・このターンに使ったカードで数え、実験台のカードといらないカードは数えない）。上限に届いていると買えない</li>
       <li><b>研究</b>（1ターンに1回・2J）</li>
       <li><b>攻撃</b>：実験台の粒子が1体ずつ攻撃できる</li>
       <li><b>ターン終了</b>：力3以上の粒子が<b>計測</b>されて点が入る。残った手札と使ったカードは捨て札へ（手札のカードを長押し〔パソコンはクリック〕して<b>「📌次のターンに残す」</b>を付けた1枚だけは、手札に残る）。手札が5枚になるまで山札から引く。余ったJは消える</li></ol>
@@ -4168,7 +4279,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-rel)"><b>相対論・宇宙</b>　<b>【予約】</b>で未来のターンに大きな効果を起こす。<br><small>特別ルール：1ターンに1回、<b>1J</b>で予約を1ターン早められる（時計のボタン。法則「等価原理」で0Jになることも）。</small></div>
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
-      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>　<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：自分の実験台の温度＝場の温度＋自分の温度調整。場の温度は周の終わりに1つ室温（5）へ戻る。状態を失うと<b>2ダメージ</b>（クエンチ／キャリア凍結）。周の終わりの戻りで失ったときは、ダメージなし</small></div>`}`,
+      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（4）へ3まで戻る。状態を失うと<b>2ダメージ</b>（クエンチ／キャリア凍結）。室温への戻りで失ったときは、ダメージなし</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
@@ -4186,7 +4297,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <li>研究テーマの組み合わせなら、キラキラの<b>★大発見</b>（+2点）。発見と同じ効果に、大発見だけの<b>★特別な効果</b>が加わる。大発見のカードには材料が書いてある</li></ul>
       <div class="gbig">点になる大発見は<b>研究テーマだけ</b>。<br>作り方を覚えているだけで有利にならないようにしています</div>
       <p><b>研究テーマ</b>：対戦ごとに<b>3つ</b>の大発見が、材料つきで発表されます（対戦画面の「テーマ」タブ）。作る大変さは、易しいものから難しいものまでそろえてあります。<b>4周目から</b>作れて、<b>だれでも1回ずつ</b>。テーマの研究は<b>1J</b>（ふつうは2J）。4周目より前にテーマの組み合わせを研究すると、ふつうの発見（試作）になります。材料は研究市場や闇市で買えるほか、<b>4周目から</b>テーマのタブの棚に<b>人数分</b>並びます。棚に並んだ周（4周目）は、同じ材料を<b>1人1枚まで</b>しか棚から買えません。次の周からは、残りを何枚でも買えます。</p>
-      <p><b>大発見の数</b>：${FIELD_COUNT}分野×${DISCOVERIES_PER_FIELD}種＝${DISCOVERY_TOTAL}種類。研究テーマで作った大発見は<b>図鑑</b>にのり、作り方もわかります。</p>
+      <p><b>大発見の数</b>：${DISCOVERY_NOTE ? `各分野${DISCOVERIES_PER_FIELD}種（${DISCOVERY_NOTE}）、全部で${DISCOVERY_TOTAL}種類` : `${FIELD_COUNT}分野×${DISCOVERIES_PER_FIELD}種＝${DISCOVERY_TOTAL}種類`}。研究テーマで作った大発見は<b>図鑑</b>にのり、作り方もわかります。</p>
       <p><b>削る（2J）</b>：手札の<b>いらないカード</b>（摩擦損失・ジュール熱など）をタップして「削る」を押すと、2Jでそのカードをデッキから取り除けます（1ターンに1回）。エントロピーは削れません。いらないカードを減らすと、強いカードを引きやすくなります。</p>
       <p><b>シールド</b>：ターンの終わりに、余ったJで自分の実験台のカード1枚（粒子か装置）の耐久を上げられます（1Jにつき+1、最大+2）。効くのは相手のターンのあいだだけです。<b>シールドを張ると、Jは持ち越せません</b>（持ち越すか、シールドか、どちらか一方）。ダメージ以外の効果（直接取り除く効果など）は防げません。</p>
       <p><b>追い上げ</b>：トップと<b>5点以上</b>離れている人は、ターンのはじめに<b>+1J</b>もらえます。</p>
@@ -5100,6 +5211,43 @@ var LocalDecider = class {
         await new Promise((e) => setTimeout(e, 500));
       }
     }
+    // 物性の2人対戦（オンライン）：派の希望を送り合い、部屋を作った人（host）が決めて送る。CPU の希望はランダム。
+    // 決まった派 [席0, 席1] を返す。やりとりできなかったときは null（対戦の種からランダムに決まる）
+    async decideFaction(e, n) {
+      let r = (e) => e.map((e) => e.payload),
+        i = (e) => r(e).find((e) => e.t === `faction` && e.g === void 0);
+      if (i(n)) return i(n).fac;
+      let o = this.room.players.length;
+      if (this.myIdx >= 0 && !r(n).some((e) => e.t === `facpref` && e.g === void 0 && e.idx === this.myIdx)) {
+        let e = this.askFac ? await this.askFac(15) : null;
+        await this.send({ t: `facpref`, idx: this.myIdx, fac: e });
+      }
+      let c = (e) => {
+        let t = new Map();
+        for (let n of r(e)) n.t === `facpref` && n.g === void 0 && t.set(n.idx, n.fac);
+        return t;
+      };
+      if (this.isHost) {
+        let t = n;
+        for (let n = 0; n < 50 && ((t = await fetchActions(this.code)), !i(t)); n++) {
+          let e = c(t);
+          if ([0, 1].every((t) => t >= o || e.has(t))) break;
+          await new Promise((e) => setTimeout(e, 500));
+        }
+        if (!i(t)) {
+          let e = c(t),
+            n = [0, 1].map((t) => (e.has(t) ? e.get(t) : t < o ? null : Math.random() < 0.5 ? `cold` : `hot`)),
+            r = resolveFactions(n, Math.random);
+          await this.send({ t: `faction`, fac: r.fac, spin: r.spin, prefs: n });
+        }
+      }
+      for (let t = 0; t < 80; t++) {
+        let t = i(await fetchActions(this.code));
+        if (t) return (this.showFac && (await this.showFac(e, t.prefs, t)), t.fac);
+        await new Promise((e) => setTimeout(e, 500));
+      }
+      return null;
+    }
     async startGame(e) {
       let t = await fetchActions(this.code);
       for (let e = 0; e < 40 && !t.some((e) => e.payload.t === `setup`); e++)
@@ -5126,7 +5274,7 @@ var LocalDecider = class {
       let i = r.map((t, n) => new LocalDecider(this, n, this.cpuSeats.get(n) ?? e(n)));
       this.deciders = i;
       let a = /\|field=(\w+)/.exec(this.room.seed)?.[1] ?? `random`,
-        o = this.seriesNeed > 1 ? hashText(this.room.seed) : a;
+        o = this.seriesNeed > 1 ? hashText(this.room.seed, r.length) : a;
       this.seriesNeed > 1 &&
         (this.series = {
           need: this.seriesNeed,
@@ -5149,6 +5297,8 @@ var LocalDecider = class {
           Game.create(r, this.room.seed, i, { ...s, startOrder: c, target: this.target }).s.fields?.[0] ??
           `mech`;
       t = await fetchActions(this.code);
+      let fc = l === `solid` && r.length === 2 && o !== `mix` ? await this.decideFaction(r, t) : null;
+      fc && (t = await fetchActions(this.code));
       let u = t.some((e) => e.payload.t === `decks` && e.payload.idx === this.myIdx);
       (this.myIdx >= 0 && !u && this.ensureDeck && o !== `mix` && !selectedDeck(l) && (await this.ensureDeck(l)),
         await this.exchangeDecks(t),
@@ -5158,6 +5308,7 @@ var LocalDecider = class {
         startOrder: c,
         target: this.target,
         decks: this.decksFor(l, r.length),
+        ...(fc ? { factions: fc } : {}),
       });
       this.replaying = !0;
       for (let e of t) this.receive(e, !0);
@@ -5351,6 +5502,7 @@ var LocalDecider = class {
         r = e.field;
       t.nextField = r;
       let i = Game.create(t.names, `${this.room.seed}#g${n}`, this.deciders, {
+        ...(e.factions ? { factions: e.factions } : {}),
         fieldsFixed: [r],
         startOrder: e.order,
         target: this.target,
@@ -5365,7 +5517,7 @@ var LocalDecider = class {
     async sendPick(e) {
       await this.send({ t: `spick`, k: this.gameIdx + 1, field: e });
     }
-    async betweenGames(e, t, n) {
+    async betweenGames(e, t, n, fp = null) {
       let r = (e) => e.map((e) => e.payload),
         i = await fetchActions(this.code);
       if (
@@ -5373,7 +5525,7 @@ var LocalDecider = class {
         (n !== null &&
           this.myIdx >= 0 &&
           !r(i).some((t) => t.t === `pref` && t.g === e && t.idx === this.myIdx) &&
-          (await this.send({ t: `pref`, g: e, idx: this.myIdx, pos: n })),
+          (await this.send({ t: `pref`, g: e, idx: this.myIdx, pos: n, fac: fp })),
         !this.isHost || !this.series)
       )
         return;
@@ -5381,12 +5533,16 @@ var LocalDecider = class {
         o = this.series.n;
       for (let n = 0; n < 50; n++) {
         if (((i = await fetchActions(this.code)), r(i).some((t) => t.t === `nextgame` && t.k === e))) return;
-        let s = new Map();
-        for (let t of r(i)) t.t === `pref` && t.g === e && s.set(t.idx, t.pos);
+        let s = new Map(),
+          f = new Map();
+        for (let t of r(i)) t.t === `pref` && t.g === e && (s.set(t.idx, t.pos), f.set(t.idx, t.fac ?? null));
         if (Array.from({ length: a }, (e, t) => t).every((e) => s.has(e)) || n === 49) {
           let n = Array.from({ length: o }, (e, t) => (s.has(t) ? s.get(t) : t < a ? -1 : randomPreference(o))),
             r = resolveTurnOrder(n, Math.random);
-          await this.send({ t: `nextgame`, k: e, field: t, order: r.order, steps: r.steps, prefs: n });
+          // 物性の2人対戦：派も決めて送る（CPU の希望はランダム）
+          let c = t === `solid` && o === 2 ? [0, 1].map((e) => (f.has(e) ? f.get(e) : e < a ? null : Math.random() < 0.5 ? `cold` : `hot`)) : null,
+            l = c ? resolveFactions(c, Math.random) : null;
+          await this.send({ t: `nextgame`, k: e, field: t, order: r.order, steps: r.steps, prefs: n, ...(l ? { factions: l.fac, facPrefs: c, facSpin: l.spin } : {}) });
           return;
         }
         await new Promise((e) => setTimeout(e, 500));
@@ -5482,37 +5638,37 @@ var typeOf = (e) => getCard(e).type,
   FIELD_TUTORIALS = {
     solid: (e) => [
       {
-        text: `<b>🧊物性</b>の分野へようこそ！ テーマは<b>「温度で、物の性質を変える」</b>。<b>場の温度</b>は0〜10で、はじめは<b>室温の5</b>です。実験台の上にある目盛りの▼が場の温度、名札がそれぞれの<b>実験台の温度</b>です。`,
+        text: `<b>🧊物性</b>の分野へようこそ！ テーマは<b>「温度で、物の性質を変える」</b>。物性は<b>2人対戦だけ</b>で、<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれます。このチュートリアルでは、あなたが<b>冷やす派</b>です。<b>場の温度</b>は0〜10で、はじめは<b>室温の4</b>。実験台の上にある目盛りの▼が場の温度、名札がそれぞれの<b>実験台の温度</b>です。`,
       },
       {
-        text: `手札の<b>YBCO</b>を出そう。【臨界4】は「自分の実験台の温度が<b>4以下</b>なら<b>秩序相</b>」という意味です。今は5なので、まだふつうの状態です。`,
+        text: `手札の<b>二ホウ化マグネシウム</b>を出そう。【臨界3】は「自分の実験台の温度が<b>3以下</b>なら<b>秩序相</b>」という意味です。今は4なので、まだふつうの状態です。`,
         enter: () => {
-          ((e.p.hand = [`C01`, `C09`, `S38`, `C05`, `N01`]), (e.g.s.temp = 5), (e.p.J = Math.max(e.p.J, 6)));
+          ((e.p.hand = [`C38`, `C09`, `S38`, `S37`, `N01`]), (e.g.s.temp = 4), (e.p.J = Math.max(e.p.J, 8)));
         },
-        done: () => e.p.field.some((e) => e.card === `C01`),
+        done: () => e.p.field.some((e) => e.card === `C38`),
       },
       {
         text: `<b>冷凍機</b>を出そう。自分の<b>温度調整が−1</b>になり、自分の実験台だけが冷えます。`,
         done: () => e.p.field.some((e) => e.card === `C09`),
       },
       {
-        text: `実験台の温度が4になり、YBCOが<b>秩序相</b>（超伝導）になりました！ 秩序相の粒子は耐久が上がり、<b>力3より小さくてもターンの終わりに計測（+1点）</b>されます。秩序相の粒子が<b>3体以上</b>そろうと、さらに耐久が上がります（協力現象）。`,
+        text: `実験台の温度が3になり、二ホウ化マグネシウムが<b>秩序相</b>（超伝導）になりました！ 秩序相の粒子は耐久が上がり、<b>力3より小さくてもターンの終わりに計測（+1点）</b>されます（冷やす派の特別ルール）`,
       },
       {
-        text: `逆に、温度が上がるとどうなるでしょう。<b>使い捨てカイロ</b>で場の温度を+1してみよう。使う前に、<b>だれのカードがどう変わるか</b>の予告が出ます。`,
+        text: `逆に、温度が上がるとどうなるでしょう。練習のため、相手の温める派のカード<b>使い捨てカイロ</b>を配りました（ふだんは、自分の派のカードしか買えません）。使って場の温度を+1してみよう。使う前に、<b>だれのカードがどう変わるか</b>の予告が出ます。`,
         enter: () => {
           e.p.hand.includes(`S38`) || (e.p.hand[0] = `S38`);
         },
         done: () => e.p.played.includes(`S38`),
       },
       {
-        text: `実験台の温度が5になり、YBCOの秩序相がこわれて<b>2ダメージ</b>を受けました。これが<b>クエンチ</b>です。相手の冷やしたカードは、温度を上げればクエンチさせられます。`,
+        text: `実験台の温度が4になり、二ホウ化マグネシウムの秩序相がこわれて<b>2ダメージ</b>を受けました。これが<b>クエンチ</b>です。温める派は、温度を上げてあなたのカードをクエンチさせてきます。冷やす派の<b>保冷剤</b>（場の温度−1）などで冷やし返しましょう。`,
       },
       {
-        text: `反対に、<b>ゲルマニウム</b>などの【高温】のカードは、温度が<b>上がる</b>と<b>導通</b>して力が上がります。温度が下がると<b>キャリア凍結</b>で2ダメージ。<b>場の温度</b>は全員に効き、周の終わりに1つ室温（5）へ戻ります（この戻りで状態を失っても、ダメージはありません）。`,
+        text: `反対に、温める派の<b>ゲルマニウム</b>などの【高温】のカードは、温度が<b>上がる</b>と<b>導通</b>して力が上がります。温度が下がると<b>キャリア凍結</b>で2ダメージ。<b>場の温度</b>は2人に効き、<b>ターンの終わりごと</b>に室温（4）へ3まで戻ります（この戻りで状態を失っても、ダメージはありません）。`,
       },
       {
-        text: `<b>冷やす派</b>は、かたい粒子をそろえて計測でじっくり点を取ります。<b>温める派</b>は、力と速さで攻めます。どちらかにしぼると戦いやすくなります。物性の<b>大発見</b>は<b>テーマ</b>タブで見られます。これで物性のチュートリアルはおしまい！`,
+        text: `<b>冷やす派</b>は、かたい粒子で守り、相手の粒子を<b>止めたり手札に戻したり</b>しながら、計測でじっくり点を取ります。<b>温める派</b>は、力と速さで攻め、相手の粒子や装置にダメージを与えます。研究市場・闇市・研究テーマは、<b>自分の派のカード</b>で別々に持ちます。対戦の前に派の希望を選べます（かぶったらルーレット）。物性の<b>大発見</b>は<b>テーマ</b>タブで見られます。これで物性のチュートリアルはおしまい！`,
         final: !0,
       },
     ],
@@ -6830,7 +6986,10 @@ var PhysicsApp = class {
         this.showStatus();
         break;
       case `players`:
-        ((this.setup.players = a), this.render());
+        ((this.setup.players = a),
+          // 2人対戦だけの分野（物性）を選んでいて人数を変えたら、おまかせに戻す
+          this.setup.field && this.setup.field !== `random` && !fieldsForPlayers(a).includes(this.setup.field) && (this.setup.field = `random`),
+          this.render());
         break;
       case `series`:
         ((this.setup.series = a), this.render());
@@ -7234,7 +7393,13 @@ var PhysicsApp = class {
         let e = this.online;
         if (!e) break;
         t.setAttribute(`disabled`, ``);
-        let n = this.onlineCpus.slice(0, 4 - e.room.players.length);
+        let n = this.onlineCpus.slice(0, 4 - e.room.players.length),
+          f = e.room.seed.match(/\|field=(\w+)/)?.[1];
+        // 物性は2人対戦だけ
+        if (f && f !== `random` && f !== `mix` && !fieldsForPlayers(e.room.players.length + n.length).includes(f)) {
+          (this.toast(`${escapeHTML(FIELD_NAMES[f] ?? f)}は2人対戦だけです。人数を2人にしてください`), t.removeAttribute(`disabled`));
+          break;
+        }
         startRoom(e.code)
           .then(() => e.send({ t: `setup`, cpus: n }))
           .then(() => e.refreshRoom())
@@ -7411,7 +7576,7 @@ var PhysicsApp = class {
       fireworks: fxFireworks,
       myTurnBig: showMyTurn,
     }),
-      await showVersus(e.s.order.map(t), (e.s.fields ?? []).map((e) => FIELD_NAMES[e] ?? e).join(`・`), t(e.s.order[0])));
+      await showVersus(e.s.order.map((n) => t(n) + (e.p(n).fac ? `（${factionLabel(e.p(n).fac)}）` : ``)), (e.s.fields ?? []).map((e) => FIELD_NAMES[e] ?? e).join(`・`), t(e.s.order[0])));
   }
   async decideOrder(e, t) {
     let n = e.length,
@@ -7419,13 +7584,20 @@ var PhysicsApp = class {
       i = resolveTurnOrder(r, Math.random);
     return (await showOrderRoulette(e, r, i), i.order);
   }
+  // 物性の2人対戦：自分の派の希望を聞き、CPU はランダムに希望して、派を決める
+  async decideFaction(e) {
+    let t = [await askFactionPreference(), Math.random() < 0.5 ? `cold` : `hot`],
+      n = resolveFactions(t);
+    return (await showFactionRoulette(e, t, n), n.fac);
+  }
   async startPractice(e = !1) {
     ((this.practiceOpen = !1),
       (this.spectate = !1),
       (this.rematch = null),
       (this.rmSetup = null),
       (this.rmGames = []));
-    let n = this.setup.players,
+    // 分野のチュートリアルで、その分野が今の人数で遊べないとき（物性は2人だけ）は2人にする
+    let n = typeof e == `string` && !fieldsForPlayers(this.setup.players).includes(e) ? 2 : this.setup.players,
       r = this.st.nickname.trim() || `あなた`,
       i = [r],
       a = [new HumanDecider(this)];
@@ -7471,8 +7643,9 @@ var PhysicsApp = class {
           nextField: null,
           done: !1,
         };
-        let t = FIELD_IDS[Math.floor(Math.random() * FIELD_IDS.length)];
-        (await showFieldRoulette(t, n === 2 ? `${this.series.need}勝先取 スタート！` : `全${seriesMaxGames(this.series)}戦 スタート！`),
+        let w = fieldsForPlayers(n),
+          t = w[Math.floor(Math.random() * w.length)];
+        (await showFieldRoulette(t, n === 2 ? `${this.series.need}勝先取 スタート！` : `全${seriesMaxGames(this.series)}戦 スタート！`, w),
           (this.series.nextField = t));
       }
       o.fieldsFixed = [this.series.nextField];
@@ -7480,7 +7653,7 @@ var PhysicsApp = class {
     !e &&
       !o.fieldsFixed?.length &&
       (o.fieldsPerGame ?? 1) === 1 &&
-      (o.fieldsFixed = [CARD_FIELD_IDS[Math.floor(Math.random() * CARD_FIELD_IDS.length)]]);
+      (o.fieldsFixed = [fieldsForPlayers(n, CARD_FIELD_IDS)[Math.floor(Math.random() * fieldsForPlayers(n, CARD_FIELD_IDS).length)]]);
     let c = this.pickResearchers(n - 1, o.fieldsFixed?.[0]);
     this.cpuFace.clear();
     for (let r = 1; r < n; r++) {
@@ -7503,6 +7676,7 @@ var PhysicsApp = class {
         this.autoAll ||
         (o.decks = [await this.ensureDeck(o.fieldsFixed[0])]),
       !e && !this.autoAll && (o.startOrder = await this.decideOrder(i, o)),
+      !e && !this.autoAll && n === 2 && o.fieldsFixed?.length === 1 && o.fieldsFixed[0] === `solid` && (o.factions = await this.decideFaction(i)),
       this.autoAll)
     ) {
       let e = new CpuPlayer(`hard`);
@@ -7510,6 +7684,7 @@ var PhysicsApp = class {
     }
     if (
       ((this.giveUp = !1),
+      e === `solid` && (o.factions = [`cold`, `hot`]),
       (this.game = Game.create(i, typeof e == `string` ? `tutorial-${e}` : e ? `tutorial-1` : l, a, o)),
       e)
     ) {
@@ -7636,7 +7811,7 @@ var PhysicsApp = class {
         rel: `1ターンに1回、<b>1J</b>で自分の予約を1ターン早められる（時計のボタン）。`,
         qnt: `量子論の粒子は<b>もとの力0</b>で、<b>力＝今の準位✨</b>（力3以上で計測）。準位は<b>1Jで励起</b>（1ターンに何回でも）やカードの効果、攻撃を受けて生き残ると上がる。<b>【放出】</b>で準位を下げると、下げた段数だけ効果。自分のターンのはじめに<b>自然放出</b>で1段下がる（【準安定】は下がらない）。`,
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
-        solid: `<b>場の温度</b>は0〜10（はじめは5）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>でき、<b>3体以上</b>そろうと全員の耐久+${e.s.params.solidCoop ?? 1}（協力現象）。状態を失うと<b>2ダメージ</b>（秩序相：クエンチ／導通：キャリア凍結）。周の終わりに、場の温度が1つ室温（5）へ戻る（この戻りで状態を失っても、ダメージは受けない）。`,
+        solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと<b>2ダメージ</b>（秩序相：クエンチ／導通：キャリア凍結）。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
         wave: `波カードを出すと<b>共鳴カウンター</b>が増え、【共鳴N】でN個使う（次のターンに残る・上限10・自分のターンのはじめに1減る）。1ターンに4つまで（1枚につき力・耐久それぞれ2まで）、カウンター1つで自分のカードの<b>力+1（このターン）</b>か<b>耐久+1（次の相手のターンの終わりまで）</b>にできる（カードをタップ）。共鳴で上げた力も計測に数える。`,
       },
       n = [],
@@ -7672,7 +7847,7 @@ var PhysicsApp = class {
     let e = this.game;
     if (!e?.s.themes?.length) return Promise.resolve();
     let t = (e.s.fields ?? []).map((e) => FIELD_NAMES[e] ?? e).join(`・`),
-      n = e.s.themes
+      n = e.sv(this.me).themes
         .map(
           (e) =>
             `<div class="themecard ann"><b>研究テーマ</b><div class="tmat">${miniCardHTML(e.d, { cost: !1, cls: `peekable` })}</div><span>材料：${escapeHTML(getCard(e.a).name)} ＋ ${escapeHTML(getCard(e.b).name)}</span></div>`,
@@ -8032,12 +8207,16 @@ var PhysicsApp = class {
       i = this.tempMove,
       a = i && this.st.motion ? performance.now() - i.at : 1 / 0,
       o = i && a < i.dur && i.to === t;
-    return `<div class="tempbar" data-a="tempinfo" title="温度のくわしい内訳を見る"><div class="tb-grid">${Array.from(
+    // 物性の2人対戦：だれがどの派かを上に出す
+    let s = e.s.players.some((e) => e.fac)
+      ? `<div class="tb-fac">${e.s.players.map((e) => `<span style="color:${FACTION_INFO[e.fac]?.color}"><b>${escapeHTML(r(e))}</b>：${factionLabel(e.fac)}</span>`).join(`　`)}</div>`
+      : ``;
+    return `<div class="tempbar" data-a="tempinfo" title="温度のくわしい内訳を見る">${s}<div class="tb-grid">${Array.from(
       { length: 11 },
       (n, i) =>
         `<div class="tb-c t${i}${i === t ? ` now` : ``}"><i>${i}</i>${e.s.players
           .filter((t) => e.benchTemp(t) === i)
-          .map((e) => `<em class="${e.idx === this.me ? `me` : ``}">${escapeHTML(r(e))}</em>`)
+          .map((e) => `<em class="${e.idx === this.me ? `me` : ``}"${e.fac ? ` style="color:${FACTION_INFO[e.fac].color}"` : ``}>${e.fac ? FACTION_INFO[e.fac].mark : ``}${escapeHTML(r(e))}</em>`)
           .join(``)}</div>`,
     ).join(
       ``,
@@ -8067,11 +8246,11 @@ var PhysicsApp = class {
       `<div class="sheet"><h2>🌡 温度</h2>${e.s.players
         .map(
           (t) =>
-            `<div class="info"><b>${escapeHTML(t.idx === this.me && !this.spectate ? `あなた` : t.name)}</b><br>${this.tempSumHTML(t)}</div>`,
+            `<div class="info"><b>${escapeHTML(t.idx === this.me && !this.spectate ? `あなた` : t.name)}</b>${t.fac ? `（${factionLabel(t.fac)}）` : ``}<br>${this.tempSumHTML(t)}</div>`,
         )
         .join(
           ``,
-        )}<p class="small">実験台の温度がN以下で【臨界N】のカードが秩序相、N以上で【高温N】のカードが導通します。場の温度は、周の終わりに${e.lawKey() === `newtoncool` ? 2 : (e.s.params.solidReturn ?? 1)}つ室温（5）へ戻ります。</p><div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+        )}<p class="small">実験台の温度がN以下で【臨界N】のカードが秩序相、N以上で【高温N】のカードが導通します。場の温度は、${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey() === `newtoncool`)}まで戻ります。</p><div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
     );
   }
   phaseBadgeHTML(e) {
@@ -8766,7 +8945,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-20 18:47`,
+          build: `2026-12-23 19:01`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -9639,13 +9818,13 @@ var PhysicsApp = class {
     let r = this.game,
       i =
         e === `market`
-          ? r.s.market[n]
+          ? r.sv(this.me).market[n]
           : e === `shelf`
-            ? r.s.shelf?.[n]
+            ? r.sv(this.me).shelf?.[n]
             : e === `base`
-              ? r.s.base?.[n]
+              ? r.sv(this.me).base?.[n]
               : e === `black`
-                ? r.s.black?.[n]
+                ? r.sv(this.me).black?.[n]
                 : SUPPLY_IDS[n];
     if (!i) return;
     let a = r.buyOptions().find((t) => t.from === e && t.index === n)?.price ?? r.price(getCard(i)),
@@ -10017,7 +10196,7 @@ var PhysicsApp = class {
       players: t.s.players.length,
       myDp: n.dp,
       rounds: t.s.round,
-      themes: (t.s.themes ?? []).filter((e) => e.by === this.me).length,
+      themes: (t.sv(this.me).themes ?? []).filter((e) => e.by === this.me).length,
       destroys: t.s.log.filter((e) => e.player === this.me && e.kind === `destroy`).length,
       online: e,
       myLog: t.s.log.filter((e) => e.player === this.me).map((e) => e.text),
@@ -10235,7 +10414,7 @@ var PhysicsApp = class {
         }
       }
       if (e.type === `shelf`) {
-        let e = n?.s.shelf ?? [],
+        let e = n?.sv(this.me).shelf ?? [],
           t = e.length,
           i = e.slice(0, 9);
         ((a.innerHTML = `<div class="bfhead">研究テーマの材料が<br>棚に並んだ！</div><div class="bfshelf">${i
@@ -10574,7 +10753,7 @@ var PhysicsApp = class {
         <div class="tier"><input type="range" id="tier" min="1" max="${levelCount(e.field)}" step="1" value="${Math.min(e.tier, levelCount(e.field))}"><b id="tier-v">Lv.${Math.min(e.tier, levelCount(e.field))} ${levelTitles(levelCount(e.field))[Math.min(e.tier, levelCount(e.field)) - 1]}</b></div>
         <p class="small">強さの段階の数は分野ごとにちがいます（学習が進んだ分野から増えます）。</p>
         <p class="small">相手のコンピューターは、その分野の研究者です。</p>
-        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.map(([t, n]) => `<button class="${e.field === t ? `on` : ``}" data-a="field" data-v="${t}" style="--fc:var(--f-${t})">${n}</button>`).join(``)}</div>
+        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.filter(([t]) => t === `random` || fieldsForPlayers(e.players).includes(t)).map(([t, n]) => `<button class="${e.field === t ? `on` : ``}" data-a="field" data-v="${t}" style="--fc:var(--f-${t})">${n}</button>`).join(``)}</div>${FIELDS.some((t) => t.players && t.players !== e.players) ? `<p class="small">${FIELDS.filter((t) => t.players).map((e) => e.name).join(`・`)}は${FIELDS.find((e) => e.players).players}人対戦だけで選べます。</p>` : ``}
         ${FIELD_TUTORIALS[e.field] ? `<button class="btn sub mini-btn" data-a="ftut" data-v="${e.field}">📘 ${escapeHTML(FIELD_NAMES[e.field])}のチュートリアル</button>` : ``}
         ${n ? `<button class="btn gold" style="width:100%;margin-bottom:8px" data-a="resume"><span class="ico">${iconSVG(`play`)}</span>続きから（${n.round}周目・${n.players}人）</button>` : ``}
         <button class="btn${n ? ` sub` : ``}" style="width:100%" data-a="start"><span class="ico">${iconSVG(`play`)}</span>${n ? `新しくはじめる` : `はじめる`}</button>
@@ -10620,7 +10799,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-20 18:47</p></div>`;
+      <p class="small verline">版：2026-12-23 19:01</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -10707,12 +10886,15 @@ var PhysicsApp = class {
         (await showFieldRoulette(
           e.series.nextField,
           `${e.series.n === 2 ? `${e.series.need}勝先取` : `全${seriesMaxGames(e.series)}戦`} スタート！`,
+          fieldsForPlayers(e.series.n),
         )),
       askTurnPreference(t, n, r)
     )),
       (e.showOrder = async (t, n, r) => {
         (await showOrderRoulette(t, n, r), e.series && (await showSeriesScore(e.series, e.series.nextField)));
       }),
+      (e.askFac = (e) => askFactionPreference(e)),
+      (e.showFac = (e, t, n) => showFactionRoulette(e, t, n)),
       (e.onNewGame = (t, n) => this.onNextOnlineGame(e, t, n)));
     try {
       t = await e.startGame(() => new HumanDecider(this));
@@ -10765,6 +10947,7 @@ var PhysicsApp = class {
       : (async () => {
           let i = e.series;
           (await showOrderRoulette(i.names, n.prefs, { order: n.order, steps: n.steps }),
+            n.factions && (await showFactionRoulette(i.names, n.facPrefs, { fac: n.factions, spin: n.facSpin })),
             await showSeriesScore(i, n.field),
             r(),
             (this.screen = `battle`),
@@ -10781,8 +10964,9 @@ var PhysicsApp = class {
     if (!i) return;
     let a = i.games[i.games.length - 1]?.ranking[i.n - 1] ?? 0;
     (r || (await askSeriesField(i, i.names[a], !1, n)), (i.nextField = n));
-    let o = e.myIdx >= 0 ? await askTurnPreference(i.n, seatStartJ(i.n, { fieldsFixed: [n] }), 15) : null;
-    await e.betweenGames(t, n, o);
+    let o = e.myIdx >= 0 ? await askTurnPreference(i.n, seatStartJ(i.n, { fieldsFixed: [n] }), 15) : null,
+      fp = e.myIdx >= 0 && n === `solid` && i.n === 2 ? await askFactionPreference(15) : null;
+    await e.betweenGames(t, n, o, fp);
   }
   resumeBetween(e) {
     let t = e.series;
@@ -10991,7 +11175,7 @@ var PhysicsApp = class {
         this.lobbyTab === `make`
           ? `<div class="panel"><div class="small">部屋の作り方</div><div class="opts">${this.opt(`roommode`, `code`, `合言葉で作る`, this.roomMode === `code`)}${this.opt(`roommode`, `friends`, `友達を招待して作る`, this.roomMode === `friends`)}</div>
         ${this.roomMode === `code` ? `<p class="small">4けたの合言葉が出ます。友人に伝えて入ってもらおう（2〜4人）。</p>` : this.friendPickHTML()}
-        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.map(([e, t]) => `<button class="${this.setup.field === e ? `on` : ``}" data-a="field" data-v="${e}" style="--fc:var(--f-${e})">${t}</button>`).join(``)}</div>
+        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.map(([e, t]) => `<button class="${this.setup.field === e ? `on` : ``}" data-a="field" data-v="${e}" style="--fc:var(--f-${e})">${t}</button>`).join(``)}</div>${FIELDS.some((e) => e.players) ? `<p class="small">${FIELDS.filter((e) => e.players).map((e) => e.name).join(`・`)}は2人対戦だけです。</p>` : ``}
         <div class="small">対戦の形式</div><div class="opts">${[
           [`1`, `1回勝負`],
           [`2`, `2勝先取`],
@@ -11269,7 +11453,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-20 18:47（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-23 19:01（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11309,7 +11493,7 @@ var PhysicsApp = class {
         })
         .join(``),
       l = e.s.players.flatMap((e) => e.discovered.map((t) => ({ id: t, q: e }))),
-      u = (e.s.themes ?? [])
+      u = (e.sv(this.me).themes ?? [])
         .map(
           (t) =>
             `<span class="rtheme${t.by === null ? `` : ` got`}">${escapeHTML(getCard(t.d).name)}：${t.by === null ? `だれも作らなかった` : escapeHTML(e.p(t.by).name)}</span>`,
@@ -11411,7 +11595,7 @@ var PhysicsApp = class {
             t,
           ) => `<div class="pwrap ${!this.oppClosed.has(t.idx) || h(t) ? `open` : ``}"><div class="pchip ${e.cur.idx === t.idx ? `cur` : ``}" data-a="opp" data-v="${t.idx}">
         <div class="avatar" style="background:${l[t.idx % 4]}">${this.faceOf(t.idx) ?? (this.ais.has(t.idx) ? iconSVG(`robot`, 20) : escapeHTML(t.name.slice(0, 1)))}<small style="position:absolute;margin:24px 0 0 24px;font-size:10px;background:#0006;border-radius:6px;padding:0 3px">${t.idx}</small></div>
-        <div class="who"><b>${escapeHTML(t.name.replace(/（Lv\.\d+）$/, ``))}</b><span>${/（Lv\.(\d+)）$/.exec(t.name) ? `Lv.${/（Lv\.(\d+)）$/.exec(t.name)[1]}・` : ``}${d(t.idx)}位・${t.J}J・手札${t.hand.length}・実験台${t.field.length}${e.fieldRule() === `elec` || (t.charge ?? 0) > 0 ? `・⚡${t.charge ?? 0}` : ``}${t.ambush?.length ? `・🪤待ちぶせ${t.ambush.length}` : ``}${e.fieldRule() === `wave` ? `・🎵${t.resCounter ?? 0}` : ``}${e.s.temp === void 0 ? `` : `・温度${e.benchTemp(t)}`}</span></div>
+        <div class="who"><b>${escapeHTML(t.name.replace(/（Lv\.\d+）$/, ``))}</b><span>${/（Lv\.(\d+)）$/.exec(t.name) ? `Lv.${/（Lv\.(\d+)）$/.exec(t.name)[1]}・` : ``}${d(t.idx)}位・${t.J}J・手札${t.hand.length}・実験台${t.field.length}${e.fieldRule() === `elec` || (t.charge ?? 0) > 0 ? `・⚡${t.charge ?? 0}` : ``}${t.ambush?.length ? `・🪤待ちぶせ${t.ambush.length}` : ``}${e.fieldRule() === `wave` ? `・🎵${t.resCounter ?? 0}` : ``}${e.s.temp === void 0 ? `` : `・温度${e.benchTemp(t)}`}${t.fac ? `・<b style="color:${FACTION_INFO[t.fac].color}">${factionLabel(t.fac)}</b>` : ``}</span></div>
         <div class="score">${iconSVG(`star`, 16)}${t.dp}</div></div>
         <div class="ofield cardrow">${t.field.map(f).join(``) || `<span class="small">（実験台は空）</span>`}<button class="btn sub mini-btn" data-a="oppdeck" data-v="${t.idx}">🂠 デッキを見る</button></div></div>`,
         )
@@ -11427,15 +11611,15 @@ var PhysicsApp = class {
         !o &&
         (r < 0 || b.some((e) => e.from === n && e.index === r)) &&
         (r < 0 ? e.price(getCard(t)) : x(n, r, t)) <= i.J,
-      blackType = (e.s.black ?? []).some((e) => getCard(e).type === this.blackType) ? this.blackType : ``,
+      blackType = (e.sv(this.me).black ?? []).some((e) => getCard(e).type === this.blackType) ? this.blackType : ``,
       blackKinds = [``, ...Object.keys(TYPE_NAMES)]
-        .map((t) => [t, (e.s.black ?? []).filter((e) => !t || getCard(e).type === t).length])
+        .map((t) => [t, (e.sv(this.me).black ?? []).filter((e) => !t || getCard(e).type === t).length])
         .filter(([, n]) => n)
         .map(([t, n]) => this.opt(`blacktype`, t, `${t ? TYPE_NAMES[t] : `全部`} ${n}`, t === blackType))
         .join(``),
       C =
         this.tab === `market`
-          ? e.s.market
+          ? e.sv(this.me).market
               .map((e, t) =>
                 miniCardHTML(e, {
                   price: x(`market`, t, e),
@@ -11446,7 +11630,7 @@ var PhysicsApp = class {
               .join(``)
           : this.tab === `black`
             ? `<div class="themecard"><b>闇市</b><span>この分野のカードがいつでも買える（何枚でも）。値段は約<b>1.5倍</b>（最低+2J）</span></div>` +
-              (e.s.black ?? [])
+              (e.sv(this.me).black ?? [])
                 .map((e, t) =>
                   blackType && getCard(e).type !== blackType
                     ? ``
@@ -11468,6 +11652,11 @@ var PhysicsApp = class {
                         cls: S(t, `supply`, n) ? `can` : `dim`,
                         attrs: `data-a="supplybuy" data-v="${n}"`,
                       });
+                    // ノート：今の数と上限（デッキの枚数÷5）。買えないときは理由も
+                    if (t === `N03` && e.noteInfo) {
+                      let n = e.noteInfo(e.p(this.me));
+                      return `<div class="suplim">${o}<small>ノート ${n.have}/${n.max}枚${n.ok ? `` : `<br>上限なので買えない（デッキ${n.deck}枚÷5）`}</small></div>`;
+                    }
                     return getCard(t).type === `paper`
                       ? `<div class="suplim">${o}<small>1人1枚まで${a ? `（買った）` : ``}</small></div>`
                       : i
@@ -11475,7 +11664,7 @@ var PhysicsApp = class {
                         : o;
                   })
                   .join(``) +
-                (e.s.base ?? [])
+                (e.sv(this.me).base ?? [])
                   .map((e, t) =>
                     miniCardHTML(e, {
                       price: x(`base`, t, e),
@@ -11484,16 +11673,16 @@ var PhysicsApp = class {
                     }),
                   )
                   .join(``)
-              : (e.s.themes ?? [])
+              : (e.sv(this.me).themes ?? [])
                   .map(
                     (t) =>
                       `<div class="themecard${(t.all ?? []).includes(this.me) ? ` mine` : ``}"><b>${(t.all ?? []).includes(this.me) ? `<span class="mychk" title="あなたは作った">✓</span>` : t.owners ? (t.owners.includes(this.me) ? `🎤 あなたのテーマ` : `🎤 ${escapeHTML(t.owners.map((t) => e.p(t).name).join(`・`))}のテーマ`) : `研究テーマ${e.themesOpen() ? `` : `（${(e.s.params.themeFrom ?? 0) + 1}周目から）`}`}</b>${miniCardHTML(t.d, { cost: !1, cls: `peekable`, style: `--w:64px` })}<span>${escapeHTML(getCard(t.a).name)} ＋ ${escapeHTML(getCard(t.b).name)}</span><small>${t.owners && !t.owners.includes(this.me) ? `あなたが作ると試作` : (e.s.params.themeClaimMax ?? 1) > 1 ? `${t.owners ? `1回` : `だれでも1回ずつ`}・研究${e.s.params.themeResearchCost ?? e.s.params.researchCost}J` : `最初に作ると +${e.s.params.themeBonus ?? 0}点`}</small></div>`,
                   )
                   .join(``) +
-                (e.s.shelfLater?.length
+                (e.sv(this.me).shelfLater?.length
                   ? `<div class="themecard"><b>材料の棚</b><span>${e.s.params.shelfRound ?? 4}周目から、テーマの材料が人数分ここに並ぶ</span></div>`
                   : ``) +
-                (e.s.shelf ?? [])
+                (e.sv(this.me).shelf ?? [])
                   .map((e, t) =>
                     miniCardHTML(e, {
                       price: x(`shelf`, t, e),

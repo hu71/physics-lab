@@ -12,18 +12,24 @@ const ALL_FIELDS = [
   { id: `rel`, name: `相対論・宇宙`, short: `相対論`, icon: `🌌`, color: `#4338ca`, winTitle: `宇宙の使い手`, junk: `JR`, starter: `R05`, basics: [`S12`, `S13`, `S28`, `S29`], black: `S47`, seatJ: [0, 2], inWinGuide: !0 },
   { id: `qnt`, name: `量子`, short: `量子`, icon: `ψ`, color: `#0f9488`, winTitle: `量子の使い手`, starter: `Q12`, basics: [`S14`, `S15`, `S30`, `S31`], black: `S48`, seatJ: [0, 1], inWinGuide: !0 },
   { id: `fluid`, name: `流体`, short: `流体`, icon: `💧`, color: `#0284c7`, winTitle: `流体の使い手`, junk: `JF`, starter: `F02`, basics: [`S33`, `S34`, `S35`, `S36`], black: `S49`, seatJ: [0, 1], inWinGuide: !1 },
-  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], black: `S50`, seatJ: [0, 1], inWinGuide: !1, off: !0 },
+  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], black: `S50`, seatJ: [0, 0], inWinGuide: !1, players: 2, discs: 24 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
-export const FIELDS = ALL_FIELDS.filter((f) => !f.off);
-export const OFF_FIELD_IDS = ALL_FIELDS.filter((f) => f.off).map((f) => f.id);
+// 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）
+const DEV_ALL = typeof location < `u` && /[?&]allfields\b/.test(location.search ?? ``);
+export const FIELDS = ALL_FIELDS.filter((f) => !f.off || DEV_ALL);
+export const OFF_FIELD_IDS = ALL_FIELDS.filter((f) => f.off && !DEV_ALL).map((f) => f.id);
 // 「分野の id → その項目」の表を作る（項目がない分野は入れない）
 export const fieldTable = (key) =>
   Object.fromEntries(FIELDS.filter((f) => f[key] !== void 0).map((f) => [f.id, f[key]]));
 export const FIELD_IDS = FIELDS.map((f) => f.id);
+// n人の対戦で出せる分野（players が決まっている分野は、その人数のときだけ）
+export const fieldsForPlayers = (n, ids = FIELD_IDS) => ids.filter((id) => { const f = ALL_FIELDS.find((f) => f.id === id); return !f?.players || f.players === n; });
 export const FIELD_NAMES = fieldTable(`name`);
 export const FIELD_COUNT = FIELDS.length;
 // 「9つ」「10」のように、数え方の言葉をつけた分野の数
 export const FIELD_COUNT_WORD = FIELD_COUNT < 10 ? `${FIELD_COUNT}つ` : `${FIELD_COUNT}`;
 export const DISCOVERIES_PER_FIELD = 12;
-export const DISCOVERY_TOTAL = FIELD_COUNT * DISCOVERIES_PER_FIELD;
+export const DISCOVERY_TOTAL = FIELDS.reduce((n, f) => n + (f.discs ?? DISCOVERIES_PER_FIELD), 0);
+// 大発見の数が12でない分野（物性は2つの派で各12、全部で24）の説明。なければ空
+export const DISCOVERY_NOTE = FIELDS.filter((f) => f.discs).map((f) => `${f.name}は2つの派で各${DISCOVERIES_PER_FIELD}種、全部で${f.discs}種`).join(`、`);

@@ -1,9 +1,10 @@
-import "./preload-20261220184700.js";
+import "./preload-20261223190151.js";
 import {
   DISCOVERIES_PER_FIELD,
+  DISCOVERY_NOTE,
   FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261220184700.js";
+} from "./fields-20261223190151.js";
 import {
   DISCOVERY_IDS,
   activeCardIds,
@@ -12,7 +13,7 @@ import {
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261220184700.js";
+} from "./view-20261223190151.js";
 var o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
@@ -26,7 +27,22 @@ var l = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
   u = (e) => (l(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field),
   d = (e) => getCard(e).field.split(`+`)[0],
   f = (e) => cardHTML(e, { recipe: !1 }),
-  p = (e) => `<div class="cl-grid">${e.map(f).join(``)}</div>`;
+  p = (e) => `<div class="cl-grid">${e.map(f).join(``)}</div>`,
+  // 物性：派ごとに分けて並べる（冷やす派・温める派・両派共通）。派のない分野はそのまま
+  FAC_ORDER = [`冷やす派`, `温める派`],
+  facOf = (e) => {
+    let t = getCard(e);
+    return FAC_ORDER.includes(t.archetype) ? t.archetype : t.type === `discovery` ? FAC_ORDER.find((n) => (t.parents ?? []).some((e) => getCard(e)?.archetype === n)) : void 0;
+  },
+  pf = (e) =>
+    e.some(facOf)
+      ? [...FAC_ORDER, void 0]
+          .map((t) => {
+            let n = e.filter((e) => facOf(e) === t);
+            return n.length ? `<h3 class="dexsub">${t ?? `両派共通`}（${n.length}）</h3>${p(n)}` : ``;
+          })
+          .join(``)
+      : p(e);
 function m(e) {
   let n = [...activeCardIds(), `ENT`];
   return s
@@ -49,7 +65,7 @@ function m(e) {
                   : ``;
               })
               .join(``)))
-          : (d += p(s)),
+          : (d += pf(s)),
         i.length && (d += `<h3 class="dexsub">§ 法則（${i.length}）：時代の法則の候補</h3>${p(i)}`),
         d
       );
@@ -61,7 +77,7 @@ function h(t) {
     .filter((e) => t === `all` || t === e)
     .map((t) => {
       let n = DISCOVERY_IDS.filter((e) => d(e) === t);
-      return `<h2 class="dexgroup" style="--fc:var(--f-${t})">${o[t]}（${n.length}）</h2>${p(n)}`;
+      return `<h2 class="dexgroup" style="--fc:var(--f-${t})">${o[t]}（${n.length}）</h2>${pf(n)}`;
     })
     .join(``);
 }
@@ -74,7 +90,7 @@ function g(e) {
 }
 var _ = {
   cards: `ふだんのカード・常設カード・法則・エントロピー。`,
-  disc: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野${DISCOVERIES_PER_FIELD}種）。どの2枚かは、対戦で見つけてください。`,
+  disc: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野${DISCOVERIES_PER_FIELD}種${DISCOVERY_NOTE ? `。${DISCOVERY_NOTE}` : ``}）。どの2枚かは、対戦で見つけてください。`,
   merge: `研究で、同じ分野・同じ種類の2枚を組み合わせると生まれるカード（大発見でないもの）。どの2枚かは、対戦で見つけてください。`,
 };
 function v() {
