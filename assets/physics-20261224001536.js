@@ -10,7 +10,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261223190151.js";
+} from "./fields-20261224001536.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -22,7 +22,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261223190151.js";
+} from "./cpu-20261224001536.js";
 import {
   c as ee,
   currentUserId,
@@ -32,7 +32,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261223190151.js";
+} from "./main-20261224001536.js";
 import {
   clientId,
   createRoom,
@@ -45,7 +45,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261223190151.js";
+} from "./net-20261224001536.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -55,9 +55,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261223190151.js";
-import { renderSong } from "./music-20261223190151.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261223190151.js";
+} from "./rules-20261224001536.js";
+import { renderSong } from "./music-20261224001536.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224001536.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -80,7 +80,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261223190151.js";
+} from "./view-20261224001536.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -633,6 +633,26 @@ var FACTION_INFO = {
   cold: { name: `冷やす派`, mark: `❄`, color: `#4fb3ff`, sub: `温度を下げて【臨界】の秩序相に。耐久を上げて守る` },
   hot: { name: `温める派`, mark: `🔥`, color: `#ff7a45`, sub: `温度を上げて【高温】で導通。力を上げて攻める` },
 };
+// 図鑑：物性のカードの派（大発見は材料から）。派のないカードは null
+var dexFaction = (e) => {
+  let t = getCard(e)?.archetype;
+  if (t === `冷やす派`) return `cold`;
+  if (t === `温める派`) return `hot`;
+  let n = getCard(e)?.parents;
+  return n ? (n.map(dexFaction).find((e) => e) ?? null) : null;
+};
+// 図鑑：物性なら、冷やす派・温める派・両派共通に分けて見出しを付ける
+var dexByFaction = (e, t, n) =>
+  e !== `solid`
+    ? `<div class="listgrid">${t.map(n).join(``)}</div>`
+    : [[`cold`], [`hot`], [null, `両派共通`]]
+        .map(([e, r]) => {
+          let i = t.filter((t) => dexFaction(t.includes?.(`|`) ? t.split(`|`)[0] : t) === e);
+          return i.length
+            ? `<h3 class="dexsub" style="--fc:${e ? FACTION_INFO[e].color : `var(--f-solid)`}">${r ?? factionLabel(e)}（${i.length}）</h3><div class="listgrid">${i.map(n).join(``)}</div>`
+            : ``;
+        })
+        .join(``);
 var factionLabel = (e) => (FACTION_INFO[e] ? `${FACTION_INFO[e].mark}${FACTION_INFO[e].name}` : ``);
 // 物性：派の希望を聞く（-1 はどちらでもいい）。n 秒たったら「どちらでも」
 function askFactionPreference(e = 0) {
@@ -2235,10 +2255,10 @@ var PHASE_FX_SVG = {
 function solidGaugeSVG() {
   let e = (e) => 30 + e * 54,
     t = Array.from({ length: 11 }, (t, n) => {
-      let r = n < 4 ? `hsl(205 85% ${40 + n * 11}%)` : n === 4 ? `#e5e7eb` : `hsl(8 80% ${88 - (n - 4) * 7}%)`;
+      let r = n < 5 ? `hsl(205 85% ${40 + n * 9}%)` : n === 5 ? `#e5e7eb` : `hsl(8 80% ${88 - (n - 5) * 8}%)`;
       return `<rect x="${e(n)}" y="74" width="50" height="34" rx="6" fill="${r}" stroke="#1f2937" stroke-width="1.5"/><text x="${e(n) + 25}" y="97" text-anchor="middle" font-size="18" font-weight="800" fill="${n < 3 || n > 8 ? `#fff` : `#1f2937`}">${n}</text>`;
     }).join(``);
-  return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。4が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(4) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(4) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場4（室温）</text><path d="M${e(4) + 40} 146 H${e(6) + 16}" stroke="#dc2626" stroke-width="4" fill="none"/><path d="M${e(6) + 28} 146 l-14 -8 v16z" fill="#dc2626"/><text x="${e(6) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">電気炉で+2 → 実験台の温度6</text></svg>`;
+  return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。5が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(5) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(5) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場5（室温）</text><path d="M${e(5) + 40} 146 H${e(7) + 16}" stroke="#dc2626" stroke-width="4" fill="none"/><path d="M${e(7) + 28} 146 l-14 -8 v16z" fill="#dc2626"/><text x="${e(7) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">電気炉で+2 → 実験台の温度7</text></svg>`;
 }
 function solidPageHTML() {
   let e = researcherOfField(`solid`),
@@ -2250,20 +2270,20 @@ function solidPageHTML() {
       <div class="rf-herocards">${[`C01`, `D140`, `C05`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
     <section class="rf-sec"><h2>2つの派に分かれる</h2>
       <p>物性は<b>2人対戦だけ</b>の分野です。対戦の前に、<b>❄冷やす派</b>と<b>🔥温める派</b>のどちらがいいか、希望を選びます。希望がかぶったとき（どちらも「どちらでもいい」のときも）は、<b>ルーレット</b>で決めます。</p>
-      <p>研究市場・闇市・研究テーマ・材料の棚は、<b>自分の派のカード</b>で、2人が別々に持ちます。2つの派のカードは<b>1枚ずつ対</b>になっていて、対の2枚は値段と強さが同じです。研究市場では、対のカードが同じときに同じ場所に並びます。</p>
+      <p>研究市場・闇市・研究テーマ・材料の棚は、<b>自分の派のカード</b>で、2人が別々に持ちます。2つの派のカードは<b>1枚ずつ対</b>になっていて、対の2枚は値段が同じです（強さは、2つの派の勝ち負けがつり合うように、少し変えてあります）。研究市場では、対のカードが同じときに同じ場所に並びます。</p>
       <p>対戦中は、温度の目盛りの上に、どちらがどの派かが出ます。</p></section>
     <section class="rf-sec"><h2>2つの温度</h2>
-      <p><b>場の温度</b>は2人に共通で、0〜10。はじめは室温の4です。<b>自分の温度調整</b>は、冷凍機や電気炉などで、自分の実験台だけを冷やしたり温めたりした分です。</p>
+      <p><b>場の温度</b>は2人に共通で、0〜10。はじめは室温の5です。<b>自分の温度調整</b>は、冷凍機や電気炉などで、自分の実験台だけを冷やしたり温めたりした分です。</p>
       <p class="rf-rule">自分の実験台の温度 ＝ 場の温度 ＋ 自分の温度調整</p>${solidGaugeSVG()}
       <p>温度を動かすカードは、使う前に「だれのカードがどう変わるか」の予告が出ます。</p></section>
     <section class="rf-sec"><h2>状態が変わる</h2><div class="rf-tiles">
       ${t(`❄`, `秩序相`, `実験台の温度が【臨界】の数字以下のとき。耐久が上がります。冷やす派の粒子は、秩序相なら力が3より小さくても計測（+1点）できます。`)}
       ${t(`♨`, `導通`, `実験台の温度が【高温】の数字以上のとき。力が上がったり、攻撃のダメージが増えたり、出してすぐ動けたりします。`)}
-      ${t(`💥`, `クエンチ`, `温度が上がって秩序相がこわれること。そのカードに2ダメージ。`)}
-      ${t(`🥶`, `キャリア凍結`, `温度が下がって導通が止まること。そのカードに2ダメージ。`)}</div></section>
+      ${t(`💥`, `クエンチ`, `温度が上がって秩序相がこわれること。ダメージはないが、そのカードは次の自分のターンまで耐久−2。`)}
+      ${t(`🥶`, `キャリア凍結`, `温度が下がって導通が止まること。ダメージはないが、そのカードは次の相手のターンまで力−1。`)}</div></section>
     <section class="rf-sec"><h2>特別ルール</h2><ul class="rf-list">
-      <li><b>ターンの終わりごと</b>に、場の温度が<b>室温（4）へ3まで戻る</b>。この戻りで状態を失っても、ダメージは受けません。</li>
-      <li>どちらの番も、室温に近い温度から始まります。相手の番に温度を大きく動かすには、温度を動かすカードを使います。</li></ul></section>
+      <li><b>ターンの終わりごと</b>に、場の温度が<b>室温（5）へ3まで戻る</b>。この戻りで状態を失ったときは、耐久や力は下がりません。</li>
+      <li>どちらの番も、室温に近い温度から始まります。相手の番に温度を大きく動かすには、温度を動かすカードを使います。</li><li><b>後手</b>は、最初のターンに<b>+3J</b>もらえます。</li></ul></section>
     <section class="rf-field" style="--fc:#0284c7"><div class="rf-fhead"><span class="rf-ficon">❄</span><div><h3>冷やす派</h3><p class="rf-theme">かたく守って、計測で点を重ねる</p></div></div>
       <ul><li>冷凍機などで自分の実験台を冷やし、超伝導体を秩序相にする</li><li>相手の粒子を<b>止める</b>（攻撃できなくする）・<b>手札に戻す</b>・ダメージを防ぐ。カードで直接ダメージは与えない</li><li>弱点：温度を上げられるとクエンチ</li></ul>${reformCardsHTML([`C01`, `C09`, `S39`])}</section>
     <section class="rf-field" style="--fc:#dc2626"><div class="rf-fhead"><span class="rf-ficon">♨</span><div><h3>温める派</h3><p class="rf-theme">力と速さで攻める</p></div></div>
@@ -2789,10 +2809,10 @@ var NEWS = [
       page: `solid`,
       items: [
         `物性は2人対戦だけの分野になりました。対戦の前に「❄冷やす派」か「🔥温める派」かの希望を選びます。希望がかぶったら、ルーレットで決めます。`,
-        `研究市場・闇市・研究テーマは、自分の派のカードで別々に持ちます。2つの派のカードは1枚ずつ対になっていて、値段と強さが同じです。`,
+        `研究市場・闇市・研究テーマは、自分の派のカードで別々に持ちます。2つの派のカードは1枚ずつ対になっていて、値段が同じです（強さは、勝ち負けがつり合うように少し変えてあります）。`,
         `冷やす派は、超伝導体を冷やして秩序相にし、相手の粒子を止めたり手札に戻したりして守ります。温める派は、半導体を温めて導通させ、力とダメージで攻めます。`,
         `カードが新しく35枚増え、大発見は各派12種（全部で24種）になりました。協力現象はなくなりました。`,
-        `場の温度は、はじめと室温が4になり、ターンの終わりごとに室温へ3まで戻ります。`,
+        `場の温度は、はじめと室温が5になり、ターンの終わりごとに室温へ3まで戻ります。秩序相がこわれると次の自分のターンまで耐久−2、導通が止まると次の相手のターンまで力−1になります（ダメージは受けません）。後手は、最初のターンに+3Jもらえます。`,
         `コンピューターどうしの対戦で、どちらの派が先手でも、勝ち負けがほぼ半分ずつになるように合わせました。`,
       ],
     },
@@ -4140,8 +4160,8 @@ var KEYWORD_HELP = {
     放射線: `【放射線N】自分のターンのはじめに、相手の粒子と装置すべてにNダメージ（相手の【遮へい】で1減る）。`,
     遮へい: `自分の粒子・装置が受ける放射線のダメージを1減らす。`,
     燃料: `【燃料N】出してからN回目の自分のターンのはじめに燃料が切れて、捨て札へ。`,
-    臨界: `【臨界N】物性のカード。自分の実験台の温度がN以下になると「秩序相」になり、あとの効果がはたらく。秩序相の粒子は、力3より小さくても計測できる（冷やす派の特別ルール）。温度がNより高くなると秩序相がこわれて2ダメージ（クエンチ）。ターンの終わりに室温へ戻ったときは、ダメージなし。`,
-    高温: `【高温N】物性のカード。自分の実験台の温度がN以上になると「導通」し、あとの効果がはたらく。温度がNより低くなると導通が止まって2ダメージ（キャリア凍結）。ターンの終わりに室温へ戻ったときは、ダメージなし。`,
+    臨界: `【臨界N】物性のカード。自分の実験台の温度がN以下になると「秩序相」になり、あとの効果がはたらく。秩序相の粒子は、力3より小さくても計測できる（冷やす派の特別ルール）。温度がNより高くなると秩序相がこわれ、次の自分のターンまで耐久−2（クエンチ。ダメージはない）。ターンの終わりに室温へ戻ったときは、下がらない。`,
+    高温: `【高温N】物性のカード。自分の実験台の温度がN以上になると「導通」し、あとの効果がはたらく。温度がNより低くなると導通が止まり、次の相手のターンまで力−1（キャリア凍結。ダメージはない）。ターンの終わりに室温へ戻ったときは、下がらない。`,
     ターンの終わり: `自分のターンの終わりに起こる効果。`,
     待ちぶせ: `自分のターンに使って捨て札に置く。相手の次のターンの間に条件が起きたら、1回だけ効果が起こる。`,
     電荷攻撃: `【電荷攻撃N】電気の粒子。力は0で、電荷1につき力+1（N個まで）。自分のターンに粒子をタップして電荷をためるか、攻撃するときに使う。ためた力は1回攻撃するまで残り、力3以上ならターンの終わりに計測される。`,
@@ -4155,7 +4175,7 @@ var KEYWORD_HELP = {
       `温度調整`,
       `自分の実験台だけの温度の足し引き。自分の実験台の温度＝場の温度＋自分の温度調整（0〜10）。冷凍機などは置いてある間ずっとはたらく。`,
     ],
-    [`場の温度`, `2人に共通の温度（0〜10、はじめは4）。ターンの終わりごとに、室温の4へ3まで戻る。`],
+    [`場の温度`, `2人に共通の温度（0〜10、はじめは5）。ターンの終わりごとに、室温の5へ3まで戻る。`],
     [`廃棄`, `カードをゲームから取り除くこと。弱いカードを廃棄すると、強いカードを引きやすくなる。`],
     [`電荷をもつ粒子`, `電子・陽子・イオン・α粒子・ミュー粒子・陽電子。電気・磁気の法則の対象になる。`],
     [`フェルミ粒子`, `電子・陽子・中性子・クォーク・ミュー粒子・陽電子。`],
@@ -4279,7 +4299,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-rel)"><b>相対論・宇宙</b>　<b>【予約】</b>で未来のターンに大きな効果を起こす。<br><small>特別ルール：1ターンに1回、<b>1J</b>で予約を1ターン早められる（時計のボタン。法則「等価原理」で0Jになることも）。</small></div>
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
-      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（4）へ3まで戻る。状態を失うと<b>2ダメージ</b>（クエンチ／キャリア凍結）。室温への戻りで失ったときは、ダメージなし</small></div>`}`,
+      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
@@ -5638,21 +5658,21 @@ var typeOf = (e) => getCard(e).type,
   FIELD_TUTORIALS = {
     solid: (e) => [
       {
-        text: `<b>🧊物性</b>の分野へようこそ！ テーマは<b>「温度で、物の性質を変える」</b>。物性は<b>2人対戦だけ</b>で、<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれます。このチュートリアルでは、あなたが<b>冷やす派</b>です。<b>場の温度</b>は0〜10で、はじめは<b>室温の4</b>。実験台の上にある目盛りの▼が場の温度、名札がそれぞれの<b>実験台の温度</b>です。`,
+        text: `<b>🧊物性</b>の分野へようこそ！ テーマは<b>「温度で、物の性質を変える」</b>。物性は<b>2人対戦だけ</b>で、<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれます。このチュートリアルでは、あなたが<b>冷やす派</b>です。<b>場の温度</b>は0〜10で、はじめは<b>室温の5</b>。実験台の上にある目盛りの▼が場の温度、名札がそれぞれの<b>実験台の温度</b>です。`,
       },
       {
-        text: `手札の<b>二ホウ化マグネシウム</b>を出そう。【臨界3】は「自分の実験台の温度が<b>3以下</b>なら<b>秩序相</b>」という意味です。今は4なので、まだふつうの状態です。`,
+        text: `手札の<b>鉄系超伝導体</b>を出そう。【臨界4】は「自分の実験台の温度が<b>4以下</b>なら<b>秩序相</b>」という意味です。今は5なので、まだふつうの状態です。`,
         enter: () => {
-          ((e.p.hand = [`C38`, `C09`, `S38`, `S37`, `N01`]), (e.g.s.temp = 4), (e.p.J = Math.max(e.p.J, 8)));
+          ((e.p.hand = [`C36`, `C09`, `S38`, `S37`, `N01`]), (e.g.s.temp = 5), (e.p.J = Math.max(e.p.J, 8)));
         },
-        done: () => e.p.field.some((e) => e.card === `C38`),
+        done: () => e.p.field.some((e) => e.card === `C36`),
       },
       {
         text: `<b>冷凍機</b>を出そう。自分の<b>温度調整が−1</b>になり、自分の実験台だけが冷えます。`,
         done: () => e.p.field.some((e) => e.card === `C09`),
       },
       {
-        text: `実験台の温度が3になり、二ホウ化マグネシウムが<b>秩序相</b>（超伝導）になりました！ 秩序相の粒子は耐久が上がり、<b>力3より小さくてもターンの終わりに計測（+1点）</b>されます（冷やす派の特別ルール）`,
+        text: `実験台の温度が4になり、鉄系超伝導体が<b>秩序相</b>（超伝導）になりました！ 秩序相の粒子は耐久が上がり、<b>力3より小さくてもターンの終わりに計測（+1点）</b>されます（冷やす派の特別ルール）`,
       },
       {
         text: `逆に、温度が上がるとどうなるでしょう。練習のため、相手の温める派のカード<b>使い捨てカイロ</b>を配りました（ふだんは、自分の派のカードしか買えません）。使って場の温度を+1してみよう。使う前に、<b>だれのカードがどう変わるか</b>の予告が出ます。`,
@@ -5662,10 +5682,10 @@ var typeOf = (e) => getCard(e).type,
         done: () => e.p.played.includes(`S38`),
       },
       {
-        text: `実験台の温度が4になり、二ホウ化マグネシウムの秩序相がこわれて<b>2ダメージ</b>を受けました。これが<b>クエンチ</b>です。温める派は、温度を上げてあなたのカードをクエンチさせてきます。冷やす派の<b>保冷剤</b>（場の温度−1）などで冷やし返しましょう。`,
+        text: `実験台の温度が5になり、鉄系超伝導体の秩序相がこわれて、<b>次の自分のターンまで耐久−2</b>になりました。これが<b>クエンチ</b>です（ダメージはありません）。温める派は、温度を上げてあなたのカードをクエンチさせてきます。冷やす派の<b>保冷剤</b>（場の温度−1）などで冷やし返しましょう。`,
       },
       {
-        text: `反対に、温める派の<b>ゲルマニウム</b>などの【高温】のカードは、温度が<b>上がる</b>と<b>導通</b>して力が上がります。温度が下がると<b>キャリア凍結</b>で2ダメージ。<b>場の温度</b>は2人に効き、<b>ターンの終わりごと</b>に室温（4）へ3まで戻ります（この戻りで状態を失っても、ダメージはありません）。`,
+        text: `反対に、温める派の<b>ゲルマニウム</b>などの【高温】のカードは、温度が<b>上がる</b>と<b>導通</b>して力が上がります。温度が下がると<b>キャリア凍結</b>で、次の相手のターンまで力−1。<b>場の温度</b>は2人に効き、<b>ターンの終わりごと</b>に室温（5）へ3まで戻ります（この戻りで状態を失っても、耐久や力は下がりません）。`,
       },
       {
         text: `<b>冷やす派</b>は、かたい粒子で守り、相手の粒子を<b>止めたり手札に戻したり</b>しながら、計測でじっくり点を取ります。<b>温める派</b>は、力と速さで攻め、相手の粒子や装置にダメージを与えます。研究市場・闇市・研究テーマは、<b>自分の派のカード</b>で別々に持ちます。対戦の前に派の希望を選べます（かぶったらルーレット）。物性の<b>大発見</b>は<b>テーマ</b>タブで見られます。これで物性のチュートリアルはおしまい！`,
@@ -7811,7 +7831,7 @@ var PhysicsApp = class {
         rel: `1ターンに1回、<b>1J</b>で自分の予約を1ターン早められる（時計のボタン）。`,
         qnt: `量子論の粒子は<b>もとの力0</b>で、<b>力＝今の準位✨</b>（力3以上で計測）。準位は<b>1Jで励起</b>（1ターンに何回でも）やカードの効果、攻撃を受けて生き残ると上がる。<b>【放出】</b>で準位を下げると、下げた段数だけ効果。自分のターンのはじめに<b>自然放出</b>で1段下がる（【準安定】は下がらない）。`,
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
-        solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと<b>2ダメージ</b>（秩序相：クエンチ／導通：キャリア凍結）。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
+        solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと、秩序相は<b>次の自分のターンまで耐久−2</b>（クエンチ）、導通は<b>次の相手のターンまで力−1</b>（キャリア凍結）。ダメージはない。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
         wave: `波カードを出すと<b>共鳴カウンター</b>が増え、【共鳴N】でN個使う（次のターンに残る・上限10・自分のターンのはじめに1減る）。1ターンに4つまで（1枚につき力・耐久それぞれ2まで）、カウンター1つで自分のカードの<b>力+1（このターン）</b>か<b>耐久+1（次の相手のターンの終わりまで）</b>にできる（カードをタップ）。共鳴で上げた力も計測に数える。`,
       },
       n = [],
@@ -8290,8 +8310,8 @@ var PhysicsApp = class {
     let t = {
       order: [`が秩序相になる`, `good`],
       conduct: [`が導通する`, `good`],
-      quench: [`の秩序相がこわれる（クエンチ・2ダメージ）`, `bad`],
-      freeze: [`の導通が止まる（キャリア凍結・2ダメージ）`, `bad`],
+      quench: [`の秩序相がこわれる（クエンチ・耐久−2）`, `bad`],
+      freeze: [`の導通が止まる（キャリア凍結・力−1）`, `bad`],
     };
     return e.length
       ? `<ul class="phprev">${e
@@ -8945,7 +8965,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-23 19:01`,
+          build: `2026-12-24 00:15`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10799,7 +10819,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-23 19:01</p></div>`;
+      <p class="small verline">版：2026-12-24 00:15</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11289,7 +11309,7 @@ var PhysicsApp = class {
               d = (e) =>
                 `<div class="dexwrap">${EXTRA_BASIC_IDS.has(e) ? `<span class="newtag">NEW</span>` : ``}${miniCardHTML(e, { attrs: `data-a="dexcard" data-v="${e}"` })}</div>`;
             return o.length
-              ? `<h2 class="dexgroup" style="--fc:var(--f-${a})">${a === `neutral` ? `常設` : FIELD_NAMES[a]}（${o.length}）</h2>${l.length ? `<h3 class="dexsub">共通（${u.length}）</h3>` : ``}<div class="listgrid">${u.map(d).join(``)}</div>${
+              ? `<h2 class="dexgroup" style="--fc:var(--f-${a})">${a === `neutral` ? `常設` : FIELD_NAMES[a]}（${o.length}）</h2>${l.length ? `<h3 class="dexsub">共通（${u.length}）</h3>` : ``}${dexByFaction(a, u, d)}${
                   l.length
                     ? `<p class="small">各分野の常設カード：その分野の対戦で常設の山に並び、最初のデッキに入れられます。</p>` +
                       e
@@ -11320,22 +11340,19 @@ var PhysicsApp = class {
           (e) => this.dexField === `all` || this.dexField === e || (!t.includes(this.dexField) && e === t[0]),
         );
       o =
-        `<p class="small">研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野12種）。どの2枚かは、自分で作るまで「？＋？」のまま。</p><div class="fieldpick">${n}</div>` +
+        `<p class="small">研究で、同じ分野・同じ種類の2枚を組み合わせると生まれる特別なカード（各分野12種${DISCOVERY_NOTE ? `。${DISCOVERY_NOTE}` : ``}）。どの2枚かは、自分で作るまで「？＋？」のまま。</p><div class="fieldpick">${n}</div>` +
         i
           .map(
             (t) =>
-              `<h2 class="dexgroup" style="--fc:var(--f-${t})">${FIELD_NAMES[t]}（${discoveriesOfField(t).filter((t) => e.disc[t]).length}/12）</h2><div class="listgrid">` +
-              discoveriesOfField(t)
-                .map((t) =>
-                  miniCardHTML(t, {
-                    cost: !1,
-                    recipe: !!e.disc[t],
-                    cls: e.disc[t] ? `` : `dim locked`,
-                    attrs: `data-a="dexcard" data-v="${t}"`,
-                  }),
-                )
-                .join(``) +
-              `</div>`,
+              `<h2 class="dexgroup" style="--fc:var(--f-${t})">${FIELD_NAMES[t]}（${discoveriesOfField(t).filter((t) => e.disc[t]).length}/${discoveriesOfField(t).length}）</h2>` +
+              dexByFaction(t, discoveriesOfField(t), (t) =>
+                miniCardHTML(t, {
+                  cost: !1,
+                  recipe: !!e.disc[t],
+                  cls: e.disc[t] ? `` : `dim locked`,
+                  attrs: `data-a="dexcard" data-v="${t}"`,
+                }),
+              ),
           )
           .join(``);
     } else if (this.dexTab === `rank`) {
@@ -11353,21 +11370,18 @@ var PhysicsApp = class {
         a = namedFindPairs(n);
       o =
         `<p class="small">研究で、同じ分野・同じ種類の2枚を組み合わせると生まれるカード（研究テーマでないもの）。作ると明るくなり、タップすると作り方が読めます。</p><div class="fieldpick">${i}</div>
-        <h2 class="dexgroup" style="--fc:var(--f-${n})">${FIELD_NAMES[n]}（${a.filter((t) => e.merge[t]).length}/${a.length}）</h2><div class="listgrid">` +
-        a
-          .map((t) => {
-            let [n, i] = t.split(`|`),
-              a = e.merge[t],
-              o = a?.id ?? `G:${n}+${i}`;
-            return miniCardHTML(o, {
-              cost: !1,
-              recipe: !!a,
-              cls: a ? `` : `dim locked`,
-              attrs: `data-a="dexcard" data-v="${o}"`,
-            });
-          })
-          .join(``) +
-        `</div>`;
+        <h2 class="dexgroup" style="--fc:var(--f-${n})">${FIELD_NAMES[n]}（${a.filter((t) => e.merge[t]).length}/${a.length}）</h2>` +
+        dexByFaction(n, a, (t) => {
+          let [n, i] = t.split(`|`),
+            a = e.merge[t],
+            o = a?.id ?? `G:${n}+${i}`;
+          return miniCardHTML(o, {
+            cost: !1,
+            recipe: !!a,
+            cls: a ? `` : `dim locked`,
+            attrs: `data-a="dexcard" data-v="${o}"`,
+          });
+        });
     } else
       o = `<div class="info">大発見　<b>${t}／${DISCOVERY_IDS.length}</b></div><div class="info">発見　<b>${Object.keys(e.merge).length}</b> 種類</div>
         <div class="info">対戦　<b>${e.games}</b> 回（勝ち ${e.wins} 回）<br><span class="small">CPU戦 ${e.cpuGames ?? 0} 回（勝ち ${e.cpuWins ?? 0} 回）／オンライン戦 ${e.onGames ?? 0} 回（勝ち ${e.onWins ?? 0} 回）${e.games > (e.cpuGames ?? 0) + (e.onGames ?? 0) ? `／内訳を記録する前の対戦 ${e.games - (e.cpuGames ?? 0) - (e.onGames ?? 0)} 回` : ``}</span></div><p class="small">この記録はこの端末に保存されます（ログインしていれば、ほかの端末とも同期します）。</p>`;
@@ -11453,7 +11467,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-23 19:01（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-24 00:15（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

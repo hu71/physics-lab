@@ -1,10 +1,10 @@
 import {
   FIELD_IDS,
-} from "./fields-20261223190151.js";
+} from "./fields-20261224001536.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261223190151.js";
+} from "./rules-20261224001536.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +16,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261223190151.js";
+} from "./view-20261224001536.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,

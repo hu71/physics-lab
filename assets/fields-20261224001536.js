@@ -12,7 +12,7 @@ const ALL_FIELDS = [
   { id: `rel`, name: `相対論・宇宙`, short: `相対論`, icon: `🌌`, color: `#4338ca`, winTitle: `宇宙の使い手`, junk: `JR`, starter: `R05`, basics: [`S12`, `S13`, `S28`, `S29`], black: `S47`, seatJ: [0, 2], inWinGuide: !0 },
   { id: `qnt`, name: `量子`, short: `量子`, icon: `ψ`, color: `#0f9488`, winTitle: `量子の使い手`, starter: `Q12`, basics: [`S14`, `S15`, `S30`, `S31`], black: `S48`, seatJ: [0, 1], inWinGuide: !0 },
   { id: `fluid`, name: `流体`, short: `流体`, icon: `💧`, color: `#0284c7`, winTitle: `流体の使い手`, junk: `JF`, starter: `F02`, basics: [`S33`, `S34`, `S35`, `S36`], black: `S49`, seatJ: [0, 1], inWinGuide: !1 },
-  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], black: `S50`, seatJ: [0, 0], inWinGuide: !1, players: 2, discs: 24 },
+  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], black: `S50`, seatJ: [0, 3], inWinGuide: !1, players: 2, discs: 24 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
 // 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）

@@ -1,7 +1,7 @@
 import {
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261223190151.js";
+} from "./fields-20261224001536.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -18,7 +18,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261223190151.js";
+} from "./view-20261224001536.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -289,12 +289,15 @@ var DEFAULT_PARAMS = {
     shelfMode: `late`,
     shelfRound: 4,
     // 物性：はじめの場の温度、周の終わりに室温（5）へ戻る量、協力現象の耐久、状態を失ったときのダメージ
-    solidStart: 4,
-    solidRoom: 4,
+    solidStart: 5,
+    solidRoom: 5,
     solidReturn: 3,
     solidReturnEach: !0,
     solidCoop: 1,
-    solidBreakDmg: 2,
+    solidBreakDmg: 0,
+    // 状態を失ったときの罰：秩序相がこわれたら次の持ち主のターンまで耐久−2、導通が止まったら次の相手のターンまで力−1
+    solidPenHp: 2,
+    solidPenPow: 1,
     starterByField: fieldTable(`starter`),
     fieldShelf: fieldTable(`basics`),
     fieldBlack: fieldTable(`black`),
@@ -967,6 +970,7 @@ var Game = class r {
           n +
           e.temp +
           (e.cboost ?? 0) +
+          (e.penPow ?? 0) +
           (e.lv ?? 0) +
           +(this.lawKey() === `correspond` && (e.lv ?? 0) >= 4),
         i = this.p(e.owner);
@@ -1012,7 +1016,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (t.hp ?? 1) + (e.shield ?? 0);
+        n = (t.hp ?? 1) + (e.shield ?? 0) + (e.penHp ?? 0);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -3331,10 +3335,18 @@ var Game = class r {
       let s = this.natural ? 0 : ((a ? this.s.params.solidQuenchDmg : this.s.params.solidFreezeDmg) ?? this.s.params.solidBreakDmg ?? 2);
       (this.log(
         e.idx,
-        `${a ? `クエンチ` : `キャリア凍結`}：${i.name}の${a ? `秩序相がこわれた` : `導通が止まった`}${s ? `（${s}ダメージ）` : `（室温への戻りなのでダメージなし）`}`,
+        `${a ? `クエンチ` : `キャリア凍結`}：${i.name}の${a ? `秩序相がこわれた` : `導通が止まった`}${s ? `（${s}ダメージ）` : this.natural && this.s.params.solidBreakDmg ? `（室温への戻りなのでダメージなし）` : ``}`,
         `attack`,
       ),
         this.onPhase?.({ kind: a ? `quench` : `freeze`, uid: t.uid, dmg: s }));
+      // 罰：室温への戻りでは起きない
+      let pen = this.natural ? 0 : a ? (this.s.params.solidPenHp ?? 0) : (this.s.params.solidPenPow ?? 0);
+      if (pen) {
+        let o = this.s.players.find((t) => t !== e) ?? e;
+        a ? ((t.penHp = -pen), (t.penHpTill = e.idx)) : ((t.penPow = -pen), (t.penPowTill = o.idx));
+        this.log(e.idx, a ? `${i.name}：次の自分のターンまで耐久−${pen}` : `${i.name}：次の相手のターンまで力−${pen}`, `attack`);
+        if (a && e.field.includes(t) && t.dmg >= this.hp(t)) await this.destroy(t);
+      }
       if (!s) return;
       this.breaking = !0;
       try {
@@ -4279,6 +4291,11 @@ var Game = class r {
       this.onTurnStart?.(this);
       let e = this.cur;
       for (let t of e.field) t.shield &&= 0;
+      // 物性の罰（耐久−2・力−1）は、決めた人のターンが来たら消える
+      for (let n of this.s.players)
+        for (let t of n.field)
+          (t.penHpTill === e.idx && (delete t.penHp, delete t.penHpTill),
+            t.penPowTill === e.idx && (delete t.penPow, delete t.penPowTill));
       if (
         ((this.s.turn = newTurnState()),
         this.s.params.qLevels && this.s.params.qSpont !== !1 && !this.hasFlagP(e, `cooler`))
