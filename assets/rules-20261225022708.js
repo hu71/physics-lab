@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261225020933.js";
+} from "./fields-20261225022708.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -26,7 +26,7 @@ import {
   polyLenOf,
   polyMatched,
   polyStatOf,
-} from "./view-20261225020933.js";
+} from "./view-20261225022708.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -312,7 +312,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-19`,
+  RULES_VERSION = `9s-20`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {

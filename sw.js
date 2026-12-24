@@ -1,8 +1,8 @@
 // フィジクス・ラボ：電波がなくても開けるようにするしくみ（サービスワーカー）
 // ページ本体（index.html）は「まずネット、だめなら保存した版」。それ以外のファイルは「保存した版を先に使う」。
-const CACHE = "physics-lab-20261225020933";   // deploy.py が版ごとの名前に書きかえる
+const CACHE = "physics-lab-20261225022708";   // deploy.py が版ごとの名前に書きかえる
 // 遊ぶのに要るファイル（本体のプログラム・見た目）。deploy.py が版ごとに書き入れる（2026-12-04：CPU対戦をオフラインでも）
-const PRECACHE = ["./assets/cards-page-20261225020933.css", "./assets/cards-page-20261225020933.js", "./assets/chemistry-20261225020933.css", "./assets/chemistry-20261225020933.js", "./assets/cpu-20261225020933.js", "./assets/data-chemistry-20261225020933.js", "./assets/data-physics-cards-20261225020933.js", "./assets/fields-20261225020933.js", "./assets/main-20261225020933.css", "./assets/main-20261225020933.js", "./assets/music-20261225020933.js", "./assets/net-20261225020933.js", "./assets/physics-20261225020933.js", "./assets/preload-20261225020933.css", "./assets/preload-20261225020933.js", "./assets/rules-20261225020933.js", "./assets/sounds-20261225020933.js", "./assets/view-20261225020933.css", "./assets/view-20261225020933.js"];
+const PRECACHE = ["./assets/cards-page-20261225022708.css", "./assets/cards-page-20261225022708.js", "./assets/chemistry-20261225022708.css", "./assets/chemistry-20261225022708.js", "./assets/cpu-20261225022708.js", "./assets/data-chemistry-20261225022708.js", "./assets/data-physics-cards-20261225022708.js", "./assets/fields-20261225022708.js", "./assets/main-20261225022708.css", "./assets/main-20261225022708.js", "./assets/music-20261225022708.js", "./assets/net-20261225022708.js", "./assets/physics-20261225022708.js", "./assets/preload-20261225022708.css", "./assets/preload-20261225022708.js", "./assets/rules-20261225022708.js", "./assets/sounds-20261225022708.js", "./assets/view-20261225022708.css", "./assets/view-20261225022708.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v4.png", ...PRECACHE])));

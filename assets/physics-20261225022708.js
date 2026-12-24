@@ -14,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261225020933.js";
+} from "./fields-20261225022708.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -26,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261225020933.js";
+} from "./cpu-20261225022708.js";
 import {
   c as ee,
   currentUserId,
@@ -36,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261225020933.js";
+} from "./main-20261225022708.js";
 import {
   clientId,
   createRoom,
@@ -49,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261225020933.js";
+} from "./net-20261225022708.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -59,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261225020933.js";
-import { renderSong } from "./music-20261225020933.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225020933.js";
+} from "./rules-20261225022708.js";
+import { renderSong } from "./music-20261225022708.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225022708.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -90,7 +90,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261225020933.js";
+} from "./view-20261225022708.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2876,6 +2876,19 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    {
+      id: `2026-12-25-powerprice`,
+      date: `2026-12-25`,
+      title: `力を上げるカードの値段を上げました`,
+      items: [
+        `力を上げるカードが安すぎたので、値段だけを上げました。効果・力・耐久は変わりません。`,
+        `磁気：フレミングの左手 2J → 4J。ソレノイド 3J → 4J。モーター 3J → 6J。`,
+        `力学：ひと押し 1J → 2J。ばね 3J → 5J。滑車 4J → 5J。てこ 4J → 6J。投石機 3J → 6J。`,
+        `相対論：時空のゆがみ 2J → 4J。`,
+        `物性：アバランシェ降伏 3J → 5J。`,
+        `最初のデッキに入っているひと押しは、今までどおり入っています（買い足すときの値段だけが変わります）。`,
+      ],
+    },
     // 高分子（2026-12-25）。高分子がお休みのときは出さない
     ...(OFF_FIELD_IDS.includes(`poly`)
       ? []
@@ -9250,7 +9263,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-25 02:09`,
+          build: `2026-12-25 02:27`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -11142,7 +11155,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-25 02:09</p></div>`;
+      <p class="small verline">版：2026-12-25 02:27</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11790,7 +11803,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-25 02:09（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-25 02:27（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
