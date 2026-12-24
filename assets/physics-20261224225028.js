@@ -14,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261224110232.js";
+} from "./fields-20261224225028.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -26,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261224110232.js";
+} from "./cpu-20261224225028.js";
 import {
   c as ee,
   currentUserId,
@@ -36,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261224110232.js";
+} from "./main-20261224225028.js";
 import {
   clientId,
   createRoom,
@@ -49,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261224110232.js";
+} from "./net-20261224225028.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -59,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261224110232.js";
-import { renderSong } from "./music-20261224110232.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224110232.js";
+} from "./rules-20261224225028.js";
+import { renderSong } from "./music-20261224225028.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224225028.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -87,7 +87,7 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261224110232.js";
+} from "./view-20261224225028.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -9107,7 +9107,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-24 11:02`,
+          build: `2026-12-24 22:50`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -10975,7 +10975,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-24 11:02</p></div>`;
+      <p class="small verline">版：2026-12-24 22:50</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11623,7 +11623,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-24 11:02（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-24 22:50（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

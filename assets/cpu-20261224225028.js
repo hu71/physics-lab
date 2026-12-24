@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261224110232.js";
+} from "./fields-20261224225028.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261224110232.js";
+} from "./rules-20261224225028.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261224110232.js";
+} from "./view-20261224225028.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -2680,9 +2680,21 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
   },
   levelTable = FIELD_LEVELS,
   DEFAULT_LEVEL_KEEP = [1, 4, 7];
+// 学習した重み（tools/sim/learn_apply.py が書く。2026-12-24 から）。ここにある分野は、学習した段階の重みをこれに替える（なければ足す）
+// 学習した重みここから
+var LEARNED_MODELS = {};
+// 学習した重みここまで
+function learnedTable(e) {
+  let n = levelTable[e],
+    L = LEARNED_MODELS[e];
+  if (!L) return n;
+  let x = n?.extra?.[0] ?? { rollouts: L.rollouts, horizon: L.horizon, budgetMs: 0, budgetN: 75, attackSearch: !0, name: `学習した研究者` },
+    k = n?.keep?.length ? n.keep : DEFAULT_LEVEL_KEEP;
+  return { ...n, keep: k.includes(11) ? k : [...k, 11], extra: [{ ...x, model: L.model, ...(L.budgetN ? { budgetN: L.budgetN } : {}) }] };
+}
 function levelsForField(e) {
   let t = BASE_LEVELS.slice(0, 10),
-    n = e ? levelTable[e] : void 0,
+    n = e ? learnedTable(e) : void 0,
     r = [
       ...t,
       ...(n?.extra ?? []).map((e) => ({
