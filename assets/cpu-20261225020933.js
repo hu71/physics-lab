@@ -1,23 +1,26 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261224232704.js";
+} from "./fields-20261225020933.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261224232704.js";
+} from "./rules-20261225020933.js";
 import {
   TYPE_RANK,
   activeCardIds,
   discoveryOf,
   getCard,
+  polyKinds,
+  polyLenOf,
+  polyStatOf,
   hasFlag,
   isDecayCard,
   isUnitCard,
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261224232704.js";
+} from "./view-20261225020933.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -59,6 +62,7 @@ function featureCardIds(e) {
     t
   );
 }
+var POLY_ACTS = new Set([`poly_cut`, `poly_xl`, `poly_dexl`, `poly_block`, `poly_stop`, `poly_addlink`, `poly_nolimit`, `poly_sift`, `poly_reclaim`, `poly_plast`, `poly_stretch`, `poly_cf`, `poly_mw`, `poly_xl3_dp`, `J_if_polylen`, `poly_longJ`, `poly_water_j`, `junk_trash_j`, `trash_water`]);
 function featureNames(e) {
   let t = featureCardIds(e);
   return [
@@ -69,7 +73,16 @@ function featureNames(e) {
       `相手の実験台:${getCard(e).name}`,
     ]),
     ...[1, 2, 3].flatMap((e) => [`テーマ${e}の材料`, `テーマ${e}を作った`]),
+    ...(e === `poly` ? POLY_FEATURE_NAMES : []),
   ];
+}
+// 高分子だけの特徴（学習用）：鎖の数・いちばん長い鎖・長い鎖・架橋・計測できる鎖（自分と相手）
+var POLY_FEATURE_NAMES = [`自分の鎖の数`, `自分のいちばん長い鎖`, `自分の長い鎖`, `自分の架橋`, `相手の鎖の数`, `相手のいちばん長い鎖`, `相手の長い鎖`, `相手の架橋`, `自分の手札の単量体`];
+function polyFeatures(e, t, n) {
+  let r = (t) => t.field.filter((e) => e.chain),
+    i = (t) => Math.max(0, ...t.field.map((t) => e.polyLen(t))),
+    a = (t) => t.field.filter((t) => e.polyIds(t) && e.polyLen(t) >= e.polyLongLen(t)).length;
+  return [r(t).length / 3, i(t) / 6, a(t) / 2, t.field.filter((e) => e.xl).length / 2, r(n).length / 3, i(n) / 6, a(n) / 2, n.field.filter((e) => e.xl).length / 2, t.hand.filter((e) => getCard(e).fx?.poly).length / 3];
 }
 function featureVector(e, t) {
   let n = commonFeatures(e, t),
@@ -93,6 +106,7 @@ function featureVector(e, t) {
     let n = f[e];
     d.push(n ? (+!!c.get(n.a) + +!!c.get(n.b)) / 2 : 0, n && (n.all ?? []).includes(t) ? 1 : 0);
   }
+  r === `poly` && d.push(...polyFeatures(e, a, s));
   return d;
 }
 function commonFeatures(e, t) {
@@ -786,6 +800,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     }
     actValue(e, t) {
       let n = t[0];
+      if (e.s.polySlot && POLY_ACTS.has(n)) return this.polyActValue(e, t);
       if (e.s.temp !== void 0 && SOLID_ACTS.has(n)) return this.solidActValue(e, t);
       // 予約は、起きるのが遅いほど値うちが下がる
       if (n === `delay`) return 0.85 ** Math.max(1, t[1]) * (t[2] ?? []).reduce((t, n) => t + this.actValue(e, n), 0);
@@ -1310,6 +1325,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       }
       t.s.temp !== void 0 && (g += this.solidCardValue(t, r, i, o));
       this.isOrg(t) && i.field.split(`+`)[0] === `org` && (g += this.orgCardValue(t, r, i, o));
+      t.s.polySlot && i.field === `poly` && (g += this.polyCardValue(t, r, i, o));
       (d.fuel && (g *= Math.min(1, (d.fuel + 0.5) / Math.max(1, Math.min(o, 12)))),
         d.react && (g += 1.3 + (d.react === `cancel_draw2` ? 1.5 : 0)),
         (g += d.aiv ?? 0));
@@ -1543,6 +1559,112 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         0.6 * a.has(`grp_buy`)
       );
     }
+    // ---- 高分子 ----
+    // 高分子の効果の値うち（今の盤面で）。切る・架橋などは、相手や自分の鎖がないときは小さい
+    polyActValue(e, t) {
+      let n = t[0],
+        r = e.cur,
+        i = this.w.econ * (1 - 0.6 * this.progress(e)),
+        a = this.actValue(e, [`dp`, 1]),
+        o = this.w.aggro,
+        l = typeof t[1] == `number` ? t[1] : 1,
+        u = e.opponents(r).flatMap((e) => e.field),
+        c = (t) => e.polyIds(t) ?? [],
+        d = (t) => e.polyLen(t),
+        f = (t) => (e.power(t) >= 3 ? a : 0) + (d(t) >= e.polyLongLen(t) ? a : 0) + 0.15 * e.unitValue(t),
+        h = u.filter((t) => e.polyJoints(t) > 0),
+        g = r.field.filter((e) => d(e) >= 2),
+        m = (t) => polyKinds(c(t));
+      switch (n) {
+        case `poly_cut`: {
+          let n = t[2] ?? `any`,
+            r = h.length ? Math.max(...h.map(f)) : 0;
+          return o * (0.5 + 0.9 * r) * (h.length ? 1 : 0.35) + (n === `heat` ? 0.5 * o : 0);
+        }
+        case `poly_xl`:
+          return g.some((e) => !e.xl && (t[2] !== `S` || m(e).add > 0)) ? 0.5 * this.w.unit + 0.3 * r.field.filter((e) => e.xl).length : 0.25;
+        case `poly_dexl`:
+          return u.some((e) => e.xl && e.xl !== `T`) ? 1.1 * o : h.length ? 0.6 * o : 0.2;
+        case `poly_block`: {
+          let t = r.field.filter((t) => e.polyIds(t) && !t.xl && !t.noLink),
+            n = 0;
+          for (let r of t) for (let i of t) r !== i && d(r) < e.polyLongLen(r) && d(r) + d(i) >= e.polyLongLen(r) && d(r) + d(i) <= (e.s.params.polyMaxLen ?? 6) && (n = 1);
+          return t.length >= 2 ? 0.4 + n * a : 0.1;
+        }
+        case `poly_stop`:
+          return u.some((t) => e.polyIds(t)) ? 0.6 * o : 0.15;
+        case `poly_addlink`:
+          return r.hand.some((t) => getCard(t).fx?.poly === `add`) ? 0.6 * l : 0.2;
+        case `poly_nolimit`:
+          return 0.35 * r.hand.filter((e) => getCard(e).fx?.poly && !getCard(e).parents).length;
+        case `poly_sift`:
+          return 1;
+        case `poly_reclaim`:
+          return r.discard.some((e) => getCard(e).fx?.poly && !getCard(e).parents) ? 0.9 * l : 0.15;
+        case `poly_plast`:
+          return g.length ? 0.5 : 0.1;
+        case `poly_stretch`:
+          return g.some((t) => e.power(t) < 3 && e.power(t) + l >= 3) ? 0.9 * a : g.length ? 0.35 * o : 0.05;
+        case `poly_cf`:
+          return g.length ? 0.9 : 0.15;
+        case `poly_mw`: {
+          let e = g.length;
+          return (e >= l ? 1 : 0.3 * (e / l)) * a * (t[2] ?? 1);
+        }
+        case `poly_xl3_dp`: {
+          let e = r.field.filter((e) => e.xl).length;
+          return (e >= l ? 1 : 0.2 * (e / l)) * a * (t[2] ?? 1);
+        }
+        case `J_if_polylen`:
+          return r.field.some((e) => d(e) >= (t[2] ?? 3)) ? i * l : 0.15 * i * l;
+        case `poly_longJ`:
+          return i * Math.max(0.5, Math.floor(Math.max(0, ...r.field.map(d)) / 2));
+        case `poly_water_j`:
+          return i * Math.min(l, Math.max(0.5, r.hand.filter((e) => e === `JP`).length));
+        case `junk_trash_j`:
+          return (i + 0.3) * Math.min(l, [...r.hand, ...r.discard].filter((e) => [`junk`, `entropy`].includes(getCard(e).type)).length);
+        case `trash_water`:
+          return 0.4 * Math.min(l, [...r.hand, ...r.deck, ...r.discard].filter((e) => e === `JP`).length);
+      }
+      return 0;
+    }
+    // 高分子のカードの値うち（買うとき）。単量体は、つなげる相手をどれだけ持っているか、そろいになるか
+    polyCardValue(e, t, n, r) {
+      let i = n.fx ?? {},
+        a = this.owned(t).map(getCard),
+        o = 0;
+      if (i.poly && !n.parents) {
+        let e = i.poly === `add` ? a.filter((e) => e.fx?.poly === `add`).length : a.filter((e) => e.fx?.poly && e.fx.poly !== `add` && e.fx.poly !== i.poly).length,
+          t = a.filter((e) => e.id === n.id).length;
+        o += this.w.unit * (0.35 + 0.22 * Math.min(4, e)) + (t >= 2 ? 0.4 : 0);
+      }
+      let l = new Set(i.flags ?? []),
+        u = a.filter((e) => e.fx?.poly === `add`).length,
+        c = a.filter((e) => e.fx?.poly && e.fx.poly !== `add`).length;
+      return (
+        o +
+        0.4 * l.has(`poly_pvc`) +
+        0.3 * l.has(`poly_haste`) +
+        0.6 * l.has(`poly_buy`) +
+        1 * l.has(`poly_link_draw`) +
+        0.7 * l.has(`poly_guard`) +
+        (u >= 2 ? 0.8 : 0.2) * l.has(`poly_add_link`) +
+        (c >= 2 ? 0.6 : 0.1) * l.has(`poly_dry`) +
+        (u >= 3 ? 0.9 : 0.2) * l.has(`poly_tactic`) +
+        (c >= 3 ? 1 : 0.2) * l.has(`poly_fiber`) +
+        0.9 * l.has(`poly_imide`) +
+        0.5 * (l.has(`poly_xl_link`) + l.has(`poly_cut_draw2`) + l.has(`poly_redeploy_draw2`))
+      );
+    }
+    // 高分子の実験を出す順番（使い道がなければ出さない。引く効果があれば早め）
+    polyPlayPri(e, t, a) {
+      let n = a.fx.play ?? [],
+        r = n.some((e) => e[0] === `draw`),
+        i = n.filter((e) => POLY_ACTS.has(e[0]));
+      if (!i.length) return null;
+      let o = i.reduce((t, n) => t + this.polyActValue(e, n), 0);
+      return o < 0.4 ? (r ? 1 : 99) : r ? 1 : 3.6;
+    }
     // ---- 物性 ----
     // その人が冷やす派（-1）か温める派（1）か。対戦の設定（シミュレーション用）→ もっているカード → 決まった乱数、の順に決める
     factionOf(e, t) {
@@ -1759,6 +1881,11 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseTarget(e, t, n, r, i) {
+      // 高分子：自分の鎖（架橋・ブロック共重合）は値うちの高いもの、捨てるのは低いもの、相手の鎖は値うちの高いもの、熱分解の1ダメージは壊れやすいもの
+      if ([`poly_xl`, `poly_block`, `poly_block2`, `poly_cut`, `poly_stop`, `poly_dexl`, `poly_plast`, `poly_stretch`, `poly_cf`].includes(r))
+        return n.reduce((t, n) => (e.unitValue(n) > e.unitValue(t) ? n : t));
+      if (r === `poly_over`) return n.reduce((t, n) => (e.unitValue(n) < e.unitValue(t) ? n : t));
+      if (r === `poly_heat`) return n.reduce((t, n) => (e.hp(n) - n.dmg < e.hp(t) - t.dmg ? n : t));
       if (r === `grp_attach`) {
         let r = this.attachPlan(e, t, i.id);
         return n.find((e) => e === r?.u) ?? n[0];
@@ -1994,6 +2121,37 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseOption(e, t, n, r, i) {
+      // 高分子：新しく出す（null）か、どの鎖につなぐか（段階6でくわしくする）。力3以上・長さ5以上になる所を選ぶ
+      if (r === `poly_link`) {
+        let m = e.polyCard,
+          sc = (ids) => {
+            let p = polyStatOf(ids, `power`),
+              h = polyStatOf(ids, `hp`);
+            return 0.5 * p + 0.3 * h + (p >= 3 ? 1.6 : 0) + (p >= 3 && polyLenOf(ids) >= 5 ? 1.6 : 0);
+          },
+          f = (u) => {
+            let x = u === null ? null : e.findUnit(u);
+            if (!m) return 0;
+            if (!x) return sc([m]) - (e.p(t).field.length >= e.fieldCap() - 1 ? 0.4 : 0);
+            let ids = e.polyIds(x);
+            // つなげるときは、つなぐほうを選びやすく（シミュレーションで、つないだほうが強かった：2026-12-25）。
+            // シミュレーション用の作戦：long はもっと長い鎖1本に、short は短い鎖をたくさん（ふだんは使わない）
+            return sc([...ids, m]) - sc(ids) + (this.polyPref === `long` ? 2.4 : this.polyPref === `short` ? (polyLenOf(ids) >= 3 ? -1.5 : 0) : 1.2);
+          };
+        return (i ?? []).reduce((a, u, k, all) => (f(u) > f(all[a]) ? k : a), 0);
+      }
+      if (r === `trash_water` || r === `poly_cut_more`) return 0;
+      // 高分子：水はできるだけ廃棄。単量体は値段の高いもの（強いもの）を手札へ
+      if (r === `poly_water_j`) return n.length - 1;
+      if (r === `poly_sift` || r === `poly_reclaim`) return i.reduce((t, n, r) => ((getCard(n).cost ?? 0) > (getCard(i[t]).cost ?? 0) ? r : t), 0);
+      // 高分子：切る所。分かれたあと、計測できる（力3以上）・長さ5以上の鎖がいちばん少なくなる所
+      if (r === `poly_cut`) {
+        let u = e.findUnit(i?.[0]?.[0]);
+        if (!u) return 0;
+        let ids = e.polyIds(u),
+          v = (x) => (polyStatOf(x, `power`) >= 3 ? 1 + (polyLenOf(x) >= 5 ? 1 : 0) : 0) + 0.1 * polyStatOf(x, `power`);
+        return i.reduce((a, [, k], j) => (v(ids.slice(0, k)) + v(ids.slice(k)) < v(ids.slice(0, i[a][1])) + v(ids.slice(i[a][1])) ? j : a), 0);
+      }
       // 有機：合成で引きつぐ官能基の組（i：組ごとの官能基カードIDの一覧）。付いた物質の値うちがいちばん高い組
       if (r === `grp_keep`) {
         let u = { uid: -1, card: e.p(t).lastResearched, owner: t, dmg: 0, accel: 0, temp: 0, debuff: 0, born: e.s.round };
@@ -2240,6 +2398,13 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
               return 99;
             if (e.s.temp !== void 0 && !this.solidPlayable(e, t, a)) return 99;
             if (e.s.temp !== void 0 && a.fx.tadj) return t.field.length < e.fieldCap() ? 0.8 : 5;
+            // 高分子：つなげる単量体は先に出す。鎖のカードは空きがあれば出す。高分子の実験は、使い道があるときだけ
+            if (e.s.polySlot && a.fx?.poly && !a.polyIds) return e.polyLinkTargets(t, a.id).length ? 1.2 : t.field.length < e.fieldCap() ? 1.5 : 99;
+            if (e.s.polySlot && a.polyIds) return t.field.length < e.fieldCap() ? 1.4 : 99;
+            if (e.s.polySlot && a.type === `experiment` && a.field === `poly`) {
+              let n = this.polyPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
             if (this.isOrg(e) && a.type === `experiment` && a.field.split(`+`)[0] === `org`) {
               let n = this.orgPlayPri(e, t, a);
               if (n !== null) return n;

@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261224232704.js";
+} from "./fields-20261225020933.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -21,7 +21,12 @@ import {
   pairKey,
   GRP,
   withGroups,
-} from "./view-20261224232704.js";
+  polyChainId,
+  polyKinds,
+  polyLenOf,
+  polyMatched,
+  polyStatOf,
+} from "./view-20261225020933.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -307,7 +312,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-15`,
+  RULES_VERSION = `9s-19`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
 function isAttackerCard(e) {
@@ -346,6 +351,10 @@ function newTurnState() {
 }
 // ---- 有機の官能基（docs/organic-field-final.md） ----
 // 官能基カード（研究で合わせたものも）なら、中身の官能基の一覧。そうでなければ null
+// 高分子：1枚だけの単量体のカード（合成・鎖のカードではない）
+function isMonomer(e) {
+  return !!e?.fx?.poly && !e.parents && !e.polyIds;
+}
 function groupsOf(e) {
   let t = getCard(e)?.fx?.groups;
   return t?.length ? t : null;
@@ -524,6 +533,7 @@ var Game = class r {
           S.log.push({ round: 0, player: e, text: `後の番なので、最初のターンに+${x[t]}J`, kind: `info` });
       });
       (S.grpSlot = !!f?.includes(`org`) || !f);
+      f?.includes(`poly`) && (S.polySlot = !0);
       for (let e = 0; e < (l.marketSize ?? 6); e++) S.market.push(r.drawMarket(S));
       S.market = S.market.filter(Boolean);
       l.baseShelf && (S.base = COMMON_PARTICLE_IDS.flatMap((e) => Array(l.baseShelf).fill(e)));
@@ -693,13 +703,16 @@ var Game = class r {
       return w;
     }
     // 有機：研究市場の1枚は、いつも官能基（grpSlot）。ほかの場所には官能基を出さない
+    // 高分子：研究市場の1枚は、いつも単量体（polySlot。有機の官能基と同じ形）
     static drawMarket(e) {
-      if (!e.grpSlot) return r.drawMarketBase(e);
-      let t = (e) => !!groupsOf(e);
+      if (!e.grpSlot && !e.polySlot) return r.drawMarketBase(e);
+      let t = e.polySlot ? (e) => isMonomer(getCard(e)) : (e) => !!groupsOf(e);
       if (!e.market.some(t)) {
         let n = e.mdeck.findLastIndex(t);
         if (n >= 0) return e.mdeck.splice(n, 1)[0];
       }
+      // 高分子は「少なくとも1枚」：ほかの場所にも単量体が出てよい
+      if (e.polySlot) return r.drawMarketBase(e);
       let n = e.mdeck.filter(t);
       e.mdeck = e.mdeck.filter((e) => !t(e));
       let i = e.mdeck.length ? r.drawMarketBase(e) : null;
@@ -990,7 +1003,8 @@ var Game = class r {
       if (t.power === null) return 0;
       let n = e.accel,
         r =
-          t.power +
+          (e.chain ? polyStatOf(e.chain, `power`) : t.power) +
+          this.polyExtra(e, `power`) +
           n +
           e.temp +
           (e.cboost ?? 0) +
@@ -1041,7 +1055,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (t.hp ?? 1) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e);
+        n = (e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -1141,7 +1155,7 @@ var Game = class r {
           this.log(this.cur.idx, `${this.uName(e)}を破壊した${a ? `（+${a}点）` : ``}`, `destroy`));
       } else this.log(t.idx, `${this.uName(e)}が壊れた`, `destroy`);
       (t.field.splice(n, 1),
-        this.toDiscard(t, e.orig ?? e.card),
+        this.toDiscard(t, this.leaveId(e)),
         isDecayCard(getCard(e.card)) && (await this.decayUnit(t, e, `destroyed`)));
       let r = getCard(e.card).fx.death;
       if (r?.length) {
@@ -1179,6 +1193,11 @@ var Game = class r {
           : n && e.sp && i !== this.cur && this.hasFlagP(i, `qcrypt`)
             ? this.log(i.idx, `量子暗号：${this.uName(e)}は実験からダメージを受けない`, `info`)
             : (hasFlag(getCard(e.card), `dmg_reduce`) && --t,
+              n && i !== this.cur && this.polyHas(e, `poly_pvc`) && --t,
+              (e.polyRedT ?? 0) > 0 && --t,
+              e.cf && --t,
+              n && this.lawKey() === `entangle` && this.polyLen(e) >= 5 && --t,
+              this.polyIds(e) && this.hasFlagP(i, `poly_imide`) && --t,
               this.s.temp !== void 0 && !this.breaking && this.coilGuard(i) && --t,
               r && this.hasFlagP(i, `gyro`) && --t,
               r && getCard(e.card).type === `particle` && this.hasFlagP(i, `ground`) && --t,
@@ -1341,6 +1360,158 @@ var Game = class r {
         case `dp`:
           e.dp += i;
           break;
+        case `poly_cut`:
+          await this.polyCutFx(e, t[2] ?? `any`);
+          break;
+        case `poly_addlink`:
+          (this.t.polyAddX ??= {})[e.idx] = (this.t.polyAddX[e.idx] ?? 0) + i;
+          break;
+        case `poly_nolimit`:
+          ((this.t.polyNoLimit ??= {})[e.idx] = 1), this.log(e.idx, `このターン、つなげる数の制限がなくなった`, `info`);
+          break;
+        case `poly_sift`: {
+          let t = [];
+          for (let n = 0; n < i; n++) {
+            !e.deck.length && e.discard.length && this.refill(e);
+            if (!e.deck.length) break;
+            t.push(e.deck.pop());
+          }
+          let n = t.filter((e) => isMonomer(getCard(e)));
+          if (n.length) {
+            let r = n.length === 1 || !this.deciders[e.idx].chooseOption ? 0 : await this.deciders[e.idx].chooseOption(this, e.idx, n.map((e) => getCard(e).name), `poly_sift`, n),
+              a = n[Math.max(0, Math.min(n.length - 1, r ?? 0))];
+            (e.hand.push(a), t.splice(t.indexOf(a), 1), this.log(e.idx, `分別沈殿：${getCard(a).name}を手札に加えた`, `info`));
+          } else this.log(e.idx, `分別沈殿：単量体がなかった`, `miss`);
+          e.discard.push(...t);
+          break;
+        }
+        case `poly_reclaim`: {
+          let t = [...new Set(e.discard.filter((e) => isMonomer(getCard(e))))];
+          if (!t.length) {
+            this.log(e.idx, `捨て札に単量体がない`, `miss`);
+            break;
+          }
+          let n = t.length === 1 || !this.deciders[e.idx].chooseOption ? 0 : await this.deciders[e.idx].chooseOption(this, e.idx, t.map((e) => getCard(e).name), `poly_reclaim`, t),
+            r = t[Math.max(0, Math.min(t.length - 1, n ?? 0))];
+          (e.discard.splice(e.discard.indexOf(r), 1), e.hand.push(r), this.log(e.idx, `捨て札の${getCard(r).name}を手札に加えた`, `info`));
+          break;
+        }
+        case `poly_plast`: {
+          let t = await this.pickMine(e, `poly_plast`, 0, e.field.filter((e) => !!this.polyIds(e)));
+          t ? ((t.polyRedT = 2), this.log(e.idx, `${this.uName(t)}は、次の相手のターンの終わりまで、受けるダメージ−1`, `play`)) : this.log(e.idx, `自分の鎖がない`, `miss`);
+          break;
+        }
+        case `poly_stretch`: {
+          let t = await this.pickMine(e, `poly_stretch`, 0, e.field.filter((e) => this.polyLen(e) >= 2));
+          t ? ((t.temp += i), this.log(e.idx, `${this.uName(t)}は、このターン力+${i}`, `play`)) : this.log(e.idx, `長さ2以上の自分の鎖がない`, `miss`);
+          break;
+        }
+        case `poly_cf`: {
+          let t = await this.pickMine(e, `poly_cf`, 0, e.field.filter((e) => !!this.polyIds(e) && !this.polyMix(e)));
+          t ? ((t.noCut = 1), (t.cf = 1), this.log(e.idx, `${this.uName(t)}は、壊れるまで切られず、受けるダメージ−1`, `play`)) : this.log(e.idx, `自分の鎖がない`, `miss`);
+          break;
+        }
+        case `poly_mw`: {
+          let n = e.field.filter((e) => this.polyLen(e) >= 2).length;
+          n >= i ? ((e.dp += t[2] ?? 1), this.log(e.idx, `分子量測定装置：長さ2以上の鎖が${n}つ（+${t[2] ?? 1}点）`, `dp`)) : 0;
+          break;
+        }
+        case `poly_xl3_dp`: {
+          let n = e.field.filter((e) => e.xl).length;
+          this.chk(e, getCard(this.curSrc ?? ``) ?? { name: `` }, n >= i, `架橋された鎖が${n}つ`, `架橋された鎖が${n}つ`);
+          n >= i && (e.dp += t[2] ?? 1);
+          break;
+        }
+        case `J_if_polylen`: {
+          let n = e.field.some((e) => this.polyLen(e) >= (t[2] ?? 3));
+          n && (e.J += i);
+          break;
+        }
+        case `poly_longJ`: {
+          let t = Math.floor(Math.max(0, ...e.field.map((e) => this.polyLen(e))) / 2);
+          t && ((e.J += t), this.log(e.idx, `ポリアセチレン膜：+${t}J`, `info`));
+          break;
+        }
+        case `poly_water_j`: {
+          let t = Math.min(i, e.hand.filter((e) => e === `JP`).length);
+          if (!t) break;
+          let n = this.deciders[e.idx],
+            r = Array.from({ length: t + 1 }, (e, t) => t),
+            a = n.chooseOption ? await n.chooseOption(this, e.idx, r.map((e) => (e ? `手札の水を${e}枚廃棄する（+${e}J）` : `廃棄しない`)), `poly_water_j`, r) : t,
+            o = r[Math.max(0, Math.min(t, a ?? t))];
+          for (let t = 0; t < o; t++) e.hand.splice(e.hand.indexOf(`JP`), 1);
+          o && ((e.J += o), this.log(e.idx, `手札の水を${o}枚廃棄した（+${o}J）`, `info`));
+          break;
+        }
+        case `junk_trash_j`: {
+          let t = 0;
+          for (let n of [e.hand, e.discard])
+            for (let r = n.length - 1; r >= 0 && t < i; r--) [`junk`, `entropy`].includes(getCard(n[r]).type) && (n.splice(r, 1), t++);
+          t && ((e.J += t), this.log(e.idx, `いらないカードを${t}枚廃棄した（+${t}J）`, `info`));
+          break;
+        }
+        case `poly_xl`: {
+          let n = t[2] ?? `S`,
+            r = e.field.filter((e) => this.polyLen(e) >= 2 && !e.xl && !this.polyMix(e) && (n !== `S` || polyKinds(this.polyIds(e)).add > 0)),
+            a = await this.pickMine(e, `poly_xl`, 0, r);
+          if (!a) {
+            this.log(e.idx, `架橋できる鎖がない`, `miss`);
+            break;
+          }
+          ((a.xl = n), this.log(e.idx, `${this.uName(a)}を架橋した（耐久+1${n === `T` ? `・外れない` : ``}）`, `play`));
+          break;
+        }
+        case `poly_dexl`: {
+          let n = this.opponents(e).flatMap((e) => e.field.filter((e) => e.xl && e.xl !== `T` && !hasFlag(getCard(e.card), `untargetable`)));
+          if (n.length) {
+            let t = await this.pickAmong(e, `poly_dexl`, n);
+            if (this.polyGuard(t, e)) break;
+            (delete t.xl, this.log(e.idx, `${this.uName(t)}の架橋を外した`, `attack`), this.draw(e, 1));
+          } else (this.log(e.idx, `外せる架橋がないので、かわりに鎖を1か所切る`, `info`), await this.polyCutFx(e, `any`));
+          break;
+        }
+        case `poly_stop`: {
+          let n = await this.pick(e, `poly_stop`, 0, (e) => !!this.polyIds(e) && !this.polyMix(e));
+          if (!n) {
+            this.log(e.idx, `止められる鎖がない`, `miss`);
+            break;
+          }
+          if (this.polyGuard(n, e)) break;
+          ((n.noLink = 1), this.log(e.idx, `${this.uName(n)}は、次の${this.p(n.owner).name}のターン、つなげない`, `attack`));
+          break;
+        }
+        case `poly_block`: {
+          let n = (t) => !!this.polyIds(t) && !t.xl && !this.polyMix(t) && !t.noLink,
+            r = e.field.filter((t) => n(t) && e.field.some((e) => e !== t && n(e) && this.polyLen(e) + this.polyLen(t) <= (this.s.params.polyMaxLen ?? 6)));
+          if (!r.length) {
+            this.log(e.idx, `つなげる鎖が2つない`, `miss`);
+            break;
+          }
+          let a = await this.pickMine(e, `poly_block`, 0, r),
+            o = await this.pickMine(e, `poly_block2`, 0, e.field.filter((e) => e !== a && n(e) && this.polyLen(e) + this.polyLen(a) <= (this.s.params.polyMaxLen ?? 6))),
+            c = this.uName(a),
+            l = this.uName(o);
+          ((a.chain = [...this.polyIds(a), ...this.polyIds(o)]),
+            (a.block = !0),
+            (a.dmg += o.dmg),
+            this.t.acted.includes(o.uid) && !this.t.acted.includes(a.uid) && this.t.acted.push(a.uid),
+            e.field.splice(e.field.indexOf(o), 1),
+            this.log(e.idx, `ブロック共重合：${c}と${l}をつないだ（長さ${this.polyLen(a)}。もうつなげない）`, `play`));
+          a.dmg >= this.hp(a) && (await this.destroy(a));
+          break;
+        }
+        // 高分子：手札の水を i 枚まで廃棄してもよい
+        case `trash_water`: {
+          for (let t = 0; t < i; t++) {
+            let t = e.hand.indexOf(`JP`);
+            if (t < 0) break;
+            let n = this.deciders[e.idx],
+              r = n.chooseOption ? await n.chooseOption(this, e.idx, [`手札の水を1枚廃棄する`, `廃棄しない`], `trash_water`, [`JP`, null]) : 0;
+            if (r) break;
+            (e.hand.splice(t, 1), this.log(e.idx, `手札の水を1枚廃棄した`, `info`));
+          }
+          break;
+        }
         case `ent`:
           this.gainEnt(e, i);
           break;
@@ -2644,7 +2815,7 @@ var Game = class r {
           if (!t) break;
           let r = this.p(t.owner);
           (r.field.splice(r.field.indexOf(t), 1),
-            r.hand.push(t.orig ?? t.card),
+            r.hand.push(this.leaveId(t)),
             this.log(e.idx, `${this.uName(t)}を${r.name}の手札に戻した`, `attack`));
           break;
         }
@@ -2731,7 +2902,7 @@ var Game = class r {
           if (!t) break;
           let r = this.p(t.owner);
           (r.field.splice(r.field.indexOf(t), 1),
-            r.hand.push(t.orig ?? t.card),
+            r.hand.push(this.leaveId(t)),
             this.log(e.idx, `${this.uName(t)}を${r.name}の手札に戻した`, `attack`));
           break;
         }
@@ -2845,7 +3016,7 @@ var Game = class r {
         case `bounce`: {
           let t = await this.pickMine(e, `bounce`, 0, [...e.field]);
           if (!t) break;
-          (e.field.splice(e.field.indexOf(t), 1), e.hand.push(t.orig ?? t.card));
+          (e.field.splice(e.field.indexOf(t), 1), e.hand.push(this.leaveId(t)));
           break;
         }
         case `J_if_dupe`: {
@@ -3227,6 +3398,11 @@ var Game = class r {
           (t.discard.push(i.id), this.log(t.idx, `パウリの排他原理で出せなかった`, `law`));
           return;
         }
+        // 高分子：単量体は、新しく出すか、自分の鎖につなぐかを選ぶ
+        if (i.fx.poly && (await this.polyTryLink(t, i))) {
+          a.plays = (a.plays ?? 0) + 1;
+          return;
+        }
         if (t.field.length >= this.fieldCap()) throw Error(`実験台がいっぱい`);
         let e = {
           uid: this.s.uidNext++,
@@ -3244,6 +3420,16 @@ var Game = class r {
         };
         // 有機：合成で官能基を引きついだカードは、官能基が付いたまま出る（「付けたとき」の効果は起きない）
         i.grpIds && (e.grps = i.grpIds.map((e) => ({ id: e, g: [...(groupsOf(e) ?? [])] })));
+        // 高分子：鎖のカードは、つながったまま出る（「出したとき」の効果は起きない）。ブロック共重合の鎖はもうつなげない
+        i.polyIds && ((e.card = i.polyIds[0]), (e.chain = [...i.polyIds]), i.polyFlags.includes(`b`) && (e.block = !0), i.polyFlags.includes(`T`) && (e.xl = `T`));
+        !i.polyIds && getCard(e.card).parents && getCard(e.card).field === `poly` && getCard(e.card).type === `particle` && (e.chain = [e.card]);
+        hasFlag(i, `poly_haste`) && (e.hasteR = this.s.round);
+        // 高分子：PETボトルの発明の★（実験台を離れたあと、もう一度出したとき2枚引く）。大合成は、前に実験台に出たことがあれば「出し直し」
+        if (e.chain) {
+          let n = e.chain.filter((e) => /^D\d/.test(e));
+          (i.polyIds || n.some((e) => (t.polySeen ?? []).includes(e))) && e.chain.some((e) => hasFlag(getCard(e), `poly_redeploy_draw2`)) && (this.draw(t, 2), this.log(t.idx, `PETボトルの発明：出し直したので2枚引いた`, `info`));
+          for (let e of n) (t.polySeen ??= []).includes(e) || t.polySeen.push(e);
+        }
         if (this.isMagnet(i)) {
           let n = this.deciders[t.idx],
             r = n.choosePlacement
@@ -3527,7 +3713,7 @@ var Game = class r {
     canScrap(e) {
       return (
         e.owner === this.cur.idx &&
-        !((hasFlag(getCard(e.card), `haste`) || (e.cond && getCard(e.card).fx.hot?.haste) || this.grpHas(e, `CHO`)) && e.born === this.s.round)
+        !((hasFlag(getCard(e.card), `haste`) || (e.cond && getCard(e.card).fx.hot?.haste) || this.grpHas(e, `CHO`) || e.hasteR === this.s.round) && e.born === this.s.round)
       );
     }
     scrapUnit(e) {
@@ -3537,7 +3723,7 @@ var Game = class r {
       if (!this.canScrap(t.field[n])) throw Error(`片づけられない`);
       this.st(`scrap`);
       let [r] = t.field.splice(n, 1);
-      this.toDiscard(t, r.orig ?? r.card);
+      this.toDiscard(t, this.leaveId(r));
       if (this.s.temp !== void 0) return this.phaseCheck();
     }
     price(e) {
@@ -3552,7 +3738,11 @@ var Game = class r {
           (e.field.includes(`elec`) || e.field.includes(`mag`) || e.field.includes(`wave`)) &&
           (t = Math.max(1, t - 1)),
         isWaveCard(e) && this.t.waveDisc && (t -= this.t.waveDisc),
-        groupsOf(e.id) && this.grpBuyLeft() > 0 ? Math.max(0, Math.max(1, t) - 1) : Math.max(1, t)
+        groupsOf(e.id) && this.grpBuyLeft() > 0
+          ? Math.max(0, Math.max(1, t) - 1)
+          : isMonomer(e) && this.polyBuyLeft() > 0
+            ? Math.max(1, t - 1)
+            : Math.max(1, t)
       );
     }
     // 棚の材料の値段（2026-12-18：最初に買った人の−1Jをなくした）
@@ -3623,8 +3813,227 @@ var Game = class r {
       return e.g.map((e) => GRP[e]?.name ?? e).join(`・`);
     }
     // 実験台のカードの名前（有機：官能基が付いていれば、付いた名前。エタン＋ヒドロキシ基→エタノール）
+    // 高分子の鎖は、中身で決まる名前（ポリエチレンなど）
     uName(e) {
-      return getCard(withGroups(e.card, e.grps)).name;
+      return getCard(e.chain ? polyChainId(e.chain) : withGroups(e.card, e.grps)).name;
+    }
+    // ---- 高分子の鎖 ----
+    // 実験台から捨て札・手札へ行くときのカード（変身した物は元のカード、長さ2以上の鎖はつながったまま1枚）
+    leaveId(e) {
+      return e.orig ?? ((e.chain?.length ?? 0) > 1 ? polyChainId(e.chain, `${e.block ? `b` : ``}${e.xl === `T` ? `T` : ``}`) : e.card);
+    }
+    polyIds(e) {
+      return e.chain ?? (getCard(e.card).fx?.poly ? [e.card] : null);
+    }
+    polyLen(e) {
+      let t = this.polyIds(e);
+      return t ? polyLenOf(t) : 0;
+    }
+    polyHas(e, t) {
+      return !!this.polyIds(e)?.some((e) => hasFlag(getCard(e), t));
+    }
+    // このターンに、あといくつつなげるか（付加と縮合を合わせて。新しく出す1枚は数えない）
+    // k：add か cond。付加だけ・縮合だけ多くつなげる分（開始剤・チーグラー触媒・法則）も足す。k がなければ、ふつうの残りだけ
+    polyLinksLeft(e, k) {
+      if (this.t.polyNoLimit?.[e.idx]) return 99;
+      let t = (this.s.params.polyLinks ?? 2) - (this.t.links?.[e.idx] ?? 0);
+      return k ? t + this.polyLinkExtraLeft(e, k) : t;
+    }
+    polyLinkExtraLeft(e, k) {
+      let t = this.lawKey(),
+        n = k === `add` ? (this.t.polyAddX?.[e.idx] ?? 0) + e.field.filter((e) => hasFlag(getCard(e.card), `poly_add_link`)).length + +(t === `chaingrow`) : +(t === `carothers`);
+      return n - (this.t.linksX?.[`${e.idx}${k}`] ?? 0);
+    }
+    // 法則・器具で変わる鎖の力・耐久（架橋+1、ゴム弾性・結晶化・ガラス転移、立体規則性の発見）
+    polyExtra(e, k) {
+      let t = this.polyIds(e);
+      if (!t) return 0;
+      let n = polyLenOf(t),
+        r = this.lawKey(),
+        i = 0;
+      k === `hp`
+        ? (e.xl && (i += 1 + +(r === `rubber`)), r === `crystal` && n >= 4 && (i += 2), r === `glass` && !e.xl && n >= 2 && (i -= 1))
+        : r === `glass` && !e.xl && n >= 2 && (i += 1);
+      this.polyTactic(e) && (i += k === `hp` ? 2 : 1);
+      return i;
+    }
+    // 計測で+1点多くなる長さ（合成繊維の工業化があれば、縮合の鎖は4から）
+    polyLongLen(e) {
+      let t = this.polyIds(e);
+      return t && this.hasFlagP(this.p(e.owner), `poly_fiber`) && polyKinds(t).acid + polyKinds(t).base > 0 ? 4 : (this.s.params.polyLongLen ?? 5);
+    }
+    polyMatchedNow(e) {
+      let t = this.polyIds(e);
+      return !!t && (polyMatched(t) || this.polyTactic(e));
+    }
+    // 画面の「つなぐ 残り」：ふつうの残り（付加だけ・縮合だけの追加分）
+    polyLinksLeftText(e) {
+      if (this.t.polyNoLimit?.[e.idx]) return `制限なし`;
+      let t = Math.max(0, this.polyLinksLeft(e)),
+        n = Math.max(0, this.polyLinkExtraLeft(e, `add`)),
+        r = Math.max(0, this.polyLinkExtraLeft(e, `cond`));
+      return `${t}${n ? `（付加+${n}）` : ``}${r ? `（縮合+${r}）` : ``}`;
+    }
+    // 立体規則性の発見で付く「そろい」（ちがう単量体が1枚だけ混ざった付加の鎖）
+    polyTactic(e) {
+      let t = this.polyIds(e);
+      if (!t || polyLenOf(t) < 3 || polyMatched(t) || !this.hasFlagP(this.p(e.owner), `poly_tactic`) || !t.every((e) => getCard(e).fx?.poly === `add` && !getCard(e).parents)) return !1;
+      let n = {};
+      for (let e of t) n[e] = (n[e] ?? 0) + 1;
+      return Object.values(n).some((e) => e === t.length - 1);
+    }
+    // 単量体 c（カードID）を、自分の鎖（1枚だけの単量体も）u につなげるか
+    canPolyLink(e, u, c) {
+      let t = getCard(c).fx?.poly,
+        n = this.polyIds(u);
+      if (!t || !n || u.owner !== e.idx || u.block || u.noLink || (u.xl && !this.polyHas(u, `poly_xl_link`)) || this.polyLinksLeft(e, t === `add` ? `add` : `cond`) <= 0) return !1;
+      if (n.some((e) => getCard(e).fx?.polyMix)) return !1;
+      if (polyLenOf(n) + 1 > (this.s.params.polyMaxLen ?? 6)) return !1;
+      let r = polyKinds(n);
+      if (t === `add`) return r.acid + r.base === 0;
+      if (r.add) return !1;
+      let i = r.acid + (t === `acid`),
+        a = r.base + (t === `base`);
+      return Math.abs(i - a) <= 1;
+    }
+    polyLinkTargets(e, c) {
+      return e.field.filter((t) => this.canPolyLink(e, t, c));
+    }
+    // 手札の単量体 i を出すとき：つなげる鎖があれば、新しく出すか、どれにつなぐかを選ぶ。つないだら true
+    async polyTryLink(e, i) {
+      let t = this.polyLinkTargets(e, i.id);
+      if (!t.length) return !1;
+      let n = e.field.length >= this.fieldCap() ? t : [null, ...t],
+        r = (e) => {
+          let t = this.polyIds(e),
+            n = [...t, i.id];
+          return `${this.uName(e)}につなぐ（長さ${polyLenOf(t)}→${polyLenOf(n)}、${this.power(e)}/${this.hp(e)}→${this.power(e) + polyStatOf(n, `power`) - polyStatOf(t, `power`)}/${this.hp(e) + polyStatOf(n, `hp`) - polyStatOf(t, `hp`)}）`;
+        },
+        a = this.deciders[e.idx];
+      this.polyCard = i.id;
+      let o = n.length === 1 || !a.chooseOption ? 0 : await a.chooseOption(this, e.idx, n.map((e) => (e ? r(e) : `新しく出す`)), `poly_link`, n.map((e) => e?.uid ?? null)),
+        c = n[Math.max(0, Math.min(n.length - 1, o ?? 0))];
+      if (!c) return !1;
+      await this.polyLink(e, c, i);
+      return !0;
+    }
+    async polyLink(e, u, i) {
+      let t = this.polyIds(u),
+        n = polyLenOf(t),
+        r = i.fx.poly,
+        l = getCard(t[t.length - 1]).fx?.poly;
+      // 縮合は、種類が交互になる端につなぐ（どちらの端でもよい）
+      let nm0 = this.uName(u),
+        pre = r !== `add` && l === r;
+      ((u.chain = pre ? [i.id, ...t] : [...t, i.id]), pre && (u.hd = (u.hd ?? 0) + 1));
+      let k = r === `add` ? `add` : `cond`;
+      this.t.polyNoLimit?.[e.idx] || (this.polyLinkExtraLeft(e, k) > 0 ? ((this.t.linksX ??= {})[`${e.idx}${k}`] = (this.t.linksX[`${e.idx}${k}`] ?? 0) + 1) : ((this.t.links ??= {})[e.idx] = (this.t.links?.[e.idx] ?? 0) + 1));
+      let nm1 = this.uName(u);
+      this.log(e.idx, `${i.name}を${nm0}につないだ（長さ${n}→${polyLenOf(u.chain)}${nm1 !== nm0 ? `、${nm1}になった` : ``}）`, `play`);
+      hasFlag(i, `poly_haste`) && (u.hasteR = this.s.round);
+      let h = (this.t.polyHook ??= {}),
+        once = (t) => (h[`${e.idx}:${t}`] ? !1 : ((h[`${e.idx}:${t}`] = 1), !0));
+      r !== `add` &&
+        (this.hasFlagP(e, `poly_dry`) && once(`dry`)
+          ? this.log(e.idx, `ディーン・スターク装置：水が出なかった`, `info`)
+          : (this.gainJunk(e, `JP`, 1), this.log(e.idx, `縮合重合で、水が1枚できた`, `info`)));
+      this.hasFlagP(e, `poly_link_draw`) && once(`draw`) && (this.draw(e, 1), this.log(e.idx, `重合容器：1枚引いた`, `info`));
+      await this.runFx(e, [...(i.fx.play ?? []), ...(i.fx.link ?? [])], i, `つないだとき`, u.uid);
+    }
+    polyMix(e) {
+      return !!this.polyIds(e)?.some((e) => getCard(e).fx?.polyMix);
+    }
+    // 切れるつなぎ目の数（合成・大合成のカードの中は切れない。架橋・炭素繊維の鎖は切れない）
+    polyJoints(e) {
+      let t = this.polyIds(e);
+      return !t || t.length < 2 || e.xl || e.noCut || this.polyMix(e) ? 0 : t.length - 1;
+    }
+    // 相手の実験や器具で、自分の鎖が切られる・架橋を外される・つなげなくされるのを、窒素ボンベで防ぐ（1ターンに1回、ボンベ1つにつき）
+    polyGuard(e, t) {
+      let n = this.p(e.owner);
+      if (n === t) return !1;
+      let r = n.field.filter((e) => hasFlag(getCard(e.card), `poly_guard`)).length,
+        i = (this.t.polyGuard ??= {});
+      return (i[n.idx] ?? 0) >= r ? !1 : ((i[n.idx] = (i[n.idx] ?? 0) + 1), this.log(n.idx, `窒素ボンベ：${this.uName(e)}を守った`, `info`), !0);
+    }
+    async pickAmong(e, t, n) {
+      return n.length <= 1 ? (n[0] ?? null) : ((await this.deciders[e.idx].chooseTarget(this, e.idx, n, t, 0)) ?? n[0]);
+    }
+    // 鎖 u を1か所切る（e：切る人。切る所は e が選ぶ）。分かれた2本を返す。最初に出した1枚があるほうが、ダメージや上がった数字を持つ
+    async polyCutOne(e, u) {
+      let t = this.polyIds(u),
+        n = this.p(u.owner);
+      if (this.polyJoints(u) < 1) return [u];
+      if (this.polyGuard(u, e)) return [u];
+      let r = t.map((e) => getCard(e).name),
+        i = Array.from({ length: t.length - 1 }, (e, t) => t + 1),
+        a = this.deciders[e.idx],
+        o = i.length === 1 || !a.chooseOption ? 0 : await a.chooseOption(this, e.idx, i.map((e) => `${r.slice(0, e).join(`－`)} ｜ ${r.slice(e).join(`－`)}`), `poly_cut`, i.map((e) => [u.uid, e])),
+        c = i[Math.max(0, Math.min(i.length - 1, o ?? 0))],
+        l = u.hd ?? 0,
+        s = l < c,
+        d = s ? t.slice(0, c) : t.slice(c),
+        f = s ? t.slice(c) : t.slice(0, c),
+        p = this.uName(u),
+        m = (e) => polyKinds(e).add > 0 && polyKinds(e).acid + polyKinds(e).base > 0,
+        h = (e) => e.length > 1 || (getCard(e[0]).parents && getCard(e[0]).field === `poly`),
+        g = u.block;
+      (h(d) ? ((u.chain = d), (u.hd = s ? l : l - c), (u.card = d[u.hd])) : (delete u.chain, delete u.hd, (u.card = d[0])), (u.block = !!g && m(d)) || delete u.block);
+      let v = { uid: this.s.uidNext++, card: f[0], owner: u.owner, dmg: 0, accel: 0, temp: 0, debuff: 0, born: u.born, zeno: !1 };
+      (h(f) && ((v.chain = f), (v.hd = 0)), g && m(f) && (v.block = !0), u.hasteR !== void 0 && (v.hasteR = u.hasteR), this.t.acted.includes(u.uid) && this.t.acted.push(v.uid));
+      n.field.splice(n.field.indexOf(u) + 1, 0, v);
+      this.log(e.idx, `${p}を切った（長さ${polyLenOf(d)}と${polyLenOf(f)}に分かれた）`, `attack`);
+      t.some((e) => hasFlag(getCard(e), `poly_cut_draw2`)) && (this.draw(n, 2), this.log(n.idx, `ナイロンの発明：切られたので2枚引いた`, `info`));
+      u.dmg > 0 && u.dmg >= this.hp(u) && (await this.destroy(u));
+      await this.polyOverflow(n);
+      return [u, v].filter((e) => n.field.includes(e));
+    }
+    // 切られて実験台が上限を超えたら、持ち主が捨て札に送るものを選ぶ（点は入らない）
+    async polyOverflow(e) {
+      for (; e.field.length > this.fieldCap(); ) {
+        let t = await this.pickAmong(e, `poly_over`, [...e.field]);
+        (e.field.splice(e.field.indexOf(t), 1), this.toDiscard(e, this.leaveId(t)), this.log(e.idx, `実験台がいっぱいなので、${this.uName(t)}を捨て札にした`, `info`));
+      }
+    }
+    // 切る実験：any 1か所／heat 付加なら2か所・縮合なら1か所、そのあと1つに1ダメージ／hydro 縮合なら2か所・付加なら1か所、水を廃棄したらもう1か所
+    async polyCutFx(e, t) {
+      let n = await this.pick(e, `poly_cut`, 0, (e) => this.polyJoints(e) > 0);
+      if (!n) return this.log(e.idx, `切れる鎖がない`, `miss`);
+      let r = polyKinds(this.polyIds(n)),
+        i = t === `heat` ? (r.add ? 2 : 1) : t === `hydro` ? (r.acid + r.base ? 2 : 1) : 1,
+        a = [n];
+      for (let o = 0; o < i; o++) {
+        let c0 = o,
+          o2 = a.filter((e) => this.polyJoints(e) > 0 && this.p(e.owner).field.includes(e));
+        if (!o2.length) break;
+        // 2か所目からは、切るかやめるかを選べる（2か所「まで」）
+        if (c0 > 0) {
+          let t = this.deciders[e.idx];
+          if (t.chooseOption && (await t.chooseOption(this, e.idx, [`もう1か所切る`, `やめる`], `poly_cut_more`, [1, 0]))) break;
+        }
+        let c = await this.pickAmong(e, `poly_cut`, o2),
+          l = await this.polyCutOne(e, c);
+        a = [...a.filter((e) => e !== c), ...l];
+      }
+      if (t === `hydro` && e.hand.includes(`JP`)) {
+        let t = this.deciders[e.idx],
+          n = t.chooseOption ? await t.chooseOption(this, e.idx, [`手札の水を1枚廃棄して、もう1か所切る`, `廃棄しない`], `trash_water`, [`JP`, null]) : 0;
+        if (!n) {
+          (e.hand.splice(e.hand.indexOf(`JP`), 1), this.log(e.idx, `手札の水を1枚廃棄した`, `info`));
+          let t = a.filter((e) => this.polyJoints(e) > 0 && this.p(e.owner).field.includes(e));
+          if (t.length) {
+            let n = await this.pickAmong(e, `poly_cut`, t);
+            a = [...a.filter((e) => e !== n), ...(await this.polyCutOne(e, n))];
+          }
+        }
+      }
+      if (t === `heat`) {
+        let t = a.filter((e) => this.p(e.owner).field.includes(e));
+        if (t.length) {
+          let n = await this.pickAmong(e, `poly_heat`, t);
+          await this.damage(n, 1, !0);
+        }
+      }
     }
     // 合成の材料の官能基 t を、できたカード e に引きつぐ（2026-12-24）。同じ官能基は1つにまとめる。
     // 付けられる数を超える・同じ種類が重なるときは、持ち主が残すものを選ぶ（残らなかったものは消える。「外れた」扱いにしない）
@@ -3733,6 +4142,11 @@ var Game = class r {
       }
     }
     // 滴下ろうとで、このターンにあと何回、官能基を1J安く買えるか
+    // 精留塔で、このターンにあと何回、単量体を1J安く買えるか
+    polyBuyLeft() {
+      let e = this.cur;
+      return e ? e.field.filter((e) => hasFlag(getCard(e.card), `poly_buy`)).length - (this.t?.polyBuy ?? 0) : 0;
+    }
     grpBuyLeft() {
       let e = this.cur;
       return e ? e.field.filter((e) => hasFlag(getCard(e.card), `grp_buy`)).length - (this.t?.grpBuy ?? 0) : 0;
@@ -3740,7 +4154,8 @@ var Game = class r {
     // ノートの枚数制限（全分野共通）：デッキ（山札・手札・捨て札・このターンに使ったカード。いらないカードは数えない）の枚数÷5（切り捨て）まで。
     // 持っている数が上限以上なら買えない。減って上限を超えても、持っているノートはそのまま
     deckCount(e) {
-      return [...e.deck, ...e.hand, ...e.discard, ...e.played].filter((e) => ![`junk`, `entropy`].includes(getCard(e).type)).length;
+      // 高分子：鎖のカードは、中のカードの枚数で数える
+      return [...e.deck, ...e.hand, ...e.discard, ...e.played].filter((e) => ![`junk`, `entropy`].includes(getCard(e).type)).reduce((e, t) => e + (getCard(t).polyIds?.length ?? 1), 0);
     }
     noteInfo(e = this.cur) {
       let t = [...e.deck, ...e.hand, ...e.discard, ...e.played].filter((e) => e === `N03`).length,
@@ -3810,6 +4225,7 @@ var Game = class r {
       let d = e === `shelf` ? this.shelfPrice(a) : e === `black` ? this.blackPrice(o) : this.price(o);
       if (d > i.J) throw Error(`エネルギーが足りない`);
       groupsOf(a) && this.grpBuyLeft() > 0 && (this.t.grpBuy = (this.t.grpBuy ?? 0) + 1);
+      isMonomer(getCard(a)) && this.polyBuyLeft() > 0 && (this.t.polyBuy = (this.t.polyBuy ?? 0) + 1);
       if (
         ((i.J -= d),
         i.bought.push(a),
@@ -3896,7 +4312,7 @@ var Game = class r {
           n(e) && r.push({ zone: `hand`, index: t, id: e });
         }),
         t.field.forEach((e, t) => {
-          n(e.card) && r.push({ zone: `field`, index: t, id: e.card });
+          n(e.card) && (e.chain?.length ?? 0) <= 1 && r.push({ zone: `field`, index: t, id: e.card });
         }),
         t.discard.forEach((e, t) => {
           n(e) && r.push({ zone: `discard`, index: t, id: e });
@@ -3918,6 +4334,7 @@ var Game = class r {
         i = r(e),
         a = r(t);
       if (!i || !a) throw Error(`no such card`);
+      if ([e, t].some((e) => e.zone === `field` && (n.field[e.index]?.chain?.length ?? 0) > 1)) throw Error(`鎖は研究に使えない`);
       let c = this.researchCostFor(i, a);
       if (n.J < c) throw Error(`エネルギーが足りない`);
       if (getCard(i).name === getCard(a).name) throw Error(`同じ名前のカードは組み合わせられない`);
@@ -4098,7 +4515,7 @@ var Game = class r {
         t.power === null ||
         (t.type === `device` && !hasFlag(t, `attacker`)) ||
         this.t.acted.filter((t) => t === e.uid).length >= (hasFlag(t, `double_attack`) ? 2 : 1) ||
-        (e.born === this.s.round && !hasFlag(t, `haste`) && !(e.cond && t.fx.hot?.haste) && !this.grpHas(e, `CHO`))
+        (e.born === this.s.round && !hasFlag(t, `haste`) && !(e.cond && t.fx.hot?.haste) && !this.grpHas(e, `CHO`) && e.hasteR !== this.s.round)
         ? !1
         : this.power(e) > 0 || this.chargeBoostMax(e) > 0;
     }
@@ -4693,7 +5110,7 @@ var Game = class r {
           t.age >= n.fx.fuel &&
             (this.log(e.idx, `${n.name}の燃料が切れた`, `info`),
             e.field.splice(e.field.indexOf(t), 1),
-            this.toDiscard(e, t.orig ?? t.card)));
+            this.toDiscard(e, this.leaveId(t))));
       }
       for (let t of [...e.field]) {
         let n = getCard(t.card);
@@ -4767,7 +5184,7 @@ var Game = class r {
         n !== `destroyed`)
       ) {
         let n = e.field.indexOf(t);
-        (n >= 0 && (e.field.splice(n, 1), this.toDiscard(e, t.orig ?? t.card)), await this.chainReact(e));
+        (n >= 0 && (e.field.splice(n, 1), this.toDiscard(e, this.leaveId(t))), await this.chainReact(e));
       }
     }
     chainDepth = 0;
@@ -4824,7 +5241,8 @@ var Game = class r {
           let i =
             (this.fieldRule() === `mech` && this.power(t) >= 5 ? 2 : 1) +
             +!!((t.ord && hasFlag(getCard(t.card), `ord_measure_plus`)) || (t.cond && hasFlag(getCard(t.card), `cond_measure_plus`))) +
-            this.grpExtra(t, `meas`);
+            this.grpExtra(t, `meas`) +
+            +(this.polyLen(t) >= this.polyLongLen(t));
           ((e.dp += i),
             (e.measureDp = (e.measureDp ?? 0) + i),
             this.st(`hit:auto_measure`),
@@ -4834,7 +5252,7 @@ var Game = class r {
       this.fieldRule() === `fluid` &&
         e.field.some((e) => (e.pr ?? 0) > 0) &&
         (await this.fluidFlow(e, 1, !0));
-      for (let t of e.field) t.dam = !1;
+      for (let t of e.field) ((t.dam = !1), delete t.noLink);
       // 有機：希塩酸（その人のターンの終わりまで）・保護基（次の相手のターンの終わりまで）
       for (let t of this.s.players)
         for (let n of t.field)
@@ -4929,7 +5347,7 @@ var Game = class r {
               (n.debuffSrc = void 0)));
       for (let t of this.s.players) {
         (t.shieldT ?? 0) > 0 && --t.shieldT;
-        for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT);
+        for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT, (e.polyRedT ?? 0) > 0 && --e.polyRedT);
       }
       let keep = e.tmodKeep ?? [];
       e.tmodKeep = [];

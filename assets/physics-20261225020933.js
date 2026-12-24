@@ -14,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261224232704.js";
+} from "./fields-20261225020933.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -26,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261224232704.js";
+} from "./cpu-20261225020933.js";
 import {
   c as ee,
   currentUserId,
@@ -36,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261224232704.js";
+} from "./main-20261225020933.js";
 import {
   clientId,
   createRoom,
@@ -49,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261224232704.js";
+} from "./net-20261225020933.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -59,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261224232704.js";
-import { renderSong } from "./music-20261224232704.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224232704.js";
+} from "./rules-20261225020933.js";
+import { renderSong } from "./music-20261225020933.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225020933.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -82,13 +82,15 @@ import {
   mergedIdOf,
   orgUnitName,
   withGroups,
+  polyDotsHTML,
+  polyChainId,
   discWord,
   typeName,
   miniCardHTML,
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261224232704.js";
+} from "./view-20261225020933.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -1405,6 +1407,24 @@ var SKIN_COLOR = `#f2c9a0`,
           `<path d="M21 37 Q26 47 32 47 Q38 47 43 37 Q38 41 32 40 Q26 41 21 37Z" fill="#57534e" stroke="${INK_COLOR}" stroke-width="1.2"/>`,
       ),
     },
+    {
+      id: `staudinger`,
+      name: `シュタウディンガー`,
+      full: `ヘルマン・シュタウディンガー`,
+      field: `poly`,
+      years: `1881–1965`,
+      bio: `高分子が、小さな分子の集まりではなく、長い鎖のような大きな分子だと主張した。1953年にノーベル化学賞。`,
+      style: { unit: 1.4, econ: 1.1 },
+      face: faceSVG(
+        `#fef3c7`,
+        faceBody(`#44403c`, `#f8fafc`) +
+          faceShape(13, 16, 31) +
+          `<path d="M17 30 Q16 20 21 17 Q19 24 20 31Z M47 30 Q48 20 43 17 Q45 24 44 31Z" fill="#a8a29e" stroke="${INK_COLOR}" stroke-width="1.1"/>` +
+          faceEyes(30) +
+          `<circle cx="26" cy="30" r="5" fill="none" stroke="${INK_COLOR}" stroke-width="1.3"/><circle cx="38" cy="30" r="5" fill="none" stroke="${INK_COLOR}" stroke-width="1.3"/><path d="M31 30 h2" stroke="${INK_COLOR}" stroke-width="1.3"/>` +
+          `<path d="M28 41 q4 2 8 0" stroke="${INK_COLOR}" stroke-width="1.5" fill="none"/>`,
+      ),
+    },
   ].filter((e) => !OFF_FIELD_IDS.includes(e.field));
 function researcherById(e) {
   return RESEARCHERS.find((t) => t.id === e);
@@ -2484,6 +2504,7 @@ function themeRecipeText(e) {
 var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
   FIELD_FEATS = {
     org: { re: /基を付けた$/, n: 5, name: `官能基の名手`, title: `合成の匠`, what: `官能基を付ける` },
+    poly: { re: /につないだ（長さ/, n: 6, name: `鎖の名手`, title: `重合の匠`, what: `単量体をつなぐ` },
     elec: { re: /放電！/, n: 3, name: `雷を落とす`, title: `雷使い`, what: `電荷を放電する` },
     mag: { re: /【誘導】/, n: 8, name: `誘導の名手`, title: `誘導の名手`, what: `【誘導】を起こす` },
     atom: { re: /【連鎖】/, n: 5, name: `連鎖反応`, title: `連鎖の支配者`, what: `【連鎖】を起こす` },
@@ -2531,6 +2552,7 @@ var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
     [`bernoulli`, `ベルヌーイ`],
     [`onnes`, `オネス`],
     [`kekule`, `ケクレ`],
+    [`staudinger`, `シュタウディンガー`],
   ].filter(([e]) => researcherById(e));
 function discoveriesOfField(e) {
   return DISCOVERY_IDS.filter((t) => getCard(t).field.split(`+`)[0] === e);
@@ -2831,6 +2853,7 @@ var RESEARCHER_FAVORITES = {
       sig: `R06`,
     },
     kekule: { fav: [`O06`, `O13`, `O10`, `O31`, `O01`, `O09`, `O23`], sig: `O06` },
+    staudinger: { fav: [`P04`, `P28`, `P07`, `P08`, `P14`, `P25`, `P23`], sig: `P04` },
     onnes: { fav: [`C04`, `C20`, `C02`, `C01`, `C09`, `C03`, `C19`], sig: `C04` },
     bernoulli: { fav: [`F01`, `F03`, `F07`, `F04`, `F08`, `F23`, `F19`], sig: `F07` },
     schrodinger: {
@@ -2853,6 +2876,25 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    // 高分子（2026-12-25）。高分子がお休みのときは出さない
+    ...(OFF_FIELD_IDS.includes(`poly`)
+      ? []
+      : [
+          {
+            id: `2026-12-25-polymer`,
+            date: `2026-12-25`,
+            title: `化学の分野「高分子」ができました（試作版）`,
+            items: [
+              `化学の2つ目の分野「高分子」が遊べるようになりました。単量体（エチレンやアジピン酸など）をつないで鎖にして強くします。`,
+              `手札の単量体は、新しく出すか、自分の鎖につなぐかを選べます。つなげるのは1ターンに2つまでです。鎖の力と耐久は、つないだカードの合計で、長さ5以上の鎖は計測で+2点になります。`,
+              `付加重合（エチレンなど）は、付加どうしなら何でもつながります。縮合重合（アジピン酸など）は、酸と相手を交互につなぎ、つなぐたびに捨て札に水（いらないカード）が1枚入ります。`,
+              `鎖の名前は、つないだ単量体で変わります（エチレン＋エチレン→ポリエチレン）。`,
+              `高分子は、ほかの分野とは混ざりません。`,
+              `カードの数字は、まだ仮です。みなさんの対戦とコンピューターの学習の結果を見て、これから直していきます。`,
+              `練習対戦・図鑑・実績・研究者「シュタウディンガー」も増えました。`,
+            ],
+          },
+        ]),
     ...(CHEM_ON
       ? [
           {
@@ -4273,10 +4315,16 @@ var KEYWORD_HELP = {
     [`物質`, `化学の分野の「粒子」。実験台に残り、力と耐久をもつ。官能基を付けられる。`],
     [`器具`, `化学の分野の「装置」。実験台に残り、効果を出し続ける。`],
     [`タール`, `有機の分野のいらないカード。ニトロ基が付いた物質の持ち主に、毎ターン1枚入る。`],
+    [`単量体`, `高分子の分野の物質。新しく出すか、自分の鎖につなぐ。付加（エチレンなど）と縮合（酸のアジピン酸など・相手のエチレングリコールなど）がある。`],
+    [`鎖`, `単量体をつないだもの。実験台では1枚と数え、力と耐久はつないだカードの合計。長さは6まで、長さ5以上は計測+2点。`],
+    [`架橋`, `鎖全体を固めること。耐久+1になり、切られなくなる。そのかわり、もうつなげない。`],
+    [`水`, `高分子の分野のいらないカード。縮合でつなぐたびに、自分の捨て札に1枚入る。`],
   ]
     .filter(([e]) => !OFF_FIELD_IDS.includes(`solid`) || (e !== `温度調整` && e !== `場の温度`))
     // 有機の言葉は、有機がお休みのときは出さない
-    .filter(([e]) => !OFF_FIELD_IDS.includes(`org`) || ![`官能基`, `物質`, `器具`, `タール`].includes(e)),
+    .filter(([e]) => !OFF_FIELD_IDS.includes(`org`) || ![`官能基`, `物質`, `器具`, `タール`].includes(e))
+    // 高分子の言葉は、高分子がお休みのときは出さない
+    .filter(([e]) => !OFF_FIELD_IDS.includes(`poly`) || ![`単量体`, `鎖`, `架橋`, `水`].includes(e)),
   TYPE_HELP = {
     energy: `⚡ エネルギー源：出すとJ（エネルギー）が手に入る。Jはカードを買う・研究するのに使う。使ったら捨て札へ。`,
     particle: `● 粒子：実験台に残る。力（赤）と耐久（青）をもつ。力3以上なら、ターンの終わりに自動で計測されて+1点。攻撃もできる（出した次のターンから）。`,
@@ -4397,7 +4445,8 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
       ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}
-      ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}`,
+      ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}
+      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち少なくとも1枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が1枚入る。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
@@ -5754,6 +5803,34 @@ function setHand(e, t) {
 var typeOf = (e) => getCard(e).type,
   loggedByMe = (e, t) => e.g.s.log.some((n) => n.player === e.me && t.test(n.text)),
   FIELD_TUTORIALS = {
+    // 高分子のチュートリアル（2026-12-25）
+    poly: (e) => [
+      {
+        text: `<b>⛓高分子</b>の分野へようこそ！ 高分子は<b>化学</b>の分野です。テーマは<b>「つないで、鎖にする」</b>。物質のカードは<b>単量体</b>で、つなぐと長い<b>鎖</b>になります。`,
+      },
+      {
+        text: `手札の<b>エチレン</b>を出そう。`,
+        enter: () => {
+          (setHand(e.p, [`P01`, `P01`, `P01`, `P07`, `N01`]), (e.p.J = Math.max(e.p.J, 8)));
+        },
+        done: () => e.p.field.some((e) => e.card === `P01`),
+      },
+      {
+        text: `もう1枚の<b>エチレン</b>を選ぶと、つなげる鎖が光ります。光ったエチレンを選んで、<b>つなごう</b>。つなぐのにJはかかりません。つなげるのは1ターンに<b>2つまで</b>です（新しく出すのは数えません）。`,
+        done: () => e.p.field.some((t) => t.chain && e.g.polyLen(t) >= 2),
+      },
+      {
+        text: `つながって<b>ポリエチレン</b>になりました！ 鎖の力と耐久は、つないだカードの合計です。鎖は実験台では1枚と数えます。もう1枚つないで、<b>長さ3</b>にしよう。`,
+        done: () => e.p.field.some((t) => t.chain && e.g.polyLen(t) >= 3),
+      },
+      {
+        text: `同じ単量体だけで長さ3以上になると<b>そろい</b>のボーナスで、<b>力+1・耐久+2</b>。力3以上の鎖は、ターンの終わりに計測で点になります。長さは6まで、<b>長さ5以上は計測+2点</b>です。`,
+      },
+      {
+        text: `エチレンは<b>付加</b>の単量体で、付加どうしなら何でもつながります。<b>アジピン酸</b>は<b>縮合</b>の単量体で、酸と相手（エチレングリコールなど）を交互につなぎます。縮合でつなぐたびに、捨て札に<b>水</b>（いらないカード）が1枚入ります。相手は<b>熱分解</b>や<b>加水分解</b>で鎖を切ってきます。<b>加硫</b>などで<b>架橋</b>すると、切られなくなります。研究は<b>合成</b>、大発見は<b>大合成</b>と呼びます。`,
+        final: !0,
+      },
+    ],
     org: (e) => [
       {
         text: `<b>⌬有機</b>の分野へようこそ！ 有機は<b>化学</b>の分野です。テーマは<b>「官能基で、物質を変える」</b>。粒子のかわりに<b>物質</b>、装置のかわりに<b>器具</b>を使います。`,
@@ -6543,6 +6620,16 @@ var HumanDecider = class {
     }
   }
   chooseOption(e, t, n, i, a) {
+    // 高分子：つなぐ先は、光った自分の鎖をタップして選ぶ（新しく出すときは「新しく出す」）。新しく出せないときは一覧で選ぶ
+    if (i === `poly_link` && a?.includes(null)) {
+      let r = e.p(t),
+        o = a.map((e) => (e === null ? null : r.field.find((t) => t.uid === e))),
+        c = {};
+      a.forEach((e, t) => e !== null && (c[e] = n[t].replace(/^.*?（/, ``).replace(/）$/, ``)));
+      return new Promise((e) => {
+        ((this.app.pending = { kind: `target`, cands: o.filter(Boolean), purpose: `poly_link`, preview: c, resolve: (t) => e(t ? o.indexOf(t) : a.indexOf(null)) }), this.app.render());
+      });
+    }
     return new Promise((e) => {
       let t =
           i === `valve`
@@ -6553,7 +6640,21 @@ var HumanDecider = class {
                 ? `どの予約を早めますか？`
                 : i === `tutor`
                   ? `観察：山札か捨て札から、手札に加えるカードを選んでください`
-                  : `どれにしますか？`,
+                  : i === `poly_cut`
+                    ? `どこで切りますか？`
+                  : i === `poly_sift` || i === `poly_reclaim`
+                    ? `手札に加える単量体を選んでください`
+                  : i === `poly_water_j`
+                    ? `手札の水を何枚廃棄しますか？`
+                  : i === `poly_cut_more`
+                    ? `もう1か所切りますか？`
+                  : i === `poly_link`
+                    ? `新しく出しますか？ どの鎖につなぎますか？`
+                    : i === `grp_keep`
+                      ? `付けられる数を超えました。どの官能基を残しますか？（残らなかったものは消えます）`
+                      : i === `trash_water`
+                        ? `手札の水を廃棄しますか？`
+                        : `どれにしますか？`,
         o = {};
       (n.forEach((t, n) => {
         o[`opt-${n}`] = () => {
@@ -7966,6 +8067,7 @@ var PhysicsApp = class {
         qnt: `量子論の粒子は<b>もとの力0</b>で、<b>力＝今の準位✨</b>（力3以上で計測）。準位は<b>1Jで励起</b>（1ターンに何回でも）やカードの効果、攻撃を受けて生き残ると上がる。<b>【放出】</b>で準位を下げると、下げた段数だけ効果。自分のターンのはじめに<b>自然放出</b>で1段下がる（【準安定】は下がらない）。`,
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
         org: `物質に<b>官能基</b>を付けて強くする。研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。付いている官能基は、カードの上の札で見られる。実験台の、官能基が付いた物質を合成の材料にすると、付いていた官能基は、できたカードに付いたまま山札に入る（付けられる数を超えるときは、残すものを選ぶ）。壊されたり片づけたりすると、官能基は消える。`,
+        poly: `単量体を<b>つないで鎖</b>にする。手札の単量体は、新しく出すか、自分の鎖につなぐかを選ぶ（つなぐのは1ターンに<b>2つまで</b>。新しく出すのは数えない。Jはかからない）。研究市場の5枚のうち少なくとも1枚は単量体。鎖の力と耐久は、つないだカードの合計で、実験台では1枚と数える。長さは6まで、<b>長さ5以上は計測+2点</b>。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に<b>水</b>（いらないカード）が1枚入る。壊れた鎖は、つながったまま捨て札へ行き、引いたら1枚の鎖として出せる。`,
         solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと、秩序相は<b>次の自分のターンまで耐久−2</b>（クエンチ）、導通は<b>次の相手のターンまで力−1</b>（キャリア凍結）。ダメージはない。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
         wave: `波カードを出すと<b>共鳴カウンター</b>が増え、【共鳴N】でN個使う（次のターンに残る・上限10・自分のターンのはじめに1減る）。1ターンに4つまで（1枚につき力・耐久それぞれ2まで）、カウンター1つで自分のカードの<b>力+1（このターン）</b>か<b>耐久+1（次の相手のターンの終わりまで）</b>にできる（カードをタップ）。共鳴で上げた力も計測に数える。`,
       },
@@ -8406,6 +8508,38 @@ var PhysicsApp = class {
         .join(
           ``,
         )}<p class="small">実験台の温度がN以下で【臨界N】のカードが秩序相、N以上で【高温N】のカードが導通します。場の温度は、${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey() === `newtoncool`)}まで戻ります。</p><div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+    );
+  }
+  // 高分子：実験台の鎖の丸・長さの札・そろい・架橋。つなぐ先を選んでいるときは、つないだあとの長さと力/耐久も出す
+  polyBadgeHTML(e) {
+    let t = this.game,
+      n = e.chain,
+      r = this.pending?.purpose === `poly_link` ? this.pending.preview?.[e.uid] : null;
+    return (
+      (n ? polyDotsHTML(n, { xl: e.xl, block: e.block, matched: t.polyMatchedNow(e), long: t.polyLongLen(e) }) : ``) +
+      (r ? `<span class="polyprev">${escapeHTML(r)}</span>` : ``) +
+      (e.noLink ? `<span class="ubadge pstop" title="連鎖停止：次のターン、つなげない">⛔</span>` : ``) +
+      (e.cf ? `<span class="ubadge pcf" title="炭素繊維：切られない・受けるダメージ−1">炭</span>` : ``) +
+      ((e.polyRedT ?? 0) > 0 ? `<span class="ubadge pplast" title="可塑剤：受けるダメージ−1">柔</span>` : ``)
+    );
+  }
+  // 高分子：タップした鎖の、つながっているカード（順番）と、力・耐久の内わけ
+  polyDetailHTML(e) {
+    let t = this.game,
+      n = e.chain;
+    if (!n) return ``;
+    let r = (r) => {
+        let i = n.map((e) => getCard(e)[r] ?? 0),
+          o = t.polyMatchedNow(e) ? (r === `power` ? 1 : 2) : 0,
+          a = r === `power` ? t.power(e) : t.hp(e),
+          l = a - i.reduce((e, t) => e + t, 0) - o;
+        return `${i.join(`＋`)}${o ? `＋そろい${o}` : ``}${l ? `${l > 0 ? `＋` : `−`}${Math.abs(l)}（架橋・法則・カードなど）` : ``}＝${a}`;
+      },
+      i = t.polyLen(e);
+    return (
+      `<div class="polydetail"><div class="cardrow">${n.map((e, t) => `${t ? `<b class="pdlink">－</b>` : ``}${miniCardHTML(e, { cost: !1, style: `--w:56px` })}`).join(``)}</div>` +
+      `<p class="small">長さ${i}${i >= t.polyLongLen(e) ? `（長い鎖：計測で+1点多い）` : ``}${e.xl ? `・架橋ずみ（耐久+1${e.xl === `T` ? `・外れない` : ``}）` : ``}${e.block ? `・ブロック共重合（もうつなげない）` : ``}</p>` +
+      `<p class="small">力：${r(`power`)}　耐久：${r(`hp`)}</p></div>`
     );
   }
   // 有機：付いている官能基の札と、変わった名前（エタノールなど）。はたらかない（希塩酸）・守られている（保護基）も出す
@@ -9116,7 +9250,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-24 23:27`,
+          build: `2026-12-25 02:09`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -9982,7 +10116,7 @@ var PhysicsApp = class {
           : ``;
     c = this.phaseInfoHTML(n, o) + c;
     this.openModal(
-      `<div class="sheet"><p class="small">${escapeHTML(o)}の実験台${n.dmg ? `（このターンのダメージ ${n.dmg}）` : ``}</p>${cardHTML(withGroups(n.card, n.grps), { power: t.power(n), hp: t.hp(n) })}${c}${this.st.gloss ? cardGlossaryHTML(n.card) : ``}
+      `<div class="sheet"><p class="small">${escapeHTML(o)}の実験台${n.dmg ? `（このターンのダメージ ${n.dmg}）` : ``}</p>${cardHTML(n.chain ? polyChainId(n.chain) : withGroups(n.card, n.grps), { power: t.power(n), hp: t.hp(n) })}${this.polyDetailHTML(n)}${c}${this.st.gloss ? cardGlossaryHTML(n.card) : ``}
       <div class="acts">${i.join(``)}<button class="btn sub" data-a="close">閉じる</button></div></div>`,
       a,
     );
@@ -10198,7 +10332,7 @@ var PhysicsApp = class {
       p = (e, n) => `<button class="${t.zone === e ? `on` : ``}" data-a="rzone" data-v="${e}">${n}</button>`;
     ((this.modal = `<div class="sheet"><h2>研究</h2><p class="small">手札・実験台・捨て札から、<b>同じ種類</b>（粒子どうし・装置どうし・実験どうし・エネルギー源どうし）で名前の違うカードを2枚選びます。結果は研究したあとに分かります。研究で生まれたカードは研究に使えません。</p>
       <div class="tabs">${p(`hand`, `手札`)}${p(`field`, `実験台`)}${p(`discard`, `捨て札`)}</div>
-      <div class="listgrid">${c}</div><p><b>${escapeHTML(l)}</b></p>
+      <div class="listgrid">${c}</div><p><b>${escapeHTML(l)}</b></p>${t.sel.length === 2 && getCard(mergedIdOf(u(t.sel[0]), u(t.sel[1]))).fx?.polyMix ? `<p class="info">反応しません。つなげないカードになります（混合試料）。</p>` : ``}
       <div class="acts"><button class="btn" data-a="rgo" ${f ? `` : `disabled`}>研究する（${d}J）</button><button class="btn sub" data-a="close">やめる</button></div>
       ${n.J < d ? `<p class="small">エネルギーが足りません（${n.J}J）。</p>` : ``}</div>`),
       (this.modalHandlers = {}),
@@ -10673,7 +10807,7 @@ var PhysicsApp = class {
     let t = this.game,
       n = e,
       i = n.kind === `target` && n.purpose === `attack`,
-      a = i ? this.attackFrom : t.curSrc,
+      a = i ? this.attackFrom : n.purpose === `poly_link` ? t.polyCard : t.curSrc,
       o = a ? getCard(a) : null,
       c = n.amount ?? 0,
       l =
@@ -10715,6 +10849,30 @@ var PhysicsApp = class {
                                   ? `【高温】の数字を<b>−${c}する</b>自分のカードをタップしてください（6まで）。`
                                   : n.purpose === `bounce_opp`
                                   ? `<b>手札に戻す</b>相手の粒子をタップしてください。`
+                                  : n.purpose === `poly_link`
+                                  ? `<b>つなぐ</b>自分の鎖をタップしてください（光っているものだけ）。つながずに出すときは「新しく出す」。`
+                                  : n.purpose === `poly_cut`
+                                  ? `<b>切る</b>相手の鎖をタップしてください。`
+                                  : n.purpose === `poly_heat`
+                                  ? `<b>1ダメージを与える</b>相手のカードをタップしてください。`
+                                  : n.purpose === `poly_stop`
+                                  ? `<b>次のターンつなげなくする</b>相手の鎖をタップしてください。`
+                                  : n.purpose === `poly_dexl`
+                                  ? `<b>架橋を外す</b>相手の鎖をタップしてください。`
+                                  : n.purpose === `poly_xl`
+                                  ? `<b>架橋する</b>自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_block`
+                                  ? `<b>つなぐ1本目</b>の自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_block2`
+                                  ? `<b>つなぐ2本目</b>の自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_plast`
+                                  ? `<b>受けるダメージを−1する</b>自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_stretch`
+                                  ? `<b>力を+2する</b>自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_cf`
+                                  ? `<b>炭素繊維にする</b>自分の鎖をタップしてください。`
+                                  : n.purpose === `poly_over`
+                                  ? `実験台が上限を超えました。<b>捨て札に送る</b>自分のカードをタップしてください。`
                                   : n.purpose === `retrigger`
                                     ? `<b>もう一度はたらかせる</b>自分のカードをタップしてください。`
                                     : n.purpose === `transform`
@@ -10766,8 +10924,8 @@ var PhysicsApp = class {
                                                                               : n.purpose === `entangle`
                                                                                 ? `<b>もつれさせる</b>自分の【未確定】の粒子をタップしてください。`
                                                                                 : `効果の対象にするカードをタップしてください。`,
-      u = i ? `やめる` : `選ばない`;
-    return `<div class="bigprompt ${n.kind === `hand` ? `top` : `bottom`}">${o ? `<div class="bpcard">${miniCardHTML(o.id, { cost: !1 })}</div>` : ``}<div class="bptext"><div class="bptitle">${o ? `「${escapeHTML(o.name)}」の${i ? `攻撃` : `効果`}` : `選んでください`}</div>
+      u = i ? `やめる` : n.purpose === `poly_link` ? `新しく出す` : `選ばない`;
+    return `<div class="bigprompt ${n.kind === `hand` ? `top` : `bottom`}">${o ? `<div class="bpcard">${miniCardHTML(o.id, { cost: !1 })}</div>` : ``}<div class="bptext"><div class="bptitle">${o ? `「${escapeHTML(o.name)}」${n.purpose === `poly_link` ? `をつなぐ` : `の${i ? `攻撃` : `効果`}`}` : `選んでください`}</div>
       ${o && !i ? `<div class="bpfx">${escapeHTML(o.text)}</div>` : ``}<div class="bpwhat">👉 ${l}</div></div>${n.kind === `hand` && n.purpose === `discard` ? `` : `<button class="btn sub" data-a="skip">${n.kind === `hand` && n.purpose === `discard_pre` ? `← 戻る` : u}</button>`}</div>`;
   }
   firePop(e, t) {
@@ -10984,7 +11142,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-24 23:27</p></div>`;
+      <p class="small verline">版：2026-12-25 02:09</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11632,7 +11790,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-24 23:27（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-25 02:09（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11736,6 +11894,7 @@ var PhysicsApp = class {
               : `<span class="ubadge lv" title="準位（上限${getCard(t.card).fx.lvMax ?? 0}）">✨${t.lv}/${getCard(t.card).fx.lvMax ?? 0}</span>`) +
             this.phaseBadgeHTML(t) +
             this.grpBadgeHTML(t) +
+            this.polyBadgeHTML(t) +
             (t.shield
               ? `<span class="ubadge shield" title="シールド（次の自分のターンのはじめまで）">🛡+${t.shield}</span>`
               : ``) +
@@ -11752,7 +11911,7 @@ var PhysicsApp = class {
             (g ? `<span class="magtag mpw" title="引き合いで力+${g}">+${g}</span>` : ``) +
             (_ ? `<span class="magtag mhp" title="反発で耐久+${_}">+${_}</span>` : ``);
         // 有機：官能基が付いていれば、名前は付いた名前だけ（エタノールなど）
-        return miniCardHTML(withGroups(t.card, t.grps), {
+        return miniCardHTML(t.chain ? polyChainId(t.chain) : withGroups(t.card, t.grps), {
           cost: !1,
           power: getCard(t.card).power === null ? null : e.power(t),
           hp: e.hp(t),
@@ -11764,6 +11923,8 @@ var PhysicsApp = class {
             (t.sp ? ` superpos` : ``) +
             (t.ord ? ` ordered` : ``) +
             (t.cond ? ` conducting` : ``) +
+            (t.chain ? ` chain${t.xl ? ` xl` : ``}` : ``) +
+            (this.pending?.purpose === `poly_link` && t.owner === this.me && getCard(t.card).fx?.poly && !c.has(t.uid) ? ` nolink` : ``) +
             (i && this.st.motion ? ` hit` : ``),
           attrs: `data-a="unit" data-v="${t.uid}"`,
         }).replace(/<\/div>$/, `${h}${v}</div>`);
@@ -11970,7 +12131,7 @@ var PhysicsApp = class {
         <div class="shelf"><div class="tabs">${this.opt(`tab`, `market`, `${iconSVG(`cart`, 16)}研究市場`, this.tab === `market`)}${this.opt(`tab`, `supply`, `${iconSVG(`cards`, 16)}常設の山`, this.tab === `supply`)}${e.s.black?.length ? this.opt(`tab`, `black`, `${iconSVG(`cart`, 16)}闇市`, this.tab === `black`) : ``}${e.s.themes?.length ? this.opt(`tab`, `theme`, `${iconSVG(`flask`, 16)}テーマ ${e.s.themes.filter((e) => e.by === null).length}${this.shelfNew ? `<span class="newtag tabnew">NEW</span>` : ``}`, this.tab === `theme`) : ``}
           ${e.s.fields && e.s.fields.length < 7 ? `<span class="fieldtag" data-a="fieldsinfo">${e.s.fields.map((e) => `<i style="--fc:var(--f-${e})">${FIELD_NAMES[e] ?? e}</i>`).join(``)}</span>` : ``}</div>
           ${this.tab === `black` ? `<div class="tabs kinds">${blackKinds}</div>` : ``}<div class="cardrow">${C}</div></div>${this.tempBarHTML()}
-        <div class="bench mine field"><span class="lbl">${this.spectate ? `${escapeHTML(i.name.replace(/（Lv\.\d+）$/, ``))}の実験台` : `あなたの実験台`} ${i.field.length}/${e.fieldCap()}</span><div class="cardrow" style="--n:${i.field.length}">${i.field.map(f).join(``) || `<div class="card ph"></div>`}</div></div>
+        <div class="bench mine field"><span class="lbl">${this.spectate ? `${escapeHTML(i.name.replace(/（Lv\.\d+）$/, ``))}の実験台` : `あなたの実験台`} ${i.field.length}/${e.fieldCap()}${e.fieldRule() === `poly` && e.cur.idx === i.idx ? `<b class="plinks">⛓ つなぐ 残り${e.polyLinksLeftText(i)}</b>` : ``}</span><div class="cardrow" style="--n:${i.field.length}">${i.field.map(f).join(``) || `<div class="card ph"></div>`}</div></div>
         ${ue}<div class="spacer"></div>
       </div>
       <div class="sidelog loglist"><b>⚡ 今はたらいている効果</b><div class="actfx">${this.activeHTML()}</div><b>📜 対戦の記録</b>${fe}</div>
