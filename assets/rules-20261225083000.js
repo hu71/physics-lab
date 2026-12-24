@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261225041845.js";
+} from "./fields-20261225083000.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -29,8 +29,8 @@ import {
   IN_LIQ,
   IN_LIQ_BY_ID,
   IN_ION,
-} from "./view-20261225041845.js";
-import { installInorg } from "./inorg-20261225041845.js";
+} from "./view-20261225083000.js";
+import { installInorg } from "./inorg-20261225083000.js";
 var WIN_DATA = {
   mech: {
     top: [
