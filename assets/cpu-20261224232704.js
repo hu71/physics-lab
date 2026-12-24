@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261224225028.js";
+} from "./fields-20261224232704.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261224225028.js";
+} from "./rules-20261224232704.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -17,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261224225028.js";
+} from "./view-20261224232704.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1994,6 +1994,13 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseOption(e, t, n, r, i) {
+      // 有機：合成で引きつぐ官能基の組（i：組ごとの官能基カードIDの一覧）。付いた物質の値うちがいちばん高い組
+      if (r === `grp_keep`) {
+        let u = { uid: -1, card: e.p(t).lastResearched, owner: t, dmg: 0, accel: 0, temp: 0, debuff: 0, born: e.s.round };
+        if (!u.card || !getCard(u.card).fx?.slots) return 0;
+        let s = (n) => this.grpTry(e, u, n.map((e) => ({ id: e, g: [...(getCard(e).fx?.groups ?? [])] })));
+        return (i ?? []).reduce((t, n, r, a) => (s(n) > s(a[t]) ? r : t), 0);
+      }
       if ([`grp_replace`, `grp_ox`, `grp_red`, `grp_swap`, `grp_remove`, `sep5`].includes(r)) return this.orgOption(e, t, r, i ?? []);
       if (r === `valve`) {
         let n = e.p(t).field,
