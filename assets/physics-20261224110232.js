@@ -1,4 +1,8 @@
 import {
+  APP_NAME,
+  APP_TAG,
+  CHEM_ON,
+  CHEM_FIELD_IDS,
   DISCOVERIES_PER_FIELD,
   DISCOVERY_TOTAL,
   DISCOVERY_NOTE,
@@ -10,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261224001536.js";
+} from "./fields-20261224110232.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -22,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261224001536.js";
+} from "./cpu-20261224110232.js";
 import {
   c as ee,
   currentUserId,
@@ -32,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261224001536.js";
+} from "./main-20261224110232.js";
 import {
   clientId,
   createRoom,
@@ -45,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261224001536.js";
+} from "./net-20261224110232.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -55,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261224001536.js";
-import { renderSong } from "./music-20261224001536.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224001536.js";
+} from "./rules-20261224110232.js";
+import { renderSong } from "./music-20261224110232.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261224110232.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -76,11 +80,14 @@ import {
   isDecayCard,
   isUnitCard,
   mergedIdOf,
+  orgUnitName,
+  discWord,
+  typeName,
   miniCardHTML,
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261224001536.js";
+} from "./view-20261224110232.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -1380,6 +1387,23 @@ var SKIN_COLOR = `#f2c9a0`,
           `<path d="M23 38 Q28 35 32 38 Q36 35 41 38 Q38 42 32 40 Q26 42 23 38Z" fill="#d4d4d8" stroke="${INK_COLOR}" stroke-width="1.2"/>`,
       ),
     },
+    {
+      id: `kekule`,
+      name: `ケクレ`,
+      full: `アウグスト・ケクレ`,
+      field: `org`,
+      years: `1829–1896`,
+      bio: `炭素の手は4本で、炭素どうしが鎖のようにつながると考えた。ベンゼンが6つの炭素の輪の形だと示した。`,
+      style: { unit: 1.3, synergy: 1.2 },
+      face: faceSVG(
+        `#ffe4e6`,
+        faceBody(`#1f2937`, `#f8fafc`) +
+          faceShape(13, 16, 31) +
+          `<path d="M18 26 Q19 12 32 12 Q45 12 46 26 Q41 17 32 17 Q23 17 18 26Z" fill="#57534e" stroke="${INK_COLOR}" stroke-width="1.2"/>` +
+          faceEyes(30, !0) +
+          `<path d="M21 37 Q26 47 32 47 Q38 47 43 37 Q38 41 32 40 Q26 41 21 37Z" fill="#57534e" stroke="${INK_COLOR}" stroke-width="1.2"/>`,
+      ),
+    },
   ].filter((e) => !OFF_FIELD_IDS.includes(e.field));
 function researcherById(e) {
   return RESEARCHERS.find((t) => t.id === e);
@@ -2260,6 +2284,33 @@ function solidGaugeSVG() {
     }).join(``);
   return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。5が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(5) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(5) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場5（室温）</text><path d="M${e(5) + 40} 146 H${e(7) + 16}" stroke="#dc2626" stroke-width="4" fill="none"/><path d="M${e(7) + 28} 146 l-14 -8 v16z" fill="#dc2626"/><text x="${e(7) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">電気炉で+2 → 実験台の温度7</text></svg>`;
 }
+// 有機の説明のページ（お知らせの「有機の説明を見る」から開く）
+function orgPageHTML() {
+  let e = researcherOfField(`org`),
+    t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
+  return `<div class="page reform org" style="--fc:var(--f-org)">
+    <header class="rf-hero"><div class="rf-kicker">はじめての化学の分野</div><h1>⌬ 有機</h1>
+      <p class="rf-lead">物質に官能基を付けて、性質を変える。<br>名前も、エタンからエタノールへ。</p>
+      <div class="rf-cta"><button class="btn gold" data-a="goto" data-v="home">さっそく遊ぶ</button></div>
+      <div class="rf-herocards">${[`O06`, `O13`, `D176`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
+    <section class="rf-sec"><h2>物理と化学</h2>
+      <p>ゲームの名前が<b>「ラボ」</b>になりました。対戦の分野を選ぶ画面は<b>⚛物理</b>と<b>⚗化学</b>のタブに分かれます。有機は、化学の最初の分野です。おまかせ・まぜた分野では、物理の分野ともまざります。</p>
+      <p>化学のカードは、呼び名がちがいます：粒子→<b>物質</b>、装置→<b>器具</b>、発見→<b>合成</b>、大発見→<b>大合成</b>。</p></section>
+    <section class="rf-sec"><h2>官能基を付ける</h2>
+      <p>物質のカードには「官能基を1つまで（または2つまで）付けられる」と書いてあります。官能基のカードを使うと、自分の物質1つに付きます（官能基のカードは廃棄されます）。</p>
+      <p class="rf-rule">同じ物質に、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。</p>
+      <div class="rf-tiles">
+      ${t(`OH`, `ヒドロキシ基`, `耐久+2`)}${t(`NH₂`, `アミノ基`, `受けるダメージ−1`)}${t(`CHO`, `ホルミル基`, `【速攻】`)}${t(`Cl`, `クロロ基`, `力+1。外れるとき、持ち主が2枚引く`)}
+      ${t(`COOH`, `カルボキシ基`, `力+2、耐久+1`)}${t(`SO₃H`, `スルホ基`, `力+1、耐久+2`)}${t(`NO₂`, `ニトロ基`, `力+4、耐久−1。毎ターン、自分にタール1`)}</div>
+      <p>官能基が付くと、物質の名前が変わります（エタン＋ヒドロキシ基→エタノール、ベンゼン＋カルボキシ基→安息香酸）。</p></section>
+    <section class="rf-sec"><h2>特別ルール</h2><ul class="rf-list">
+      <li>研究市場の1枚は、いつも<b>官能基</b>です（ほかの4枚には出ません）。</li>
+      <li>相手は<b>脱離反応</b>で外したり、<b>希塩酸</b>ではたらかなくしたり、<b>酸化・還元</b>で別の官能基に変えたりできます。<b>丸底フラスコ</b>と<b>保護基</b>で守れます。</li>
+      <li>2つの官能基を合成すると、1つの場所に2種類の性質をもつ官能基になります（エステル結合など）。これは酸化・還元では変わりません。</li></ul></section>
+    <section class="rf-sec"><h2>大合成の例</h2><p>有機の大合成は12種。実際の反応や、歴史に残る合成から生まれます。</p>${reformCardsHTML([`D168`, `D171`, `D176`, `D177`])}
+      <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
+  </div>`;
+}
 function solidPageHTML() {
   let e = researcherOfField(`solid`),
     t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
@@ -2285,7 +2336,7 @@ function solidPageHTML() {
       <li><b>ターンの終わりごと</b>に、場の温度が<b>室温（5）へ3まで戻る</b>。この戻りで状態を失ったときは、耐久や力は下がりません。</li>
       <li>どちらの番も、室温に近い温度から始まります。相手の番に温度を大きく動かすには、温度を動かすカードを使います。</li><li><b>後手</b>は、最初のターンに<b>+3J</b>もらえます。</li></ul></section>
     <section class="rf-field" style="--fc:#0284c7"><div class="rf-fhead"><span class="rf-ficon">❄</span><div><h3>冷やす派</h3><p class="rf-theme">かたく守って、計測で点を重ねる</p></div></div>
-      <ul><li>冷凍機などで自分の実験台を冷やし、超伝導体を秩序相にする</li><li>相手の粒子を<b>止める</b>（攻撃できなくする）・<b>手札に戻す</b>・ダメージを防ぐ。カードで直接ダメージは与えない</li><li>弱点：温度を上げられるとクエンチ</li></ul>${reformCardsHTML([`C01`, `C09`, `S39`])}</section>
+      <ul><li>冷凍機などで自分の実験台を冷やし、超伝導体を秩序相にする</li><li>相手の粒子を<b>止める</b>（攻撃できなくする）・<b>手札に戻す</b>・ダメージを防ぐ。冷やす派のカードは、直接ダメージを与えない（常設の山の両派共通のカードは使える）</li><li>弱点：温度を上げられるとクエンチ</li></ul>${reformCardsHTML([`C01`, `C09`, `S39`])}</section>
     <section class="rf-field" style="--fc:#dc2626"><div class="rf-fhead"><span class="rf-ficon">♨</span><div><h3>温める派</h3><p class="rf-theme">力と速さで攻める</p></div></div>
       <ul><li>電気炉やヒーターで温めて、半導体を導通させる</li><li>上がった力で計測し、相手の粒子や装置にダメージを与える</li><li>弱点：温度を下げられるとキャリア凍結</li></ul>${reformCardsHTML([`C05`, `C14`, `S40`])}</section>
     <section class="rf-sec"><h2>大発見の例</h2><p>物性の大発見は、各派12種（全部で24種）。実際の発見にゆかりのある材料から生まれます。対の大発見は同じ強さです。</p>${reformCardsHTML([`D140`, `D152`, `D156`])}
@@ -2431,6 +2482,7 @@ function themeRecipeText(e) {
 }
 var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
   FIELD_FEATS = {
+    org: { re: /基を付けた$/, n: 5, name: `官能基の名手`, title: `合成の匠`, what: `官能基を付ける` },
     elec: { re: /放電！/, n: 3, name: `雷を落とす`, title: `雷使い`, what: `電荷を放電する` },
     mag: { re: /【誘導】/, n: 8, name: `誘導の名手`, title: `誘導の名手`, what: `【誘導】を起こす` },
     atom: { re: /【連鎖】/, n: 5, name: `連鎖反応`, title: `連鎖の支配者`, what: `【連鎖】を起こす` },
@@ -2477,6 +2529,7 @@ var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
     [`schrodinger`, `シュレーディンガー`],
     [`bernoulli`, `ベルヌーイ`],
     [`onnes`, `オネス`],
+    [`kekule`, `ケクレ`],
   ].filter(([e]) => researcherById(e));
 function discoveriesOfField(e) {
   return DISCOVERY_IDS.filter((t) => getCard(t).field.split(`+`)[0] === e);
@@ -2527,7 +2580,8 @@ var ACHIEVEMENTS = [
       group: `分野`,
       reward: `盤面の背景「宇宙の果て」`,
     },
-    ...FIELD_TITLES.map(([e, t]) => ({
+    // 戦い方の実績がまだない分野（作っている途中の有機など）は飛ばす
+    ...FIELD_TITLES.filter(([e]) => FIELD_FEATS[e]).map(([e, t]) => ({
       id: `feat_${e}`,
       name: FIELD_FEATS[e].name,
       title: FIELD_FEATS[e].title,
@@ -2557,9 +2611,9 @@ var ACHIEVEMENTS = [
     })),
     ...FIELD_TITLES.map(([e, t]) => ({
       id: `fdisc_${e}`,
-      name: `${t}の大発見をすべて`,
+      name: `${t}の${CHEM_FIELD_IDS.includes(e) ? `大合成` : `大発見`}をすべて`,
       title: `${t}の大家`,
-      how: `「${t}」の大発見12種をすべて図鑑にのせる`,
+      how: `「${t}」の${CHEM_FIELD_IDS.includes(e) ? `大合成` : `大発見`}12種をすべて図鑑にのせる`,
       group: `図鑑`,
       reward: `カードの裏面「${t}」`,
     })),
@@ -2645,9 +2699,15 @@ function loadAchievements() {
   let e = { got: {}, title: null, gold: !1, fieldsWon: [], rivals: [], streak: 0, board: `std`, back: `std` };
   try {
     let t = JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY) ?? `null`);
-    if (t && t.got) return { ...e, ...t };
+    if (t && t.got) return keepDexComplete({ ...e, ...t });
   } catch {}
   return e;
+}
+// 「図鑑の完成」の ID は大発見の数（disc_数）。分野が増えて数が変わっても、前の数で取った人は取ったままにする（2026-12-24）
+function keepDexComplete(e) {
+  let t = `disc_${DISCOVERY_IDS.length}`,
+    n = Object.keys(e.got).find((e) => /^disc_\d+$/.test(e) && +e.slice(5) > 60 && e !== t);
+  return (n && !e.got[t] && (e.got = { ...e.got, [t]: e.got[n] }), e);
 }
 function saveAchievements(e) {
   try {
@@ -2769,6 +2829,7 @@ var RESEARCHER_FAVORITES = {
       fav: [`R06`, `R01`, `R04`, `R05`, `R11`, `R28`, `R21`],
       sig: `R06`,
     },
+    kekule: { fav: [`O06`, `O13`, `O10`, `O31`, `O01`, `O09`, `O23`], sig: `O06` },
     onnes: { fav: [`C04`, `C20`, `C02`, `C01`, `C09`, `C03`, `C19`], sig: `C04` },
     bernoulli: { fav: [`F01`, `F03`, `F07`, `F04`, `F08`, `F23`, `F19`], sig: `F07` },
     schrodinger: {
@@ -2791,6 +2852,23 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    ...(CHEM_ON
+      ? [
+          {
+            id: `2026-12-24-organic`,
+            date: `2026-12-24`,
+            title: `化学の分野「有機」ができました。ゲームの名前は「ラボ」になります`,
+            page: `org`,
+            items: [
+              `はじめての化学の分野「有機」が遊べるようになりました。物質（メタンやベンゼンなど）に官能基を付けて強くします。官能基が付くと、名前も変わります（エタン＋ヒドロキシ基→エタノール）。`,
+              `ゲームの名前が「ラボ」になり、対戦の分野を選ぶ画面は「⚛物理」と「⚗化学」のタブに分かれました。おまかせ・まぜた分野では、有機も物理の分野とまざります。`,
+              `化学のカードは、呼び名がちがいます：粒子→物質、装置→器具、発見→合成、大発見→大合成。大合成は12種です。`,
+              `有機の練習対戦・図鑑・カード一覧・実績（「官能基の名手」など）も増えました。前に「図鑑の完成」を取った人は、大合成が増えても、取ったままです。`,
+              `コンピューターどうしの2人対戦で、先手と後手の強さを測って合わせました。`,
+            ],
+          },
+        ]
+      : []),
     {
       id: `2026-12-23-notelimit`,
       date: `2026-12-23`,
@@ -2811,7 +2889,8 @@ var NEWS = [
         `物性は2人対戦だけの分野になりました。対戦の前に「❄冷やす派」か「🔥温める派」かの希望を選びます。希望がかぶったら、ルーレットで決めます。`,
         `研究市場・闇市・研究テーマは、自分の派のカードで別々に持ちます。2つの派のカードは1枚ずつ対になっていて、値段が同じです（強さは、勝ち負けがつり合うように少し変えてあります）。`,
         `冷やす派は、超伝導体を冷やして秩序相にし、相手の粒子を止めたり手札に戻したりして守ります。温める派は、半導体を温めて導通させ、力とダメージで攻めます。`,
-        `カードが新しく35枚増え、大発見は各派12種（全部で24種）になりました。協力現象はなくなりました。`,
+        `カードが新しく37枚増え、大発見は各派12種（全部で24種）になりました。協力現象はなくなりました。`,
+        `常設の山は、両派とも同じ4枚です（保冷剤・使い捨てカイロ・熱衝撃・へき開）。冷却スプレーとはんだごては、それぞれの派の研究市場に並びます。法則の絵は、ほかの分野と同じ「式の紙」になりました。`,
         `場の温度は、はじめと室温が5になり、ターンの終わりごとに室温へ3まで戻ります。秩序相がこわれると次の自分のターンまで耐久−2、導通が止まると次の相手のターンまで力−1になります（ダメージは受けません）。後手は、最初のターンに+3Jもらえます。`,
         `コンピューターどうしの対戦で、どちらの派が先手でも、勝ち負けがほぼ半分ずつになるように合わせました。`,
       ],
@@ -4181,7 +4260,14 @@ var KEYWORD_HELP = {
     [`フェルミ粒子`, `電子・陽子・中性子・クォーク・ミュー粒子・陽電子。`],
     [`DP`, `点（発見ポイント）。24点を先にめざす。`],
     [`コインを投げ`, `2回投げて、どちらかが表なら表（表になる確率は3/4）。`],
-  ].filter(([e]) => !OFF_FIELD_IDS.includes(`solid`) || (e !== `温度調整` && e !== `場の温度`)),
+    [`官能基`, `物質に付けて性質を変える原子のまとまり（ヒドロキシ基・ニトロ基など）。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。付いている間だけはたらく。`],
+    [`物質`, `化学の分野の「粒子」。実験台に残り、力と耐久をもつ。官能基を付けられる。`],
+    [`器具`, `化学の分野の「装置」。実験台に残り、効果を出し続ける。`],
+    [`タール`, `有機の分野のいらないカード。ニトロ基が付いた物質の持ち主に、毎ターン1枚入る。`],
+  ]
+    .filter(([e]) => !OFF_FIELD_IDS.includes(`solid`) || (e !== `温度調整` && e !== `場の温度`))
+    // 有機の言葉は、有機がお休みのときは出さない
+    .filter(([e]) => !OFF_FIELD_IDS.includes(`org`) || ![`官能基`, `物質`, `器具`, `タール`].includes(e)),
   TYPE_HELP = {
     energy: `⚡ エネルギー源：出すとJ（エネルギー）が手に入る。Jはカードを買う・研究するのに使う。使ったら捨て札へ。`,
     particle: `● 粒子：実験台に残る。力（赤）と耐久（青）をもつ。力3以上なら、ターンの終わりに自動で計測されて+1点。攻撃もできる（出した次のターンから）。`,
@@ -4214,7 +4300,9 @@ function cardGlossaryHTML(e) {
     let t = e[1].replace(/\d+$/, ``);
     KEYWORD_HELP[t] && !i.has(t) && (i.add(t), n.push(`<b>【${escapeHTML(t)}】</b>${KEYWORD_HELP[t]}`));
   }
-  for (let [e, t] of TERM_HELP) r.includes(e) && n.push(`<b>${escapeHTML(e)}</b>：${t}`);
+  let o = String(t.field ?? ``).split(`+`).every((e) => CHEM_FIELD_IDS.includes(e));
+  for (let [e, a] of TERM_HELP)
+    r.includes(e) && ([`官能基`, `物質`, `器具`, `タール`].includes(e) ? o : !0) && n.push(`<b>${escapeHTML(e)}</b>：${a}`);
   return n.length
     ? `<details class="gloss" open><summary>このカードの読み方</summary><ul>${n.map((e) => `<li>${e}</li>`).join(``)}</ul></details>`
     : ``;
@@ -4299,7 +4387,8 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-rel)"><b>相対論・宇宙</b>　<b>【予約】</b>で未来のターンに大きな効果を起こす。<br><small>特別ルール：1ターンに1回、<b>1J</b>で予約を1ターン早められる（時計のボタン。法則「等価原理」で0Jになることも）。</small></div>
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
-      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}`,
+      ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}
+      ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
@@ -5656,6 +5745,36 @@ function setHand(e, t) {
 var typeOf = (e) => getCard(e).type,
   loggedByMe = (e, t) => e.g.s.log.some((n) => n.player === e.me && t.test(n.text)),
   FIELD_TUTORIALS = {
+    org: (e) => [
+      {
+        text: `<b>⌬有機</b>の分野へようこそ！ 有機は<b>化学</b>の分野です。テーマは<b>「官能基で、物質を変える」</b>。粒子のかわりに<b>物質</b>、装置のかわりに<b>器具</b>を使います。`,
+      },
+      {
+        text: `手札の<b>エタン</b>を出そう。物質のカードには「官能基を<b>1つまで</b>付けられる」のように、付けられる数が書いてあります。`,
+        enter: () => {
+          (setHand(e.p, [`O02`, `O09`, `O06`, `O15`, `N01`]), (e.p.J = Math.max(e.p.J, 8)));
+        },
+        done: () => e.p.field.some((e) => e.card === `O02`),
+      },
+      {
+        text: `<b>ヒドロキシ基</b>を使って、エタンに付けよう。付いている間、<b>耐久+2</b>です。`,
+        done: () => e.p.field.some((e) => e.card === `O02` && e.grps?.length),
+      },
+      {
+        text: `エタンが<b>エタノール</b>になりました！ カードの上の札で、付いている官能基と、変わった名前が見られます。官能基のカードは、使うと廃棄されます（デッキに戻りません）。`,
+      },
+      {
+        text: `<b>ベンゼン</b>は官能基を<b>2つまで</b>付けられます。ベンゼンを出して、<b>ニトロ基</b>を付けよう。ニトロ基は<b>力+4</b>。そのかわり耐久−1で、毎ターン自分に<b>タール</b>（いらないカード）が1枚入ります。`,
+        done: () => e.p.field.some((e) => e.grps?.some((e) => e.g.includes(`NO2`))),
+      },
+      {
+        text: `ニトロ基が付いて、名前が<b>ニトロ〜</b>に変わり（ベンゼンならニトロベンゼン）、力が5になりました。力3以上の物質は、ターンの終わりに計測で点になります。研究市場の1枚は、いつも官能基なので、毎ターン1つは手に入れやすくなっています。`,
+      },
+      {
+        text: `相手は、<b>脱離反応</b>で官能基を外したり、<b>希塩酸</b>ではたらかなくしたりしてきます。<b>丸底フラスコ</b>や<b>保護基</b>で守れます。研究は<b>合成</b>、大発見は<b>大合成</b>と呼びます（ベンゼン＋メタン→トルエン など）。これで練習はおしまい。`,
+        final: !0,
+      },
+    ],
     solid: (e) => [
       {
         text: `<b>🧊物性</b>の分野へようこそ！ テーマは<b>「温度で、物の性質を変える」</b>。物性は<b>2人対戦だけ</b>で、<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれます。このチュートリアルでは、あなたが<b>冷やす派</b>です。<b>場の温度</b>は0〜10で、はじめは<b>室温の5</b>。実験台の上にある目盛りの▼が場の温度、名札がそれぞれの<b>実験台の温度</b>です。`,
@@ -5675,7 +5794,7 @@ var typeOf = (e) => getCard(e).type,
         text: `実験台の温度が4になり、鉄系超伝導体が<b>秩序相</b>（超伝導）になりました！ 秩序相の粒子は耐久が上がり、<b>力3より小さくてもターンの終わりに計測（+1点）</b>されます（冷やす派の特別ルール）`,
       },
       {
-        text: `逆に、温度が上がるとどうなるでしょう。練習のため、相手の温める派のカード<b>使い捨てカイロ</b>を配りました（ふだんは、自分の派のカードしか買えません）。使って場の温度を+1してみよう。使う前に、<b>だれのカードがどう変わるか</b>の予告が出ます。`,
+        text: `逆に、温度が上がるとどうなるでしょう。練習のため、<b>使い捨てカイロ</b>を配りました（常設の山で、どちらの派も買えます）。使って場の温度を+1してみよう。使う前に、<b>だれのカードがどう変わるか</b>の予告が出ます。`,
         enter: () => {
           e.p.hand.includes(`S38`) || (e.p.hand[0] = `S38`);
         },
@@ -6704,12 +6823,12 @@ var PhysicsApp = class {
           this.specTier[e] = Number(t.value);
           let n = document.getElementById(`${t.id}-v`);
           n &&
-            (n.textContent = `Lv.${t.value} ${levelTitles(levelCount(this.setup.field === `random` ? null : this.setup.field))[Number(t.value) - 1]}`);
+            (n.textContent = `Lv.${t.value} ${levelTitles(levelCount(this.setup.field === `random` ? null : this.setup.field), this.setup.field)[Number(t.value) - 1]}`);
         }
         if (t.id === `tier`) {
           this.setup.tier = Number(t.value);
           let e = document.getElementById(`tier-v`);
-          e && (e.textContent = `Lv.${t.value} ${levelTitles(levelCount(this.setup.field))[Number(t.value) - 1]}`);
+          e && (e.textContent = `Lv.${t.value} ${levelTitles(levelCount(this.setup.field), this.setup.field)[Number(t.value) - 1]}`);
         }
         if (t.id === `cputier`) {
           this.cpuTier = Number(t.value);
@@ -6875,7 +6994,7 @@ var PhysicsApp = class {
           r === `reform` && markReformSeen(),
           (r === `friends` || r === `lobby`) && this.loadFriends(!0),
           this.render(),
-          (r === `reform` || r === `solid` || r === `home`) && window.scrollTo(0, 0));
+          (r === `reform` || r === `solid` || r === `org` || r === `home`) && window.scrollTo(0, 0));
         break;
       case `rjump`:
         document.getElementById(r)?.scrollIntoView({ behavior: `smooth`, block: `start` });
@@ -7022,6 +7141,9 @@ var PhysicsApp = class {
         break;
       case `field`:
         ((this.setup.field = r), this.render());
+        break;
+      case `fieldtab`:
+        ((this.fieldTab = r), this.render());
         break;
       case `oppr`:
         ((this.setup.opp = r), this.render());
@@ -7339,6 +7461,9 @@ var PhysicsApp = class {
         break;
       case `newssolid`:
         (this.closeModal(), (this.screen = `solid`), this.render(), window.scrollTo(0, 0));
+        break;
+      case `neworg`:
+        (this.closeModal(), (this.screen = `org`), this.render(), window.scrollTo(0, 0));
         break;
       case `rules`: {
         let e = this.game;
@@ -7831,6 +7956,7 @@ var PhysicsApp = class {
         rel: `1ターンに1回、<b>1J</b>で自分の予約を1ターン早められる（時計のボタン）。`,
         qnt: `量子論の粒子は<b>もとの力0</b>で、<b>力＝今の準位✨</b>（力3以上で計測）。準位は<b>1Jで励起</b>（1ターンに何回でも）やカードの効果、攻撃を受けて生き残ると上がる。<b>【放出】</b>で準位を下げると、下げた段数だけ効果。自分のターンのはじめに<b>自然放出</b>で1段下がる（【準安定】は下がらない）。`,
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
+        org: `物質に<b>官能基</b>を付けて強くする。研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。付いている官能基は、カードの上の札で見られる。`,
         solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと、秩序相は<b>次の自分のターンまで耐久−2</b>（クエンチ）、導通は<b>次の相手のターンまで力−1</b>（キャリア凍結）。ダメージはない。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
         wave: `波カードを出すと<b>共鳴カウンター</b>が増え、【共鳴N】でN個使う（次のターンに残る・上限10・自分のターンのはじめに1減る）。1ターンに4つまで（1枚につき力・耐久それぞれ2まで）、カウンター1つで自分のカードの<b>力+1（このターン）</b>か<b>耐久+1（次の相手のターンの終わりまで）</b>にできる（カードをタップ）。共鳴で上げた力も計測に数える。`,
       },
@@ -8103,7 +8229,7 @@ var PhysicsApp = class {
   spotlight(e, t) {
     let n = document.createElement(`div`);
     ((n.className = `spot` + (this.st.motion ? `` : ` still`)),
-      (n.innerHTML = `<div class="rays"></div><div class="spot-in"><div class="spot-t">★ 大発見！</div><div class="spot-who">${escapeHTML(t)}</div>${cardHTML(e)}<div class="small">タップで閉じる</div></div>`),
+      (n.innerHTML = `<div class="rays"></div><div class="spot-in"><div class="spot-t">★ ${discWord(getCard(e), !0)}！</div><div class="spot-who">${escapeHTML(t)}</div>${cardHTML(e)}<div class="small">タップで閉じる</div></div>`),
       document.body.appendChild(n),
       this.st.motion && (fxFlash(500), fxWaves()));
     let r = () => {
@@ -8116,7 +8242,7 @@ var PhysicsApp = class {
       s = this.st.motion ? `` : ` still`;
     (this.openModal(`<div class="sheet research-result${o ? ` disc` : ``}${s}">
       ${o ? `<div class="rays"></div>` : ``}
-      <h2>${o ? `★ 大発見！` : `研究の結果`}</h2>
+      <h2>${o ? `★ ${discWord(getCard(n), !0)}！` : `研究の結果`}</h2>
       <div class="fuse"><div class="fa">${miniCardHTML(e, { cost: !1 })}</div><div class="fplus">＋</div><div class="fb">${miniCardHTML(t, { cost: !1 })}</div><div class="flash"></div></div>
       <div class="fres">${cardHTML(n)}</div>
       <p class="small">山札の<b>いちばん下</b>に入りました。</p>${i && o ? `<div class="dexstamp">図鑑に登録！<small>${DISCOVERY_IDS.filter((e) => loadDex().disc[e]).length} / ${DISCOVERY_IDS.length}</small></div>` : i ? `<p class="small"><b>図鑑に新しく載りました！</b></p>` : ``}
@@ -8271,6 +8397,22 @@ var PhysicsApp = class {
         .join(
           ``,
         )}<p class="small">実験台の温度がN以下で【臨界N】のカードが秩序相、N以上で【高温N】のカードが導通します。場の温度は、${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey() === `newtoncool`)}まで戻ります。</p><div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+    );
+  }
+  // 有機：付いている官能基の札と、変わった名前（エタノールなど）。はたらかない（希塩酸）・守られている（保護基）も出す
+  grpBadgeHTML(e) {
+    if (!e.grps?.length && !this.game.grpSlots?.(e)) return ``;
+    let t = this.game,
+      n = { OH: `OH`, NH2: `NH₂`, CHO: `CHO`, Cl: `Cl`, COOH: `COOH`, SO3H: `SO₃H`, NO2: `NO₂` },
+      r = (e.grps ?? []).flatMap((e) => e.g),
+      i = orgUnitName(e.card, r),
+      a = `${e.grps?.length ?? 0}/${t.grpSlots(e)}`;
+    return (
+      `<span class="grpbox${e.grpOff !== void 0 ? ` off` : ``}${e.grpProt !== void 0 ? ` prot` : ``}" title="官能基 ${a}${e.grpOff !== void 0 ? `（希塩酸ではたらかない）` : ``}${e.grpProt !== void 0 ? `（保護基で守られている）` : ``}">` +
+      (e.grps ?? []).map((e) => `<b class="grp">${e.g.map((e) => n[e] ?? e).join(`+`)}</b>`).join(``) +
+      ((e.grps?.length ?? 0) < t.grpSlots(e) ? `<b class="grp free">＋</b>` : ``) +
+      `</span>` +
+      (i ? `<span class="grpname" title="官能基が付いて、${escapeHTML(i)}になった">${escapeHTML(i)}</span>` : ``)
     );
   }
   phaseBadgeHTML(e) {
@@ -8691,7 +8833,7 @@ var PhysicsApp = class {
       ? FIELD_TUTORIALS[this.tut.field]({ g: e, p: t, opp: n, me: this.me })
       : [
           {
-            text: `ようこそ！ <b>Physics Lab</b>は、<b>エネルギー（J）</b>を集めてカードを買い、デッキを強くしながら<b>点（★）</b>を集めるゲームです。先に<b>24点</b>を取った人の勝ち。ここでは、実際に動かしながら遊び方を覚えます。`,
+            text: `ようこそ！ <b>${APP_NAME}</b>は、<b>エネルギー（J）</b>を集めてカードを買い、デッキを強くしながら<b>点（★）</b>を集めるゲームです。先に<b>24点</b>を取った人の勝ち。ここでは、実際に動かしながら遊び方を覚えます。`,
           },
           {
             text: `画面の見方：いちばん上は<b>周回</b>と、今はたらいている<b>法則</b>。その下が<b>相手</b>（点・手札の枚数）。まん中の上が<b>カードを買う棚</b>、その下が<b>あなたの実験台</b>。下の金色の丸が<b>今のエネルギー（J）</b>、★の輪が<b>あなたの点</b>、いちばん下が<b>手札</b>です。`,
@@ -8965,7 +9107,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-24 00:15`,
+          build: `2026-12-24 11:02`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -9363,16 +9505,28 @@ var PhysicsApp = class {
       await this.game.begin(),
       await this.loop());
   }
+  // 分野のボタン。化学の分野が選べるときは「物理」「化学」のタブに分ける（おまかせは、どちらのタブにも出す）
+  fieldPickHTML(e, t) {
+    let n = ([t, n]) =>
+      `<button class="${e === t ? `on` : ``}" data-a="field" data-v="${t}" style="--fc:var(--f-${t})">${n}</button>`;
+    if (!CHEM_ON) return `<div class="fieldpick">${t.map(n).join(``)}</div>`;
+    let r = (e) => CHEM_FIELD_IDS.includes(e),
+      i = this.fieldTab ?? (r(e) ? `chem` : `phys`);
+    return (
+      `<div class="fieldtabs">${[[`phys`, `⚛ 物理`], [`chem`, `⚗ 化学`]].map(([e, t]) => `<button class="${i === e ? `on` : ``}" data-a="fieldtab" data-v="${e}">${t}</button>`).join(``)}</div>` +
+      `<div class="fieldpick">${t.filter(([e]) => e === `random` || r(e) === (i === `chem`)).map(n).join(``)}</div>`
+    );
+  }
   spectateSheetHTML() {
     let e = this.setup,
       t = ((e) => levelCount(e === `random` ? null : e))(e.field),
       n = (e) => {
         let n = Math.min(t, this.specTier[e]);
-        return `<div class="tier"><input type="range" id="spectier${e}" min="1" max="${t}" step="1" value="${n}"><b id="spectier${e}-v">Lv.${n} ${levelTitles(t)[n - 1]}</b></div>`;
+        return `<div class="tier"><input type="range" id="spectier${e}" min="1" max="${t}" step="1" value="${n}"><b id="spectier${e}-v">Lv.${n} ${levelTitles(t, e.field)[n - 1]}</b></div>`;
       };
     return `<div class="sheet practicesheet"><h2>👀 CPU同士の観戦</h2>
       <p class="small">コンピューターどうしの対戦を見ます。「次へ」を押すたびに、コンピューターが1つずつ行動します。両方の手札も見えます。</p>
-      <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.map(([t, n]) => `<button class="${e.field === t ? `on` : ``}" data-a="field" data-v="${t}" style="--fc:var(--f-${t})">${n}</button>`).join(``)}</div>
+      <div class="small">対戦の分野</div>${this.fieldPickHTML(e.field, FIELD_CHOICES)}
       <div class="small">1人目のコンピューターの強さ</div>${n(0)}
       <div class="small">2人目のコンピューターの強さ</div>${n(1)}
       <div class="acts"><button class="btn sub" data-a="specclose">やめる</button><button class="btn gold" data-a="specgo">観戦を始める</button></div></div>`;
@@ -10360,7 +10514,7 @@ var PhysicsApp = class {
   showNews() {
     (markNewsRead(),
       this
-        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${escapeHTML(e.title)}</h3><ul>${e.items.map((e) => `<li>${escapeHTML(e)}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}</div>`).join(``)}
+        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${escapeHTML(e.title)}</h3><ul>${e.items.map((e) => `<li>${escapeHTML(e)}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}${e.page === `org` ? `<button class="btn sub" data-a="neworg">⌬ 有機の説明を見る</button>` : ``}</div>`).join(``)}
       <div class="acts"><button class="btn sub" data-a="newsreform">🆕 大改革の説明を見る</button><button class="btn" data-a="close">とじる</button></div></div>`),
       this.screen === `home` && setTimeout(() => this.render(), 0));
   }
@@ -10662,6 +10816,8 @@ var PhysicsApp = class {
                             ? reformPageHTML()
                             : this.screen === `solid`
                             ? solidPageHTML()
+                            : this.screen === `org`
+                            ? orgPageHTML()
                             : this.battleHTML(),
       t =
         this.screen !== `home` && this.screen !== `battle`
@@ -10770,10 +10926,10 @@ var PhysicsApp = class {
         ${e.series > 1 ? `<p class="small">${e.players === 2 ? `先に${e.series}勝したほうが優勝（最大${2 * e.series - 1}戦）。` : `${2 * e.series - 1}戦すべて戦い、順位点の合計で優勝を決めます。`}同じ分野は1回だけ。1戦目の分野はルーレット、2戦目からは前の対戦で下位だった人が選びます。</p>` : ``}
         ${this.series && !this.series.done ? `<button class="btn gold" style="width:100%;margin-bottom:8px" data-a="seriesnext">🏆 先取戦の続き（第${this.series.games.length + 1}戦）</button>` : ``}
         <div class="small">コンピューターの強さ</div>
-        <div class="tier"><input type="range" id="tier" min="1" max="${levelCount(e.field)}" step="1" value="${Math.min(e.tier, levelCount(e.field))}"><b id="tier-v">Lv.${Math.min(e.tier, levelCount(e.field))} ${levelTitles(levelCount(e.field))[Math.min(e.tier, levelCount(e.field)) - 1]}</b></div>
+        <div class="tier"><input type="range" id="tier" min="1" max="${levelCount(e.field)}" step="1" value="${Math.min(e.tier, levelCount(e.field))}"><b id="tier-v">Lv.${Math.min(e.tier, levelCount(e.field))} ${levelTitles(levelCount(e.field), e.field)[Math.min(e.tier, levelCount(e.field)) - 1]}</b></div>
         <p class="small">強さの段階の数は分野ごとにちがいます（学習が進んだ分野から増えます）。</p>
         <p class="small">相手のコンピューターは、その分野の研究者です。</p>
-        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.filter(([t]) => t === `random` || fieldsForPlayers(e.players).includes(t)).map(([t, n]) => `<button class="${e.field === t ? `on` : ``}" data-a="field" data-v="${t}" style="--fc:var(--f-${t})">${n}</button>`).join(``)}</div>${FIELDS.some((t) => t.players && t.players !== e.players) ? `<p class="small">${FIELDS.filter((t) => t.players).map((e) => e.name).join(`・`)}は${FIELDS.find((e) => e.players).players}人対戦だけで選べます。</p>` : ``}
+        <div class="small">対戦の分野</div>${this.fieldPickHTML(e.field, FIELD_CHOICES.filter(([t]) => t === `random` || fieldsForPlayers(e.players).includes(t)))}${FIELDS.some((t) => t.players && t.players !== e.players) ? `<p class="small">${FIELDS.filter((t) => t.players).map((e) => e.name).join(`・`)}は${FIELDS.find((e) => e.players).players}人対戦だけで選べます。</p>` : ``}
         ${FIELD_TUTORIALS[e.field] ? `<button class="btn sub mini-btn" data-a="ftut" data-v="${e.field}">📘 ${escapeHTML(FIELD_NAMES[e.field])}のチュートリアル</button>` : ``}
         ${n ? `<button class="btn gold" style="width:100%;margin-bottom:8px" data-a="resume"><span class="ico">${iconSVG(`play`)}</span>続きから（${n.round}周目・${n.players}人）</button>` : ``}
         <button class="btn${n ? ` sub` : ``}" style="width:100%" data-a="start"><span class="ico">${iconSVG(`play`)}</span>${n ? `新しくはじめる` : `はじめる`}</button>
@@ -10793,7 +10949,7 @@ var PhysicsApp = class {
       n = !tutorialDone(),
       i = savedGameInfo(),
       a = currentTitle();
-    return `<div class="home"><div class="logo">Physics Lab</div><p class="tag">物理の法則で競う、研究者たちのカードゲーム</p>${a ? `<p class="hometitle">🏅 ${escapeHTML(this.st.nickname.trim() || `あなた`)}　<b>${escapeHTML(a)}</b></p>` : ``}
+    return `<div class="home"><div class="logo">${APP_NAME}</div><p class="tag">${APP_TAG}</p>${a ? `<p class="hometitle">🏅 ${escapeHTML(this.st.nickname.trim() || `あなた`)}　<b>${escapeHTML(a)}</b></p>` : ``}
 
       ${this.isStandalone() ? `` : `<button class="homeinstall" data-a="install" title="ホーム画面に追加">${iconSVG(`phone`, 14)}<span>アプリにする</span></button>`}
       <div class="fan-deco">${t}</div>
@@ -10819,7 +10975,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-24 00:15</p></div>`;
+      <p class="small verline">版：2026-12-24 11:02</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11195,7 +11351,7 @@ var PhysicsApp = class {
         this.lobbyTab === `make`
           ? `<div class="panel"><div class="small">部屋の作り方</div><div class="opts">${this.opt(`roommode`, `code`, `合言葉で作る`, this.roomMode === `code`)}${this.opt(`roommode`, `friends`, `友達を招待して作る`, this.roomMode === `friends`)}</div>
         ${this.roomMode === `code` ? `<p class="small">4けたの合言葉が出ます。友人に伝えて入ってもらおう（2〜4人）。</p>` : this.friendPickHTML()}
-        <div class="small">対戦の分野</div><div class="fieldpick">${FIELD_CHOICES.map(([e, t]) => `<button class="${this.setup.field === e ? `on` : ``}" data-a="field" data-v="${e}" style="--fc:var(--f-${e})">${t}</button>`).join(``)}</div>${FIELDS.some((e) => e.players) ? `<p class="small">${FIELDS.filter((e) => e.players).map((e) => e.name).join(`・`)}は2人対戦だけです。</p>` : ``}
+        <div class="small">対戦の分野</div>${this.fieldPickHTML(this.setup.field, FIELD_CHOICES)}${FIELDS.some((e) => e.players) ? `<p class="small">${FIELDS.filter((e) => e.players).map((e) => e.name).join(`・`)}は2人対戦だけです。</p>` : ``}
         <div class="small">対戦の形式</div><div class="opts">${[
           [`1`, `1回勝負`],
           [`2`, `2勝先取`],
@@ -11467,7 +11623,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-24 00:15（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-24 11:02（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -11570,6 +11726,7 @@ var PhysicsApp = class {
               ? ``
               : `<span class="ubadge lv" title="準位（上限${getCard(t.card).fx.lvMax ?? 0}）">✨${t.lv}/${getCard(t.card).fx.lvMax ?? 0}</span>`) +
             this.phaseBadgeHTML(t) +
+            this.grpBadgeHTML(t) +
             (t.shield
               ? `<span class="ubadge shield" title="シールド（次の自分のターンのはじめまで）">🛡+${t.shield}</span>`
               : ``) +

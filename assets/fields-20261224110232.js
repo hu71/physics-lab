@@ -12,7 +12,9 @@ const ALL_FIELDS = [
   { id: `rel`, name: `相対論・宇宙`, short: `相対論`, icon: `🌌`, color: `#4338ca`, winTitle: `宇宙の使い手`, junk: `JR`, starter: `R05`, basics: [`S12`, `S13`, `S28`, `S29`], black: `S47`, seatJ: [0, 2], inWinGuide: !0 },
   { id: `qnt`, name: `量子`, short: `量子`, icon: `ψ`, color: `#0f9488`, winTitle: `量子の使い手`, starter: `Q12`, basics: [`S14`, `S15`, `S30`, `S31`], black: `S48`, seatJ: [0, 1], inWinGuide: !0 },
   { id: `fluid`, name: `流体`, short: `流体`, icon: `💧`, color: `#0284c7`, winTitle: `流体の使い手`, junk: `JF`, starter: `F02`, basics: [`S33`, `S34`, `S35`, `S36`], black: `S49`, seatJ: [0, 1], inWinGuide: !1 },
-  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S39`, `S40`], black: `S50`, seatJ: [0, 3], inWinGuide: !1, players: 2, discs: 24 },
+  { id: `solid`, name: `物性`, short: `物性`, icon: `🧊`, color: `#6b7f12`, winTitle: `物性の使い手`, junk: `JC`, starter: `C01`, basics: [`S37`, `S38`, `S56`, `S57`], black: `S50`, seatJ: [0, 3], inWinGuide: !1, players: 2, discs: 24 },
+  // 化学の分野。chem：化学の呼び名（物質・器具・合成・大合成）を使う。off：完成するまで選べない
+  { id: `org`, name: `有機`, short: `有機`, icon: `⌬`, color: `#e11d48`, winTitle: `有機の使い手`, junk: `JO`, starter: `O01`, basics: [`S51`, `S52`, `S53`, `S54`], black: `S55`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
 // 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）
@@ -23,6 +25,13 @@ export const OFF_FIELD_IDS = ALL_FIELDS.filter((f) => f.off && !DEV_ALL).map((f)
 export const fieldTable = (key) =>
   Object.fromEntries(FIELDS.filter((f) => f[key] !== void 0).map((f) => [f.id, f[key]]));
 export const FIELD_IDS = FIELDS.map((f) => f.id);
+// 化学の分野（物質・器具・合成・大合成と呼ぶ）。お休み中でも含める（カードの呼び名に使う）
+export const CHEM_FIELD_IDS = ALL_FIELDS.filter((f) => f.chem).map((f) => f.id);
+// 化学の分野が選べるとき（有機の off を外したとき）だけ：ゲームの名前は「ラボ」、分野は「物理」「化学」のタブに分ける。
+// お休み中は今までどおり（Physics Lab）。index.html・cards.html・manifest の名前は tools/organic_dist.py が dist の中だけで変える
+export const CHEM_ON = FIELDS.some((f) => f.chem);
+export const APP_NAME = CHEM_ON ? `ラボ` : `Physics Lab`;
+export const APP_TAG = CHEM_ON ? `物理と化学の法則で競う、研究者たちのカードゲーム` : `物理の法則で競う、研究者たちのカードゲーム`;
 // n人の対戦で出せる分野（players が決まっている分野は、その人数のときだけ）
 export const fieldsForPlayers = (n, ids = FIELD_IDS) => ids.filter((id) => { const f = ALL_FIELDS.find((f) => f.id === id); return !f?.players || f.players === n; });
 export const FIELD_NAMES = fieldTable(`name`);

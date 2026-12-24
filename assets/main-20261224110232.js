@@ -3,20 +3,21 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261224001536.js",
-      "./net-20261224001536.js",
-      "./chemistry-20261224001536.css",
-      "./physics-20261224001536.js",
-      "./view-20261224001536.js",
-      "./view-20261224001536.css",
-      "./rules-20261224001536.js",
-      "./cpu-20261224001536.js",
-      "./fields-20261224001536.js",
-      "./sounds-20261224001536.js",
-      "./music-20261224001536.js",
+      "./chemistry-20261224110232.js",
+      "./net-20261224110232.js",
+      "./chemistry-20261224110232.css",
+      "./physics-20261224110232.js",
+      "./view-20261224110232.js",
+      "./view-20261224110232.css",
+      "./rules-20261224110232.js",
+      "./cpu-20261224110232.js",
+      "./fields-20261224110232.js",
+      "./sounds-20261224110232.js",
+      "./music-20261224110232.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261224001536.js";
+import "./preload-20261224110232.js";
+import { APP_NAME } from "./fields-20261224110232.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -52,42 +53,7 @@ function r(e) {
 function i(e) {
   (r(e), location.reload());
 }
-var a = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="5" opacity=".92">
-  <ellipse rx="52" ry="19"/><ellipse rx="52" ry="19" transform="rotate(60)"/><ellipse rx="52" ry="19" transform="rotate(-60)"/></g>
-  <circle r="11" fill="#f7c719" stroke="#fff" stroke-width="3"/></svg>`,
-  o = `<svg viewBox="-60 -60 120 120" aria-hidden="true">
-  <defs><linearGradient id="lab-liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff2c8"/><stop offset="1" stop-color="#1aa3a0"/></linearGradient></defs>
-  <g transform="translate(-6 4)">
-    <path d="M-10 -44 h20 M-7 -44 v26 L-32 34 q-3 8 6 8 h52 q9 0 6 -8 L7 -18 v-26" fill="none" stroke="#e8f6ff" stroke-width="4.5" stroke-linejoin="round"/>
-    <path d="M-23 16 L23 16 L29 33 q2 5 -4 5 h-50 q-6 0 -4 -5 Z" fill="url(#lab-liq)" opacity=".9"/>
-    <circle cx="-6" cy="26" r="3" fill="#dffff5" opacity=".8"/><circle cx="7" cy="20" r="2" fill="#dffff5" opacity=".7"/><circle cx="2" cy="6" r="2.5" fill="#bffbe9" opacity=".6"/>
-  </g>
-  <g transform="translate(36 -30) scale(.42)" fill="none" stroke="#9fe8ff" stroke-width="5">
-    <path d="M0 -40 L35 -20 L35 20 L0 40 L-35 20 L-35 -20 Z"/><circle r="20"/></g>
-</svg>`;
-function s(e) {
-  return new Promise((t) => {
-    ((e.innerHTML = `<div class="labsel">
-      <div class="labsel-head"><div class="labsel-logo">ラボ</div><p>あそぶラボを選んでください</p></div>
-      <button class="labcard phys" data-lab="physics">
-        <span class="labcard-art">${a}</span>
-        <span class="labcard-txt"><b>Physics Lab</b><small>物理の法則で競う、研究者たちのカードゲーム</small></span>
-      </button>
-      <button class="labcard chem closed" disabled>
-        <span class="labcard-art">${o}</span>
-        <span class="labcard-txt"><b>ケミストリー・ラボ</b><small>デッキを組み、合成で上のカードを作って戦う化学のカードゲーム</small></span>
-        <span class="labcard-badge">作り直し中</span>
-      </button>
-      <p class="labsel-note">2つは別々のゲームです（カード・記録・実績はそれぞれ別）。<br>あとから、メニューの「もう一方のラボへ」で切りかえられます。</p>
-    </div>`),
-      e.querySelectorAll(`[data-lab]`).forEach((n) =>
-        n.addEventListener(`click`, () => {
-          let i = n.dataset.lab;
-          (r(i), (e.innerHTML = ``), t(i));
-        }),
-      ));
-  });
-}
+// ラボを選ぶ画面は 2026-12-24 に取り除いた（ユーザーの決定。前から n() はいつも physics を返していて、出ていなかった）
 var c = Symbol.for(`@supabase/supabase-js.traceContextExtractor`);
 function l() {
   return globalThis[c];
@@ -9546,7 +9512,7 @@ async function Ka() {
           s = { n: ``, pw: ``, pw2: `` },
           c = () => {
             ((r.innerHTML = `<div class="loginsheet">
-        <div class="logo">Physics Lab</div>
+        <div class="logo">${APP_NAME}</div>
         ${i === `name` ? `<h2>ユーザー名を決めてください</h2>` : `<div class="logintabs"><button class="${i === `in` ? `on` : ``}" data-m="in">ログイン</button><button class="${i === `up` ? `on` : ``}" data-m="up">はじめての人</button></div>`}
         <label>ユーザー名<input id="lg-name" maxlength="12" autocomplete="username" placeholder="2〜12文字（日本語も使えます）"></label>
         ${i === `name` ? `` : `<label>パスワード<input id="lg-pw" type="password" autocomplete="${i === `up` ? `new-password` : `current-password`}" placeholder="6文字以上"></label>`}
@@ -9975,20 +9941,11 @@ async function Oo() {
   }
   let e = document.getElementById(`app`),
     t = n();
-  if (((t ||= (document.getElementById(`splash`)?.remove(), await s(e))), t === `chem`)) {
-    let { ChemApp2: t } = await Do(
-      async () => {
-        let { ChemApp2: e } = await import(`./chemistry-20261224001536.js`);
-        return { ChemApp2: e };
-      },
-      __vite__mapDeps([0, 1, 2]),
-      import.meta.url,
-    );
-    window.__app = new t(e);
-  } else {
+  // ケミストリー・ラボ（chemistry.js）へは入らない（ファイルは残している。2026-12-24 ユーザーの決定）
+  {
     let { startPhysics: t } = await Do(
       async () => {
-        let { startPhysics: e } = await import(`./physics-20261224001536.js`);
+        let { startPhysics: e } = await import(`./physics-20261224110232.js`);
         return { startPhysics: e };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8, 9, 10]),
@@ -10032,7 +9989,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-24 00:15`) return;
+      if (!t.build || t.build === `2026-12-24 11:02`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

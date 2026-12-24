@@ -1,10 +1,11 @@
 import {
+  CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261224001536.js";
+} from "./fields-20261224110232.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261224001536.js";
+} from "./rules-20261224110232.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -16,7 +17,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261224001536.js";
+} from "./view-20261224110232.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -169,7 +170,7 @@ var GENERAL_LEARNED_LEVELS = [
       attackSearch: !0,
     },
   ],
-  STYLE_STRENGTH = { newton: 1, boltzmann: 0.5, faraday: 0.25, young: 0.75, curie: 1, einstein: 1, schrodinger: 1 },
+  STYLE_STRENGTH = { newton: 1, boltzmann: 0.5, faraday: 0.25, young: 0.75, curie: 1, einstein: 1, schrodinger: 1, org_rush: 1, org_guard: 1, org_double: 1, org_research: 1 },
   GENERAL_LEVEL_KEEP = { keep: [1, 11], note: `sim-pipeline.ts が書く：はっきり差のある段階だけ（1つ下に60%以上勝つ）` },
   FIELD_LEVELS = {
     mech: {
@@ -482,7 +483,9 @@ var generalKeep = GENERAL_LEVEL_KEEP.keep ?? [],
     `ノーベル賞級`,
     `伝説の物理学者`,
   ];
-function levelTitles(e) {
+// f：分野。化学の分野では、いちばん上の名前を「伝説の化学者」にする
+function levelTitles(e, f) {
+  if (f && CHEM_FIELD_IDS.includes(f)) return levelTitles(e).map((e) => e.replace(`物理学者`, `化学者`));
   if (e <= 1) return [LEVEL_TITLES.at(-1)];
   let t = [];
   for (let n = 0; n < e; n++) {
@@ -612,12 +615,36 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       act: { pr_self: 2, pr_all_pos: 2, pr_leftmost: 1.6, flush: 1.6, dp_per_pr: 1.8, J_if_prsum: 1.4 },
       turnMul: 1.3,
     },
+    // 有機の4つの作戦（card：カードごとの好み）
+    org_rush: {
+      name: `速攻`,
+      card: { O11: 1.6, O15: 1.6, O13: 1.4, O21: 1.6, O16: 1.4, O22: 1.3, O01: 1.3, O02: 1.3, O34: 1.3 },
+      attack: 1.4,
+      research: 0.7,
+    },
+    org_guard: {
+      name: `守り`,
+      card: { O10: 1.7, O09: 1.5, O14: 1.4, O20: 1.6, O23: 1.8, O04: 1.4, O05: 1.4 },
+      attack: 0.8,
+    },
+    org_double: {
+      name: `2つ付け`,
+      card: { O06: 1.8, O07: 1.7, O08: 1.7, O24: 1.5, O26: 1.4, O31: 1.7, O29: 1.4, O17: 1.4 },
+    },
+    org_research: {
+      name: `研究`,
+      card: { O28: 1.8, O25: 1.6, O27: 1.3, O35: 1.3 },
+      act: { draw: 1.4 },
+      research: 2,
+    },
     schrodinger: {
       name: `準位と光`,
       act: { lv_up: 2, lv_up_all: 2, emit_chain: 2, J_per_excited: 1.8, dp_if_lvsum: 2, J_if_lvsum: 1.5 },
       research: 1.1,
     },
   },
+  // 有機：官能基1つのおおよその値うち（買うとき）
+  ORG_GROUP_VALUE = { OH: 1, NH2: 1.3, CHO: 1, Cl: 1.1, COOH: 1.8, SO3H: 1.6, NO2: 1.6 },
   CpuPlayer = class t {
     level;
     w;
@@ -653,6 +680,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         ...r,
         act: o(r.act),
         type: o(r.type),
+        card: o(r.card),
         turnMul: r.turnMul && a(r.turnMul),
         waveMul: r.waveMul && a(r.waveMul),
         power: r.power && i * r.power,
@@ -1125,6 +1153,16 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           pend_hasten: 1,
           mass_to_J: 2.5 * o * r,
           nova: 2.5 * a.aggro,
+          grp_off: 1 * a.aggro,
+          grp_remove: 1.3 * a.aggro,
+          grp_swap: 0.4,
+          grp_ox: 0.7,
+          grp_red: 0.8,
+          grp_prot: 0.6,
+          sep5: 1.3,
+          dp_if_grp: 0.5 * l * (t[2] ?? 1),
+          J_if_bare: 0.6 * o * r,
+          J_if_dev: 0.5 * o * (t[2] ?? 2),
           dp_if_heavy: 0.6 * l * r,
         }[n] ?? 0
       );
@@ -1271,6 +1309,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
             (g += 1.5));
       }
       t.s.temp !== void 0 && (g += this.solidCardValue(t, r, i, o));
+      this.isOrg(t) && i.field.split(`+`)[0] === `org` && (g += this.orgCardValue(t, r, i, o));
       (d.fuel && (g *= Math.min(1, (d.fuel + 0.5) / Math.max(1, Math.min(o, 12)))),
         d.react && (g += 1.3 + (d.react === `cancel_draw2` ? 1.5 : 0)),
         (g += d.aiv ?? 0));
@@ -1278,6 +1317,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       if (
         (_ &&
           ((g *= _.type?.[i.type] ?? 1),
+          _.card && (g *= _.card[i.id] ?? Math.max(1, ...(i.parents ?? []).map((e) => _.card[e] ?? 1))),
           _.waveMul && isWaveCard(i) && (g *= _.waveMul),
           _.power && i.type === `particle` && (g += _.power * (i.power ?? 0)),
           _.superpos && (d.flags ?? []).includes(`superpos`) && (g += _.superpos)),
@@ -1330,6 +1370,178 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         g += e * this.w.research;
       }
       return t.s.temp !== void 0 ? g * this.factionFit(t, r, i) : g;
+    }
+    // ---- 有機 ----
+    // 有機の対戦か（研究市場に官能基の枠がある）
+    isOrg(e) {
+      return !!e.s.grpSlot;
+    }
+    // 有機の物質1体の値うち（力・耐久・計測・官能基の性質）
+    grpUnitScore(e, u) {
+      let t = e.power(u),
+        n = e.hp(u),
+        r = e.grpOn(u),
+        i = e.p(u.owner).field.some((e) => (getCard(e.card).fx.turn ?? []).some((e) => e[0] === `dp_if_grp`));
+      return (
+        this.w.unit * (0.5 * t + 0.3 * n) +
+        (t >= 3 ? 1.6 * this.w.dp : 0) +
+        1.5 * e.grpExtra(u, `meas`) +
+        0.8 * r.includes(`NH2`) +
+        0.3 * r.includes(`CHO`) -
+        0.9 * r.includes(`NO2`) +
+        (i ? 0.3 * new Set(r).size : 0)
+      );
+    }
+    // 官能基の並びを、試しに list に変えたときの値うち
+    grpTry(e, u, t) {
+      let n = u.grps;
+      u.grps = t;
+      try {
+        return this.grpUnitScore(e, u);
+      } finally {
+        u.grps = n;
+      }
+    }
+    // 付いている官能基が、今どれだけの値うちを生んでいるか（希塩酸・保護基の対象選び）
+    grpOnVal(e, u) {
+      return this.grpTry(e, u, u.grps ?? []) - this.grpTry(e, u, []);
+    }
+    // 官能基カード c を、自分の物質に付けるときのいちばんよい付け先（u）・増える値うち（gain）・外すもの（drop）
+    attachPlan(e, t, c) {
+      let n = getCard(c).fx?.groups ?? [],
+        r = null,
+        i = (e, t, n) => (!r || t > r.gain) && (r = { u: e, gain: t, drop: n });
+      for (let a of e.p(t).field) {
+        let t = e.grpSlots(a);
+        if (!t || !n.length) continue;
+        let o = a.grps ?? [],
+          s = this.grpTry(e, a, o),
+          l = { id: c, g: [...n] };
+        if (o.length < t) e.grpFits(a, n) && i(a, this.grpTry(e, a, [...o, l]) - s, null);
+        else
+          for (let t of o)
+            !e.grpLocked(a, t) &&
+              e.grpFits(a, n, t) &&
+              i(a, this.grpTry(e, a, [...o.filter((e) => e !== t), l]) - s + (t.g.includes(`Cl`) && a.grpOff === void 0 ? 0.6 : 0), t);
+      }
+      return r;
+    }
+    // 官能基を1つ変えたときの、自分にとっての得（相手の物質なら、弱くなるほど得）
+    grpChangeVal(e, t, u, x, g) {
+      let n = u.grps ?? [],
+        r = { OH: `O09`, NH2: `O10`, CHO: `O11`, Cl: `O12`, COOH: `O13`, SO3H: `O14`, NO2: `O15` },
+        i = n.map((e) => (e === x ? (g ? { id: r[g], g: [g] } : null) : e)).filter(Boolean),
+        a = this.grpTry(e, u, i) - this.grpTry(e, u, n);
+      return u.owner === t ? a : -a + (!g && x.g.includes(`Cl`) && u.grpOff === void 0 ? -0.8 : 0);
+    }
+    orgOption(e, t, r, n) {
+      let i = (e) => n.reduce((t, r, i) => (e(r) > e(n[t]) ? i : t), 0),
+        a = (t) => e.findUnit(t);
+      if (r === `sep5`) return i((n) => this.cardValue(e, e.p(t), getCard(n)));
+      if (r === `grp_replace`) {
+        let r = e.p(t).field.find((u) => n.every((t) => (u.grps ?? []).some((x) => x.id === t)) && (u.grps?.length ?? 0) >= e.grpSlots(u)),
+          o = e.actCard?.id;
+        if (!r || !o) return 0;
+        let s = getCard(o).fx?.groups ?? [];
+        return i((t) => {
+          let n = r.grps.find((e) => e.id === t);
+          return this.grpTry(e, r, [...r.grps.filter((e) => e !== n), { id: o, g: [...s] }]) + (n.g.includes(`Cl`) && r.grpOff === void 0 ? 0.6 : 0);
+        });
+      }
+      if (r === `grp_ox` || r === `grp_red`) {
+        let o = r === `grp_ox` ? { CHO: `COOH` } : { NO2: `NH2`, COOH: `CHO` };
+        return i((n) => {
+          let r = a(n.uid),
+            i = r?.grps?.find((e) => e.id === n.id);
+          return r && i ? this.grpChangeVal(e, t, r, i, o[i.g[0]]) : -99;
+        });
+      }
+      if (r === `grp_remove`)
+        return i((n) => {
+          let r = a(n.uid),
+            i = r?.grps?.find((e) => e.id === n.id);
+          return r && i ? this.grpChangeVal(e, t, r, i, null) : -99;
+        });
+      if (r === `grp_swap`)
+        return i((t) => {
+          let n = a(t.a),
+            r = a(t.b),
+            i = n?.grps?.find((e) => e.id === t.x),
+            o = r?.grps?.find((e) => e.id === t.y);
+          if (!i || !o) return -99;
+          let s = this.grpTry(e, n, n.grps.map((e) => (e === i ? o : e))) - this.grpTry(e, n, n.grps),
+            l = this.grpTry(e, r, r.grps.map((e) => (e === o ? i : e))) - this.grpTry(e, r, r.grps);
+          return s + l;
+        });
+      return 0;
+    }
+    // 有機の実験を出す順（null：ふつうの決め方）。99 は出さない
+    orgPlayPri(e, t, a) {
+      let n = a.fx.play ?? [],
+        r = new Set(n.map((e) => e[0])),
+        i = r.has(`draw`);
+      if (r.has(`attach`)) {
+        let n = this.attachPlan(e, t.idx, a.id);
+        return !n || n.gain <= 0.1 ? (i ? 1 : 99) : this.orgThemeKeep(e, t, a.id) && n.gain < 2.5 ? 99 : 3.5;
+      }
+      let o = [`grp_off`, `grp_remove`, `grp_prot`, `grp_ox`, `grp_red`, `grp_swap`].filter((e) => r.has(e));
+      if (!o.length) return null;
+      let s = o.some((n) => this.orgActUseful(e, t, n));
+      return s ? (i ? 1 : 3.8) : i ? 1 : 99;
+    }
+    // 研究テーマの材料なら、研究に使うために取っておく
+    orgThemeKeep(e, t, n) {
+      return (e.s.themes ?? []).some(
+        (r) =>
+          (r.a === n || r.b === n) &&
+          r.by == null &&
+          (!r.owners || r.owners.includes(t.idx)) &&
+          this.owned(t).includes(r.a === n ? r.b : r.a),
+      );
+    }
+    // 相手や自分に、その実験を使う意味のある対象があるか
+    orgActUseful(e, t, n) {
+      let r = e.opponents(t).flatMap((e) => e.field),
+        i = (e) => e.grps?.length;
+      if (n === `grp_off`) return r.some((t) => i(t) && t.grpOff === void 0 && this.grpOnVal(e, t) > 0.5);
+      if (n === `grp_prot`) return t.field.some((t) => i(t) && this.grpOnVal(e, t) > 0.5) && r.length > 0;
+      if (n === `grp_remove`)
+        return r.some((n) => (n.grps ?? []).some((r) => !e.grpLocked(n, r) && this.grpChangeVal(e, t.idx, n, r, null) > 0.3));
+      if (n === `grp_ox` || n === `grp_red`) {
+        let r = n === `grp_ox` ? { CHO: `COOH` } : { NO2: `NH2`, COOH: `CHO` };
+        return e.s.players.some((n) =>
+          n.field.some((n) =>
+            (n.grps ?? []).some(
+              (i) => i.g.length === 1 && r[i.g[0]] && !e.grpLocked(n, i) && e.grpFits(n, [r[i.g[0]]], i) && this.grpChangeVal(e, t.idx, n, i, r[i.g[0]]) > 0.2,
+            ),
+          ),
+        );
+      }
+      return n === `grp_swap` ? t.field.filter(i).length >= 2 : !1;
+    }
+    // 有機のカードの値うち（官能基・付けられる数・器具の性質）
+    orgCardValue(e, t, c, o) {
+      let n = c.fx ?? {},
+        r = this.owned(t),
+        i = 0;
+      if (n.groups?.length) {
+        let a = r.reduce((e, t) => e + (getCard(t).fx?.slots ?? 0), 0),
+          s = r.filter((e) => getCard(e).fx?.groups?.length).length,
+          l = Math.min(1, a / (1 + s)),
+          u = n.groups.reduce((e, t) => e + (ORG_GROUP_VALUE[t] ?? 1), 0) + (n.grpExtra ? 1.2 : 0),
+          d = this.attachPlan(e, t.idx, c.id);
+        i += this.w.unit * u * (0.3 + 0.7 * l) * 0.8 + 0.4 * Math.max(0, d?.gain ?? 0);
+      }
+      n.slots && (i += 0.7 * n.slots * Math.min(1.5, r.filter((e) => getCard(e).fx?.groups?.length).length / 2 + 0.5));
+      let a = new Set(n.flags ?? []);
+      return (
+        i +
+        0.9 * a.has(`grp_guard`) +
+        1.1 * a.has(`grp_j`) +
+        1.1 * a.has(`grp_draw`) +
+        1.2 * this.w.research * a.has(`col_res`) +
+        0.6 * a.has(`grp_buy`)
+      );
     }
     // ---- 物性 ----
     // その人が冷やす派（-1）か温める派（1）か。対戦の設定（シミュレーション用）→ もっているカード → 決まった乱数、の順に決める
@@ -1547,6 +1759,11 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseTarget(e, t, n, r, i) {
+      if (r === `grp_attach`) {
+        let r = this.attachPlan(e, t, i.id);
+        return n.find((e) => e === r?.u) ?? n[0];
+      }
+      if (r === `grp_off` || r === `grp_prot`) return n.reduce((t, n) => (this.grpOnVal(e, n) > this.grpOnVal(e, t) ? n : t));
       if (r === `swap` || r === `swap2`) {
         let i = n.every((e) => e.owner === t);
         r === `swap` && (this.swapPlan = this.bestSwap(e, t, i));
@@ -1777,6 +1994,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseOption(e, t, n, r, i) {
+      if ([`grp_replace`, `grp_ox`, `grp_red`, `grp_swap`, `grp_remove`, `sep5`].includes(r)) return this.orgOption(e, t, r, i ?? []);
       if (r === `valve`) {
         let n = e.p(t).field,
           r = n.findIndex((e) => e.card === i?.[0] && (e.pr ?? 0) > 0 && !e.dam);
@@ -2015,6 +2233,10 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
               return 99;
             if (e.s.temp !== void 0 && !this.solidPlayable(e, t, a)) return 99;
             if (e.s.temp !== void 0 && a.fx.tadj) return t.field.length < e.fieldCap() ? 0.8 : 5;
+            if (this.isOrg(e) && a.type === `experiment` && a.field.split(`+`)[0] === `org`) {
+              let n = this.orgPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
             if (a.type === `law`) return e.s.lawOwner !== t.idx && this.cardValue(e, t, a) > 1.5 ? 0 : 99;
             if (this.ver === 2) {
               let r = [...(a.fx.play ?? [])].some((e) =>

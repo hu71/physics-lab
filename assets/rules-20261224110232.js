@@ -1,7 +1,8 @@
 import {
+  CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261224001536.js";
+} from "./fields-20261224110232.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -18,7 +19,7 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261224001536.js";
+} from "./view-20261224110232.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -204,7 +205,8 @@ function shuffleInPlace(e, t) {
     ((t[n] = t[r]), (t[r] = i));
   }
 }
-var LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S39`, `S40`]),
+var MARKET_S_IDS = new Set([`S39`, `S40`]),
+  LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S56`, `S57`]),
   BUY_LIMITS = { N02: 1, N10: 2, N04: 1, ...Object.fromEntries([...LIMITED_BASIC_IDS].map((e) => [e, 2])) };
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
@@ -340,6 +342,22 @@ function newTurnState() {
     buys: 0,
   };
 }
+// ---- 有機の官能基（docs/organic-field-final.md） ----
+// pow・hp：付いている物質の力・耐久、red：受けるダメージ−、haste：【速攻】、offDraw：外れたとき持ち主が引く、tar：【毎ターン】自分にタール
+var GRP = {
+  OH: { name: `ヒドロキシ基`, hp: 2 },
+  NH2: { name: `アミノ基`, red: 1 },
+  CHO: { name: `ホルミル基`, haste: 1 },
+  Cl: { name: `クロロ基`, pow: 1, offDraw: 2 },
+  COOH: { name: `カルボキシ基`, pow: 2, hp: 1 },
+  SO3H: { name: `スルホ基`, pow: 1, hp: 2 },
+  NO2: { name: `ニトロ基`, pow: 4, hp: -1, tar: 1 },
+};
+// 官能基カード（研究で合わせたものも）なら、中身の官能基の一覧。そうでなければ null
+function groupsOf(e) {
+  let t = getCard(e)?.fx?.groups;
+  return t?.length ? t : null;
+}
 // ---- 物性の派（冷やす派 cold／温める派 hot） ----
 var FACTION_KEYS = [`market`, `mdeck`, `black`, `base`, `baseUnlimited`, `themes`, `shelf`, `shelfLater`, `shelfOpenAt`, `shelfOpenBuys`, `themeRest`, `themeMax`, `themeField`, `themePool`, `themeOrder`, `dealt`];
 function factionOf(e) {
@@ -403,12 +421,11 @@ var Game = class r {
       }
       // 物性の2人対戦：冷やす派と温める派。市場などは冷やす派の分で作り、温める派の分は対のカードに置きかえて作る
       let FAC = f?.length === 1 && f[0] === `solid` && e.length === 2 && l.fieldRules !== !1 && l.factions !== !1;
-      FAC && (l = { ...l, fieldShelf: { ...l.fieldShelf, solid: (l.fieldShelf?.solid ?? []).filter((e) => factionOf(e) === `cold`) } });
       let facs = FAC ? solidFactions(c, l.factions) : null;
       let p = activeCardIds().filter(
           (e) =>
             !e.startsWith(`N`) &&
-            !e.startsWith(`S`) &&
+            (!e.startsWith(`S`) || MARKET_S_IDS.has(e)) &&
             getCard(e).field !== `neutral` &&
             getCard(e).type !== `junk` &&
             (!f || f.includes(getCard(e).field)) &&
@@ -514,7 +531,9 @@ var Game = class r {
         x[t] &&
           S.log.push({ round: 0, player: e, text: `後の番なので、最初のターンに+${x[t]}J`, kind: `info` });
       });
+      (S.grpSlot = !!f?.includes(`org`) || !f);
       for (let e = 0; e < (l.marketSize ?? 6); e++) S.market.push(r.drawMarket(S));
+      S.market = S.market.filter(Boolean);
       l.baseShelf && (S.base = COMMON_PARTICLE_IDS.flatMap((e) => Array(l.baseShelf).fill(e)));
       let C = f?.length === 1 ? l.fieldShelf?.[f[0]] : void 0;
       if ((C?.length && ((S.base = [...C]), (S.baseUnlimited = !0)), l.blackMarket && f?.length === 1)) {
@@ -681,7 +700,20 @@ var Game = class r {
       for (let e of v) w.draw(e, Math.max(0, l.handSize - e.hand.length));
       return w;
     }
+    // 有機：研究市場の1枚は、いつも官能基（grpSlot）。ほかの場所には官能基を出さない
     static drawMarket(e) {
+      if (!e.grpSlot) return r.drawMarketBase(e);
+      let t = (e) => !!groupsOf(e);
+      if (!e.market.some(t)) {
+        let n = e.mdeck.findLastIndex(t);
+        if (n >= 0) return e.mdeck.splice(n, 1)[0];
+      }
+      let n = e.mdeck.filter(t);
+      e.mdeck = e.mdeck.filter((e) => !t(e));
+      let i = e.mdeck.length ? r.drawMarketBase(e) : null;
+      return ((e.mdeck = [...n, ...e.mdeck]), i);
+    }
+    static drawMarketBase(e) {
       if (e.params.marketMode === `spread` && e.market.filter((e) => (getCard(e).cost ?? 0) <= 3).length < 2) {
         for (let t = e.mdeck.length - 1; t >= 0; t--)
           if ((getCard(e.mdeck[t]).cost ?? 0) <= 3) return e.mdeck.splice(t, 1)[0];
@@ -971,6 +1003,7 @@ var Game = class r {
           e.temp +
           (e.cboost ?? 0) +
           (e.penPow ?? 0) +
+          this.grpPow(e) +
           (e.lv ?? 0) +
           +(this.lawKey() === `correspond` && (e.lv ?? 0) >= 4),
         i = this.p(e.owner);
@@ -1016,7 +1049,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (t.hp ?? 1) + (e.shield ?? 0) + (e.penHp ?? 0);
+        n = (t.hp ?? 1) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -1147,6 +1180,7 @@ var Game = class r {
         return;
       }
       e.ord && getCard(e.card).fx.crit?.red && (t -= getCard(e.card).fx.crit.red);
+      t -= this.grpRed(e, r);
       (n && this.hasFlagP(i, `protect_exp`)) ||
         (n && i !== this.cur && hasFlag(getCard(e.card), `sub_exp`)
           ? this.log(i.idx, `${getCard(e.card).name}は相手の実験からダメージを受けない`, `info`)
@@ -1267,6 +1301,7 @@ var Game = class r {
       this.s.mdeck.unshift(...n);
       for (let e = 0; e < (this.s.params.marketSize ?? 6) && this.s.mdeck.length; e++)
         this.s.market.push(r.drawMarket(this.s));
+      this.s.market = this.s.market.filter(Boolean);
       return (this.log(e.idx, `1Jで市場を入れかえた`, `info`), !0);
     }
     toDiscard(e, ...t) {
@@ -2005,8 +2040,8 @@ var Game = class r {
               e,
               n,
               c.length > 0,
-              `相手の粒子・装置が${i}以上ある`,
-              `相手の粒子・装置が${i}より少ない`,
+              `相手の${CHEM_FIELD_IDS.includes(n.field) ? `物質・器具` : `粒子・装置`}が${i}以上ある`,
+              `相手の${CHEM_FIELD_IDS.includes(n.field) ? `物質・器具` : `粒子・装置`}が${i}より少ない`,
             ),
             r === `dmg_all_if`)
           )
@@ -2952,6 +2987,100 @@ var Game = class r {
           }
           break;
         }
+        // ---- 有機：官能基 ----
+        case `attach`:
+          await this.grpAttach(e, n);
+          break;
+        case `grp_off`: {
+          let t = this.opponents(e).flatMap((e) => e.field.filter((e) => e.grps?.length && e.grpOff === void 0)),
+            r = await this.pickMine(e, `grp_off`, n, t);
+          if (!r) {
+            this.log(e.idx, `官能基の付いた相手の物質がない`, `miss`);
+            break;
+          }
+          ((r.grpOff = 1), (r.grpOffTill = r.owner), this.log(e.idx, `${getCard(r.card).name}の官能基は、次の${this.p(r.owner).name}のターンの終わりまではたらかない`, `play`));
+          break;
+        }
+        case `grp_swap`: {
+          let t = [];
+          for (let n of e.field)
+            for (let r of e.field)
+              if (n.uid < r.uid)
+                for (let i of n.grps ?? [])
+                  for (let a of r.grps ?? [])
+                    !this.grpLocked(n, i) && !this.grpLocked(r, a) && this.grpFits(n, a.g, i) && this.grpFits(r, i.g, a) && t.push({ n, r, i, a });
+          if (!t.length) {
+            this.log(e.idx, `交換できる官能基がない`, `miss`);
+            break;
+          }
+          let i =
+            t.length === 1 || !this.deciders[e.idx].chooseOption
+              ? 0
+              : await this.deciders[e.idx].chooseOption(
+                  this,
+                  e.idx,
+                  t.map(({ n: e, r: t, i: n, a: r }) => `${getCard(e.card).name}の${this.grpName(n)} ⇔ ${getCard(t.card).name}の${this.grpName(r)}`),
+                  `grp_swap`,
+                  t.map(({ n: e, r: t, i: n, a: r }) => ({ a: e.uid, b: t.uid, x: n.id, y: r.id })),
+                ),
+            { n: a, r: o, i: c, a: l } = t[Math.max(0, Math.min(t.length - 1, i ?? 0))];
+          ((a.grps[a.grps.indexOf(c)] = l), (o.grps[o.grps.indexOf(l)] = c));
+          this.log(e.idx, `${getCard(a.card).name}と${getCard(o.card).name}の官能基を交換した`, `play`);
+          break;
+        }
+        case `grp_ox`:
+          await this.grpChange(e, { CHO: `COOH` }, n, `grp_ox`);
+          break;
+        case `grp_red`:
+          await this.grpChange(e, { NO2: `NH2`, COOH: `CHO` }, n, `grp_red`);
+          break;
+        case `grp_prot`: {
+          let t = await this.pickMine(e, `grp_prot`, n, e.field.filter((e) => e.grps?.length));
+          if (!t) {
+            this.log(e.idx, `官能基の付いた自分の物質がない`, `miss`);
+            break;
+          }
+          ((t.grpProt = e.idx), this.log(e.idx, `${getCard(t.card).name}の官能基は、次の相手のターンの終わりまで外されず、変えられない`, `play`));
+          break;
+        }
+        case `grp_remove`: {
+          let t = [];
+          for (let n of this.opponents(e)) for (let r of n.field) for (let n of r.grps ?? []) this.grpLocked(r, n) || t.push({ u: r, x: n });
+          let r = await this.grpPick(e, `grp_remove`, t);
+          if (!r) {
+            this.log(e.idx, `外せる官能基がない`, `miss`);
+            break;
+          }
+          this.grpGuard(r.u, e) || this.grpDrop(r.u, r.x, `脱離反応`);
+          break;
+        }
+        case `sep5`: {
+          let t = [];
+          for (let n = 0; n < 5; n++) {
+            !e.deck.length && e.discard.length && this.refill(e);
+            if (!e.deck.length) break;
+            t.push(e.deck.pop());
+          }
+          if (!t.length) break;
+          let r =
+              t.length === 1 || !this.deciders[e.idx].chooseOption
+                ? 0
+                : await this.deciders[e.idx].chooseOption(this, e.idx, t.map((e) => getCard(e).name), `sep5`, t),
+            i = Math.max(0, Math.min(t.length - 1, r ?? 0));
+          (e.hand.push(t[i]), t.splice(i, 1), e.discard.push(...t), this.log(e.idx, `分液ろうと：5枚から1枚を手札に加え、残りを捨て札にした`, `info`));
+          break;
+        }
+        case `dp_if_grp`: {
+          let g = new Set(e.field.flatMap((e) => this.grpOn(e)));
+          g.size >= i && ((e.dp += t[2] ?? 1), this.log(e.idx, `NMR装置：官能基が${g.size}種類（+${t[2] ?? 1}点）`, `dp`));
+          break;
+        }
+        case `J_if_bare`:
+          e.field.some((e) => this.grpSlots(e) > 0 && !e.grps?.length) && (e.J += i);
+          break;
+        case `J_if_dev`:
+          e.field.filter((e) => getCard(e.card).type === `device`).length >= i && (e.J += t[2] ?? 2);
+          break;
         default:
           console.warn(`unknown action`, r, o);
       }
@@ -3404,7 +3533,7 @@ var Game = class r {
     canScrap(e) {
       return (
         e.owner === this.cur.idx &&
-        !((hasFlag(getCard(e.card), `haste`) || (e.cond && getCard(e.card).fx.hot?.haste)) && e.born === this.s.round)
+        !((hasFlag(getCard(e.card), `haste`) || (e.cond && getCard(e.card).fx.hot?.haste) || this.grpHas(e, `CHO`)) && e.born === this.s.round)
       );
     }
     scrapUnit(e) {
@@ -3429,7 +3558,7 @@ var Game = class r {
           (e.field.includes(`elec`) || e.field.includes(`mag`) || e.field.includes(`wave`)) &&
           (t = Math.max(1, t - 1)),
         isWaveCard(e) && this.t.waveDisc && (t -= this.t.waveDisc),
-        Math.max(1, t)
+        groupsOf(e.id) && this.grpBuyLeft() > 0 ? Math.max(0, Math.max(1, t) - 1) : Math.max(1, t)
       );
     }
     // 棚の材料の値段（2026-12-18：最初に買った人の−1Jをなくした）
@@ -3452,6 +3581,138 @@ var Game = class r {
     }
     papersLeft() {
       return Math.max(0, this.s.players.length - (this.s.papersSold ?? 0));
+    }
+    // ---- 有機：官能基 ----
+    // 物質に付けられる数（物質でなければ 0）
+    grpSlots(e) {
+      return getCard(e.card).fx?.slots ?? 0;
+    }
+    // はたらいている官能基（希塩酸の間は空）。合成した官能基は中身の2種類を数える
+    grpOn(e) {
+      return e.grps?.length && e.grpOff === void 0 ? e.grps.flatMap((e) => e.g) : [];
+    }
+    grpHas(e, t) {
+      return this.grpOn(e).includes(t);
+    }
+    // 大合成の★（付いている官能基カードの grpExtra）
+    grpExtra(e, t) {
+      return e.grps?.length && e.grpOff === void 0
+        ? e.grps.reduce((e, n) => e + (getCard(n.id).fx?.grpExtra?.[t] ?? 0), 0)
+        : 0;
+    }
+    grpPow(e) {
+      let t = this.grpOn(e);
+      if (!t.length) return 0;
+      let n = t.reduce((e, t) => e + (GRP[t]?.pow ?? 0), 0) + this.grpExtra(e, `pow`),
+        r = this.lawKey();
+      return n + +(r === `induct` && t.includes(`COOH`)) + +(r === `orient` && t.length >= 2);
+    }
+    grpHp(e) {
+      let t = this.grpOn(e);
+      return t.length ? t.reduce((e, t) => e + (GRP[t]?.hp ?? 0), 0) + +(this.lawKey() === `hbond` && t.includes(`OH`)) : 0;
+    }
+    // 受けるダメージを減らす数。n：攻撃した粒子（null なら実験・器具などのダメージ）
+    grpRed(e, t) {
+      let n = this.grpOn(e);
+      return (n.includes(`NH2`) ? 1 : 0) + +(!t && n.length > 0 && this.lawKey() === `steric`);
+    }
+    // 物質 e に、官能基の一覧 g を足したとき、同じ官能基が2つにならないか（skip：入れかえで外れるもの）
+    grpFits(e, t, n = null) {
+      let r = (e.grps ?? []).filter((e) => e !== n).flatMap((e) => e.g);
+      return !t.some((e) => r.includes(e)) && new Set(t).size === t.length;
+    }
+    // 外したり変えたりできない（保護基・アミド結合）
+    grpLocked(e, t) {
+      return e.grpProt !== void 0 || !!getCard(t.id).fx?.grpExtra?.lock;
+    }
+    grpName(e) {
+      return e.g.map((e) => GRP[e]?.name ?? e).join(`・`);
+    }
+    // 相手の実験や器具で、自分の官能基が外れる・変わるのを丸底フラスコで防ぐ（1ターンに1回、フラスコ1つにつき）
+    grpGuard(e, t) {
+      let n = this.p(e.owner);
+      if (n === t) return !1;
+      let r = n.field.filter((e) => hasFlag(getCard(e.card), `grp_guard`)).length,
+        i = (this.t.grpGuard ??= {});
+      return (i[n.idx] ?? 0) >= r
+        ? !1
+        : ((i[n.idx] = (i[n.idx] ?? 0) + 1), this.log(n.idx, `丸底フラスコ：${getCard(e.card).name}の官能基を守った`, `info`), !0);
+    }
+    // 官能基を外す（入れかえ・脱離反応）。クロロ基は持ち主が2枚引く
+    grpDrop(e, t, n) {
+      e.grps = e.grps.filter((e) => e !== t);
+      let r = this.p(e.owner);
+      this.log(r.idx, `${getCard(e.card).name}から${this.grpName(t)}が外れた（${n}）`, `info`);
+      e.grpOff === void 0 && t.g.includes(`Cl`) && (this.draw(r, GRP.Cl.offDraw), this.log(r.idx, `クロロ基が外れたので、${GRP.Cl.offDraw}枚引いた`, `info`));
+    }
+    // 官能基を付ける（n：使った官能基カード）
+    async grpAttach(e, t) {
+      let n = groupsOf(t.id) ?? [],
+        r = e.field.filter(
+          (e) => this.grpSlots(e) > 0 && ((e.grps?.length ?? 0) < this.grpSlots(e) ? this.grpFits(e, n) : (e.grps ?? []).some((t) => !this.grpLocked(e, t) && this.grpFits(e, n, t))),
+        );
+      if (!r.length) return this.log(e.idx, `${t.name}を付けられる物質がない`, `miss`);
+      let i = await this.pickMine(e, `grp_attach`, t, r);
+      i.grps ??= [];
+      if (i.grps.length >= this.grpSlots(i)) {
+        let r = i.grps.filter((e) => !this.grpLocked(i, e) && this.grpFits(i, n, e)),
+          a = r.length === 1 || !this.deciders[e.idx].chooseOption ? 0 : await this.deciders[e.idx].chooseOption(this, e.idx, r.map((e) => this.grpName(e)), `grp_replace`, r.map((e) => e.id));
+        this.grpDrop(i, r[Math.max(0, Math.min(r.length - 1, a ?? 0))], `入れかえ`);
+      }
+      i.grps.push({ id: t.id, g: [...n] });
+      this.t.lastAttach = i;
+      this.log(e.idx, `${getCard(i.card).name}に${n.map((e) => GRP[e].name).join(`・`)}を付けた`, `play`);
+      let a = (this.t.grpHook ??= {}),
+        o = (t, n) => (a[`${e.idx}:${t}`] ? !1 : ((a[`${e.idx}:${t}`] = 1), !0));
+      this.hasFlagP(e, `grp_j`) && o(`j`) && ((e.J += 1), this.log(e.idx, `マグネチックスターラー：+1J`, `info`));
+      this.hasFlagP(e, `grp_draw`) && o(`d`) && (this.draw(e, 1), this.log(e.idx, `還流冷却器：1枚引いた`, `info`));
+      this.lawKey() === `atomeff` && o(`law`) && ((e.J += 1), this.log(e.idx, `原子効率：+1J`, `law`));
+      await this.phaseCheck?.();
+    }
+    // 選べる「物質・官能基」の組から1つ選ぶ（label：画面の文）
+    async grpPick(e, t, n) {
+      if (!n.length) return null;
+      let r =
+        n.length === 1 || !this.deciders[e.idx].chooseOption
+          ? 0
+          : await this.deciders[e.idx].chooseOption(
+              this,
+              e.idx,
+              n.map(({ u: e, x: t }) => `${this.p(e.owner).name}の${getCard(e.card).name}：${this.grpName(t)}`),
+              t,
+              n.map(({ u: e, x: t }) => ({ uid: e.uid, id: t.id })),
+            );
+      return n[Math.max(0, Math.min(n.length - 1, r ?? 0))];
+    }
+    // 酸化・還元：1つだけの官能基を、別の官能基に変える（合成した官能基は変わらない）
+    async grpChange(e, t, n, r) {
+      let i = [];
+      for (let e of this.s.players)
+        for (let r of e.field)
+          for (let e of r.grps ?? [])
+            e.g.length === 1 && t[e.g[0]] && !this.grpLocked(r, e) && this.grpFits(r, [t[e.g[0]]], e) && i.push({ u: r, x: e });
+      let a = this.t.lastAttach;
+      groupsOf(n.id) && i.some((e) => e.u === a) && (i = i.filter((e) => e.u === a));
+      let o = await this.grpPick(e, r, i);
+      if (!o) return this.log(e.idx, `変えられる官能基がない`, `miss`);
+      if (this.grpGuard(o.u, e)) return;
+      let c = this.grpName(o.x);
+      ((o.x.g = [t[o.x.g[0]]]), (o.x.id = { OH: `O09`, NH2: `O10`, CHO: `O11`, Cl: `O12`, COOH: `O13`, SO3H: `O14`, NO2: `O15` }[o.x.g[0]]));
+      this.log(e.idx, `${getCard(o.u.card).name}の${c}を${this.grpName(o.x)}に変えた`, `play`);
+    }
+    // 官能基の【毎ターン】：ニトロ基のタール、大合成（サルファ剤）の効果
+    async grpTurn(e, t) {
+      if (t.grpOff !== void 0) return;
+      for (let n of [...t.grps]) {
+        n.g.includes(`NO2`) && (this.gainJunk(e, `JO`, GRP.NO2.tar), this.log(e.idx, `ニトロ基：タール1`, `info`));
+        let r = getCard(n.id).fx?.grpExtra?.turn;
+        r?.length && e.field.includes(t) && (await this.runFx(e, r, getCard(n.id), `【毎ターン】`, t.uid));
+      }
+    }
+    // 滴下ろうとで、このターンにあと何回、官能基を1J安く買えるか
+    grpBuyLeft() {
+      let e = this.cur;
+      return e ? e.field.filter((e) => hasFlag(getCard(e.card), `grp_buy`)).length - (this.t?.grpBuy ?? 0) : 0;
     }
     // ノートの枚数制限（全分野共通）：デッキ（山札・手札・捨て札・このターンに使ったカード。いらないカードは数えない）の枚数÷5（切り捨て）まで。
     // 持っている数が上限以上なら買えない。減って上限を超えても、持っているノートはそのまま
@@ -3525,6 +3786,7 @@ var Game = class r {
         throw Error(`棚に材料が並んだ周は、同じ材料を1人1枚までしか買えない`);
       let d = e === `shelf` ? this.shelfPrice(a) : e === `black` ? this.blackPrice(o) : this.price(o);
       if (d > i.J) throw Error(`エネルギーが足りない`);
+      groupsOf(a) && this.grpBuyLeft() > 0 && (this.t.grpBuy = (this.t.grpBuy ?? 0) + 1);
       if (
         ((i.J -= d),
         i.bought.push(a),
@@ -3535,7 +3797,7 @@ var Game = class r {
         e === `shelf` && this.s.shelf.splice(n, 1),
         e === `base` && !this.s.baseUnlimited && this.s.base.splice(n, 1),
         e === `market` &&
-          (this.s.market.splice(n, 1), this.s.mdeck.length && this.s.market.push(r.drawMarket(this.s))),
+          (this.s.market.splice(n, 1), this.s.mdeck.length && this.s.market.push(r.drawMarket(this.s)), (this.s.market = this.s.market.filter(Boolean))),
         o.type === `paper`)
       ) {
         this.s.papersSold = (this.s.papersSold ?? 0) + 1;
@@ -3679,6 +3941,8 @@ var Game = class r {
         this.log(n.idx, `${getCard(g).name}を山札に入れた`, `info`),
         (n.researchCount += 1),
         (this.t.researched = !0));
+      for (let e of n.field.filter((e) => hasFlag(getCard(e.card), `col_res`)))
+        ((n.J += 1), this.draw(n, 1), this.log(n.idx, `${getCard(e.card).name}：研究したので+1J、1枚引いた`, `info`));
       let _ = pairKey(i, a),
         v = !h && discoveryOf(i, a) !== void 0,
         y = 0,
@@ -3806,7 +4070,7 @@ var Game = class r {
         t.power === null ||
         (t.type === `device` && !hasFlag(t, `attacker`)) ||
         this.t.acted.filter((t) => t === e.uid).length >= (hasFlag(t, `double_attack`) ? 2 : 1) ||
-        (e.born === this.s.round && !hasFlag(t, `haste`) && !(e.cond && t.fx.hot?.haste))
+        (e.born === this.s.round && !hasFlag(t, `haste`) && !(e.cond && t.fx.hot?.haste) && !this.grpHas(e, `CHO`))
         ? !1
         : this.power(e) > 0 || this.chargeBoostMax(e) > 0;
     }
@@ -4384,7 +4648,11 @@ var Game = class r {
           await this.runFx(e, n.fx.turn, n, `【毎ターン】`, t.uid),
           t.ord && n.fx.crit?.turn && (await this.runFx(e, n.fx.crit.turn, n, `秩序相`, t.uid)),
           t.cond && n.fx.hot?.turn && (await this.runFx(e, n.fx.hot.turn, n, `導通`, t.uid)));
+        e.field.includes(t) && t.grps?.length && (await this.grpTurn(e, t));
       }
+      this.lawKey() === `aromatic` &&
+        e.field.some((t) => this.grpOn(t).length >= 2) &&
+        ((e.J += 1), this.log(e.idx, `芳香族性：+1J`, `law`));
       for (let t of [...e.field])
         t.sp &&
           e.field.includes(t) &&
@@ -4527,7 +4795,8 @@ var Game = class r {
           n && ((e.charge = (e.charge ?? 0) - n), this.log(e.idx, `計測のために電荷を${n}使った`, `info`));
           let i =
             (this.fieldRule() === `mech` && this.power(t) >= 5 ? 2 : 1) +
-            +!!((t.ord && hasFlag(getCard(t.card), `ord_measure_plus`)) || (t.cond && hasFlag(getCard(t.card), `cond_measure_plus`)));
+            +!!((t.ord && hasFlag(getCard(t.card), `ord_measure_plus`)) || (t.cond && hasFlag(getCard(t.card), `cond_measure_plus`))) +
+            this.grpExtra(t, `meas`);
           ((e.dp += i),
             (e.measureDp = (e.measureDp ?? 0) + i),
             this.st(`hit:auto_measure`),
@@ -4538,6 +4807,11 @@ var Game = class r {
         e.field.some((e) => (e.pr ?? 0) > 0) &&
         (await this.fluidFlow(e, 1, !0));
       for (let t of e.field) t.dam = !1;
+      // 有機：希塩酸（その人のターンの終わりまで）・保護基（次の相手のターンの終わりまで）
+      for (let t of this.s.players)
+        for (let n of t.field)
+          (n.grpOffTill === e.idx && (delete n.grpOff, delete n.grpOffTill),
+            n.grpProt !== void 0 && n.grpProt !== e.idx && delete n.grpProt);
       if (this.fieldRule() === `heat` && this.s.params.heatEntDiff !== !1) {
         let t = this.entCount(e),
           n = Math.max(0, ...this.opponents(e).map((e) => this.entCount(e))) - t,
@@ -4640,7 +4914,7 @@ var Game = class r {
       for (let e = 0; e < (this.lawKey() === `hubble` ? 2 : 1); e++)
         this.s.market.length &&
           this.s.mdeck.length &&
-          (this.s.mdeck.unshift(this.s.market.shift()), this.s.market.push(r.drawMarket(this.s)));
+          (this.s.mdeck.unshift(this.s.market.shift()), this.s.market.push(r.drawMarket(this.s)), (this.s.market = this.s.market.filter(Boolean)));
       // 物性：ターンの終わりごとに室温へ戻る（solidReturnEach）。どちらの番も、戻ったあとの温度から始まる
       this.s.params.solidReturnEach && (await this.roomReturn());
       return this.advanceTurn();
