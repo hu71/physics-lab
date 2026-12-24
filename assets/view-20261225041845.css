@@ -4147,6 +4147,7 @@ body.theme-C .card.dim {
   --f-solid: #6b7f12;
   --f-org: #e11d48;
   --f-poly: #a16207;
+  --f-inorg: #64748b;
   --f-random: #64748b;
   --f-mix: #a16207;
   --f-hidden: #0f9488;
@@ -4158,6 +4159,7 @@ body.theme-A {
   --f-solid: #6b7f12;
   --f-org: #e11d48;
   --f-poly: #a16207;
+  --f-inorg: #64748b;
 }
 body.theme-B {
   --f-rel: #6366f1;
@@ -8307,4 +8309,21 @@ body.board-poly,
   --bpat:
     radial-gradient(ellipse 7px 4px, transparent 3px, color-mix(in srgb, var(--f-poly, #a16207) 30%, transparent) 3.5px, color-mix(in srgb, var(--f-poly, #a16207) 30%, transparent) 5px, transparent 5.5px) 0 0/22px 16px,
     radial-gradient(ellipse 4px 7px, transparent 3px, color-mix(in srgb, var(--f-poly, #a16207) 22%, transparent) 3.5px, color-mix(in srgb, var(--f-poly, #a16207) 22%, transparent) 5px, transparent 5.5px) 11px 0/22px 16px;
+}
+
+/* 無機：ビーカーの中のイオン（陽は赤、陰は青。色だけでなく記号も出す）と沈殿 */
+.inbk { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin-top: 2px; }
+.inion { font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 99px; font-weight: 700; color: #fff; }
+.inion.cat { background: #dc2626; }
+.inion.an { background: #2563eb; }
+.inppt { font-size: 9px; line-height: 1; padding: 2px 3px; border-radius: 3px; background: #e5e7eb; color: #374151; }
+.ubadge.injar, .ubadge.inoff { font-size: 10px; }
+
+/* 無機の盤面の背景：ビーカーの泡の模様（2026-12-25） */
+body.board-inorg,
+.board-sw.sw-inorg {
+  --bf: var(--f-inorg, #64748b);
+  --bpat:
+    radial-gradient(circle, transparent 3px, color-mix(in srgb, var(--f-inorg, #64748b) 30%, transparent) 3.5px, color-mix(in srgb, var(--f-inorg, #64748b) 30%, transparent) 4.5px, transparent 5px) 0 0/24px 24px,
+    radial-gradient(circle, color-mix(in srgb, var(--f-inorg, #64748b) 22%, transparent) 2px, transparent 2.5px) 12px 12px/24px 24px;
 }

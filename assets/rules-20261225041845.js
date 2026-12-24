@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261225022708.js";
+} from "./fields-20261225041845.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -26,7 +26,11 @@ import {
   polyLenOf,
   polyMatched,
   polyStatOf,
-} from "./view-20261225022708.js";
+  IN_LIQ,
+  IN_LIQ_BY_ID,
+  IN_ION,
+} from "./view-20261225041845.js";
+import { installInorg } from "./inorg-20261225041845.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -218,9 +222,12 @@ var MARKET_S_IDS = new Set([`S39`, `S40`]),
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
   for (let n of FIELD_BASICS[e] ?? []) LIMITED_BASIC_IDS.has(n) || (t[n] = 2);
+  // 無機：最初のデッキの H⁺・Cl⁻ は1枚ずつまで
+  for (let n of FIELD_DECK[e] ?? []) t[n] = 1;
   return t;
 }
 var FIELD_BASICS = fieldTable(`basics`),
+  FIELD_DECK = fieldTable(`deck`),
   FIELD_WIN_DATA = WIN_DATA;
 function recommendedDeck(e) {
   let t = FIELD_WIN_DATA[e]?.deck;
@@ -233,6 +240,8 @@ function starterDeck(e) {
   return recommendedDeck(e) || plainStarterDeck(e);
 }
 function plainStarterDeck(e) {
+  // 無機だけ：最初のデッキに H⁺ と Cl⁻ を入れる（fields.js の deck。ユーザーの決定 2026-12-25）
+  if (FIELD_DECK[e]) return [...[, , , , ,].fill(`N01`), `N02`, `N03`, `N09`, ...FIELD_DECK[e]];
   let t = (FIELD_BASICS[e] ?? []).filter((e) => Number(e.slice(1)) <= 15),
     n = t.length === 1 ? [t[0], `N09`, `N03`] : t.length ? [t[0], t[1], `N09`] : [`N01`, `N09`, `N03`];
   return [...[, , , , ,].fill(`N01`), `N02`, `N03`, ...n];
@@ -312,9 +321,9 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-20`,
+  RULES_VERSION = `9s-22`,
   JUNK_BY_FIELD = fieldTable(`junk`),
-  NOT_RESEARCHABLE_IDS = [`N01`, `N02`];
+  NOT_RESEARCHABLE_IDS = [`N01`, `N02`, ...Array.from({ length: 12 }, (e, t) => `I${String(t + 1).padStart(2, `0`)}`)];
 function isAttackerCard(e) {
   let t = getCard(e);
   return (
@@ -548,7 +557,9 @@ var Game = class r {
         let e = g.filter((e) => e !== S.law);
         ((S.lawNext = e.length ? e[randomInt(c, e.length)] : S.law), (S.lawAt = l.lawEvery));
       }
-      let ee = l.themeCount ?? 3;
+      // 無機：研究テーマは3つ。2つはイオン3つの液（下で足す）、1つは実験・器具・エネルギー源の大合成
+      let inorgOnly = f?.length === 1 && f[0] === `inorg`,
+        ee = inorgOnly ? 1 : (l.themeCount ?? 3);
       if (ee > 0) {
         let n = (f?.length === 1 ? l.starterByField?.[f[0]] : void 0) ?? l.starter,
           r = new Set([
@@ -565,6 +576,8 @@ var Game = class r {
         let i = new Set([...r, ...p.filter((e) => getCard(e).type !== `law`)]),
           o = new Set(activeCardIds()),
           u = (e) => {
+            // 無機の有名な液は、研究ではなくビーカーで作る（研究テーマは別に足す）
+            if (getCard(e).ionLiq) return !1;
             let [t, n] = getCard(e).parents;
             return (
               o.has(t) &&
@@ -677,6 +690,7 @@ var Game = class r {
             t && i.push(n);
           }
       }
+      inorgOnly && ee > 0 && r.inThemes(S, c, l, e.length);
       if (
         (S.themeRest &&
           (S.themePool = [...new Set([...h, ...S.mdeck, `N01`, `N02`, ...(S.dealt ? [S.dealt] : [])])]),
@@ -704,7 +718,38 @@ var Game = class r {
     }
     // 有機：研究市場の1枚は、いつも官能基（grpSlot）。ほかの場所には官能基を出さない
     // 高分子：研究市場の1枚は、いつも単量体（polySlot。有機の官能基と同じ形）
+    // 2026-12-25（ユーザーの決定）：どの分野でも、研究市場に毎回、粒子・装置・実験・エネルギー源が並ぶ。
+    // 有機は官能基1枚＋4種類、高分子は単量体2枚＋装置・実験・エネルギー源。足りない種類から先に補充し、残りはどの種類でも
+    // 無機の研究テーマ：有名な液を2つ足す。4周目からの棚に、材料のイオンを2枚ずつ（2つのテーマで使うイオンは4枚）
+    static inThemes(S, c, l, np) {
+      let L = shuffled(c, IN_LIQ.map((e) => e.id)).slice(0, 2);
+      for (let d of L) {
+        S.themes.push({ d, liq: !0, ions: IN_LIQ_BY_ID.get(d).ions.map((e) => IN_ION[e].id), by: null });
+        for (let n of IN_LIQ_BY_ID.get(d).ions) for (let t = 0; t < (l.shelfCopies || np); t++) (l.shelfMode === `late` ? S.shelfLater : S.shelf).push(IN_ION[n].id);
+      }
+    }
+    static marketNeeds(e) {
+      let t = (t) => (e) => getCard(e).type === t,
+        n = (e) => isMonomer(getCard(e)),
+        i = (e) => !!groupsOf(e);
+      return e.fields?.length === 1 && e.fields[0] === `inorg`
+        ? [[(e) => !!getCard(e).fx?.ion, 2], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        : e.polySlot
+        ? [[n, 2], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        : e.grpSlot
+          ? [[i, 1], [t(`particle`), 1], [t(`device`), 1], [(e) => t(`experiment`)(e) && !i(e), 1], [t(`energy`), 1]]
+          : [[t(`particle`), 1], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]];
+    }
     static drawMarket(e) {
+      let m = e.market.filter(Boolean);
+      for (let [t, n] of r.marketNeeds(e))
+        if (m.filter(t).length < n) {
+          let i = e.mdeck.findLastIndex(t);
+          if (i >= 0) return e.mdeck.splice(i, 1)[0];
+        }
+      return r.drawMarketRest(e);
+    }
+    static drawMarketRest(e) {
       if (!e.grpSlot && !e.polySlot) return r.drawMarketBase(e);
       let t = e.polySlot ? (e) => isMonomer(getCard(e)) : (e) => !!groupsOf(e);
       if (!e.market.some(t)) {
@@ -980,7 +1025,7 @@ var Game = class r {
       return Math.min(this.normalResearchCost(), n);
     }
     hasFlagP(e, t) {
-      return e.field.some((e) => hasFlag(getCard(e.card), t));
+      return e.field.some((e) => !e.inOffT && hasFlag(getCard(e.card), t));
     }
     debuffBlockReason(e) {
       let t = getCard(e.card);
@@ -1055,7 +1100,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e);
+        n = (e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e) + (e.bk || e.inHp ? this.inHpExtra(e) : 0);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -1147,7 +1192,7 @@ var Game = class r {
         let n = this.s.params,
           r = this.t,
           i = this.fieldRule() === `atom` ? 99 : (n.destroyCap ?? 99),
-          a = Math.max(0, Math.min(n.destroyDp ?? 1, i - (r.dPts ?? 0)));
+          a = e.bk && !(this.inIsSol(e) || e.inWasSol) ? 0 : Math.max(0, Math.min(n.destroyDp ?? 1, i - (r.dPts ?? 0)));
         ((r.dPts = (r.dPts ?? 0) + a),
           (this.cur.dp += a),
           (this.cur.destroyDp = (this.cur.destroyDp ?? 0) + a),
@@ -1202,6 +1247,8 @@ var Game = class r {
               r && this.hasFlagP(i, `gyro`) && --t,
               r && getCard(e.card).type === `particle` && this.hasFlagP(i, `ground`) && --t,
               getCard(e.card).type === `device` && this.hasFlagP(i, `qec`) && --t,
+              getCard(e.card).type === `device` && this.lawKey() === `in_tendency` && ++t,
+              getCard(e.card).type === `device` && this.hasFlagP(i, `in_plate`) && --t,
               r && (t += this.lawMod()?.dmg ?? 0),
               t <= 0 ||
                 ((e.dmg += t),
@@ -1316,7 +1363,7 @@ var Game = class r {
       return (this.log(e.idx, `1Jで市場を入れかえた`, `info`), !0);
     }
     toDiscard(e, ...t) {
-      for (let n of t) hasFlag(getCard(n), `vanish`) || e.discard.push(n);
+      for (let n of t) n.startsWith(`B:`) || hasFlag(getCard(n), `vanish`) || e.discard.push(n);
     }
     async pickMine(e, t, n, r) {
       return r.length
@@ -1452,7 +1499,7 @@ var Game = class r {
         }
         case `poly_xl`: {
           let n = t[2] ?? `S`,
-            r = e.field.filter((e) => this.polyLen(e) >= 2 && !e.xl && !this.polyMix(e) && (n !== `S` || polyKinds(this.polyIds(e)).add > 0)),
+            r = e.field.filter((e) => this.polyLen(e) >= 2 && !e.xl && !this.polyMix(e) && (n !== `S` || polyKinds(this.polyIds(e)).add > 0) && (n !== `C` || polyKinds(this.polyIds(e)).acid + polyKinds(this.polyIds(e)).base > 0)),
             a = await this.pickMine(e, `poly_xl`, 0, r);
           if (!a) {
             this.log(e.idx, `架橋できる鎖がない`, `miss`);
@@ -3245,6 +3292,10 @@ var Game = class r {
           e.field.filter((e) => getCard(e.card).type === `device`).length >= i && (e.J += t[2] ?? 2);
           break;
         default:
+          if (typeof r == `string` && r.startsWith(`in_`)) {
+            await this.inAct(e, t, n);
+            break;
+          }
           console.warn(`unknown action`, r, o);
       }
     }
@@ -3353,6 +3404,8 @@ var Game = class r {
         r = t.hand[e];
       if (r === void 0) throw Error(`no such card`);
       let i = getCard(r);
+      // 無機：イオンは、入れられるビーカー（か空いている所）がないと出せない
+      if (i.fx.ion && !this.inIonTargets(t, i.fx.ion).length) throw Error(`入れられるビーカーがない（実験台がいっぱい）`);
       if (i.type === `entropy` || i.type === `junk` || i.type === `paper`)
         throw Error(`このカードは出せない`);
       if (i.fx.play?.[0]?.[0] === `discard` && t.hand.length <= 1)
@@ -3396,6 +3449,11 @@ var Game = class r {
           t.field.some((e) => e.card === i.id)
         ) {
           (t.discard.push(i.id), this.log(t.idx, `パウリの排他原理で出せなかった`, `law`));
+          return;
+        }
+        // 無機：イオンは、ビーカーに入れる（新しいビーカー・自分のビーカー・相手のビーカー）
+        if (i.fx.ion) {
+          (await this.inPlayIon(t, i), (a.plays = (a.plays ?? 0) + 1));
           return;
         }
         // 高分子：単量体は、新しく出すか、自分の鎖につなぐかを選ぶ
@@ -3742,7 +3800,11 @@ var Game = class r {
           ? Math.max(0, Math.max(1, t) - 1)
           : isMonomer(e) && this.polyBuyLeft() > 0
             ? Math.max(1, t - 1)
-            : Math.max(1, t)
+            : e.fx?.ion && this.inBuyLeft() > 0
+              ? Math.max(1, t - 1)
+              : e.type === `device` && (this.t?.inDevDisc ?? 0) > 0 && this.inOn()
+                ? Math.max(1, t - this.t.inDevDisc)
+                : Math.max(1, t)
       );
     }
     // 棚の材料の値段（2026-12-18：最初に買った人の−1Jをなくした）
@@ -3820,6 +3882,7 @@ var Game = class r {
     // ---- 高分子の鎖 ----
     // 実験台から捨て札・手札へ行くときのカード（変身した物は元のカード、長さ2以上の鎖はつながったまま1枚）
     leaveId(e) {
+      if (e.bk) return (this.inDrain(e), `B:P`);
       return e.orig ?? ((e.chain?.length ?? 0) > 1 ? polyChainId(e.chain, `${e.block ? `b` : ``}${e.xl === `T` ? `T` : ``}`) : e.card);
     }
     polyIds(e) {
@@ -4147,6 +4210,11 @@ var Game = class r {
       let e = this.cur;
       return e ? e.field.filter((e) => hasFlag(getCard(e.card), `poly_buy`)).length - (this.t?.polyBuy ?? 0) : 0;
     }
+    // 試薬だなで、このターンにあと何回、イオンを1J安く買えるか
+    inBuyLeft() {
+      let e = this.cur;
+      return e ? e.field.filter((e) => !e.inOffT && hasFlag(getCard(e.card), `in_shelf_buy`)).length - (this.t?.inShelfBuy ?? 0) : 0;
+    }
     grpBuyLeft() {
       let e = this.cur;
       return e ? e.field.filter((e) => hasFlag(getCard(e.card), `grp_buy`)).length - (this.t?.grpBuy ?? 0) : 0;
@@ -4226,6 +4294,8 @@ var Game = class r {
       if (d > i.J) throw Error(`エネルギーが足りない`);
       groupsOf(a) && this.grpBuyLeft() > 0 && (this.t.grpBuy = (this.t.grpBuy ?? 0) + 1);
       isMonomer(getCard(a)) && this.polyBuyLeft() > 0 && (this.t.polyBuy = (this.t.polyBuy ?? 0) + 1);
+      getCard(a).fx?.ion && this.inBuyLeft() > 0 && (this.t.inShelfBuy = (this.t.inShelfBuy ?? 0) + 1);
+      getCard(a).type === `device` && this.inOn() && (this.t.inDevDisc = 0);
       if (
         ((i.J -= d),
         i.bought.push(a),
@@ -4339,7 +4409,7 @@ var Game = class r {
       if (n.J < c) throw Error(`エネルギーが足りない`);
       if (getCard(i).name === getCard(a).name) throw Error(`同じ名前のカードは組み合わせられない`);
       if (getCard(i).gen || getCard(a).gen) throw Error(`研究で生まれたカードは研究に使えない`);
-      if (NOT_RESEARCHABLE_IDS.includes(i) || NOT_RESEARCHABLE_IDS.includes(a)) throw Error(`電池と観察は研究に使えない`);
+      if (NOT_RESEARCHABLE_IDS.includes(i) || NOT_RESEARCHABLE_IDS.includes(a)) throw Error(getCard(i).fx.ion || getCard(a).fx.ion ? `イオンは研究に使えない（ビーカーで混ぜる）` : `電池と観察は研究に使えない`);
       if (getCard(i).type !== getCard(a).type) throw Error(`研究は同じ種類のカードどうしでしかできない`);
       if (getCard(i).field === `neutral` || getCard(a).field === `neutral` || i.startsWith(`S`) || a.startsWith(`S`))
         throw Error(`常設のカードは研究に使えない`);
@@ -4915,7 +4985,8 @@ var Game = class r {
           +(i === `gravity` && this.hp(n) >= 4) +
           (i === `diffraction` && isWaveCard(a) && getCard(r.card).type === `device` ? 1 : 0) +
           (i === `lorentz2` && this.attracted(n) ? 1 : 0) +
-          this.phaseDevAtk(n, r)),
+          this.phaseDevAtk(n, r) +
+          (this.inOn() ? this.inAtkBonus(n, r) : 0)),
         i === `uncertainty`)
       ) {
         let e = this.coin();
@@ -4977,6 +5048,8 @@ var Game = class r {
               this.cur.field.includes(n) &&
               (this.log(this.cur.idx, `作用反作用の法則：${a.name}にも${o}ダメージが返った`, `law`),
               await this.damage(n, o)));
+      // 無機：攻撃したときの効果（王水の★は、器具を壊したら1枚引く）
+      n.bk && (await this.inAfterAtk(n, r, getCard(r.card).type === `device`, !f.field.includes(r)));
     }
     // 物性の2人対戦：市場・闇市・研究テーマ・棚を、番の人の派のものに入れかえる
     swapFaction() {
@@ -5084,13 +5157,14 @@ var Game = class r {
                 this.pendFired(e)));
       }
       this.lawKey() === `darkE` && ((e.J += 1), this.log(e.idx, `ダークエネルギー：+1J`, `law`));
+      this.lawKey() === `in_faraday` && this.inSols(e).length >= 2 && ((e.J += 1), this.log(e.idx, `ファラデーの電気分解の法則：水溶液が2つ以上あるので+1J`, `law`));
       let n = this.lawMod()?.turnAll;
       n?.length && this.s.law && (await this.runFx(e, n, getCard(this.s.law), `法則`, null));
       for (let t of [...e.field]) {
         if (!e.field.includes(t)) continue;
         let n = getCard(t.card);
         (hasFlag(n, `accel`) && t.accel < 3 && (t.accel += 1),
-          await this.runFx(e, n.fx.turn, n, `【毎ターン】`, t.uid),
+          t.inOffT || (await this.runFx(e, n.fx.turn, n, `【毎ターン】`, t.uid)),
           t.ord && n.fx.crit?.turn && (await this.runFx(e, n.fx.crit.turn, n, `秩序相`, t.uid)),
           t.cond && n.fx.hot?.turn && (await this.runFx(e, n.fx.hot.turn, n, `導通`, t.uid)));
         e.field.includes(t) && t.grps?.length && (await this.grpTurn(e, t));
@@ -5349,6 +5423,7 @@ var Game = class r {
         (t.shieldT ?? 0) > 0 && --t.shieldT;
         for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT, (e.polyRedT ?? 0) > 0 && --e.polyRedT);
       }
+      this.inOn() && this.inEndTurn();
       let keep = e.tmodKeep ?? [];
       e.tmodKeep = [];
       e.tmods?.length &&
@@ -5434,6 +5509,7 @@ var Game = class r {
       await this.startTurn();
     }
   };
+installInorg(Game);
 export {
   BUY_LIMITS,
   FIELD_WIN_DATA,

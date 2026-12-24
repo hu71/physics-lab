@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261225022708.js";
+} from "./fields-20261225041845.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261225022708.js";
+} from "./rules-20261225041845.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -20,7 +20,8 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261225022708.js";
+} from "./view-20261225041845.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225041845.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1582,7 +1583,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           return o * (0.5 + 0.9 * r) * (h.length ? 1 : 0.35) + (n === `heat` ? 0.5 * o : 0);
         }
         case `poly_xl`:
-          return g.some((e) => !e.xl && (t[2] !== `S` || m(e).add > 0)) ? 0.5 * this.w.unit + 0.3 * r.field.filter((e) => e.xl).length : 0.25;
+          return g.some((e) => !e.xl && (t[2] !== `S` || m(e).add > 0) && (t[2] !== `C` || m(e).acid + m(e).base > 0)) ? 0.5 * this.w.unit + 0.3 * r.field.filter((e) => e.xl).length : 0.25;
         case `poly_dexl`:
           return u.some((e) => e.xl && e.xl !== `T`) ? 1.1 * o : h.length ? 0.6 * o : 0.2;
         case `poly_block`: {
@@ -2121,6 +2122,8 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseOption(e, t, n, r, i) {
+      // 無機：イオンの入れ先・3つ混ぜ・気体の材料（2026-12-25。入れたあとのビーカーの値うちで選ぶ）
+      if (r === `in_ion` || r === `in_mix` || r === `in_gas` || r === `in_jar`) return this.inOption(e, t, r, i ?? []);
       // 高分子：新しく出す（null）か、どの鎖につなぐか（段階6でくわしくする）。力3以上・長さ5以上になる所を選ぶ
       if (r === `poly_link`) {
         let m = e.polyCard,
@@ -2306,6 +2309,39 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       let a = [...r].sort((t, n) => e.stateScore(n) - e.stateScore(t));
       return i ? a[0] : a[a.length - 1];
     }
+    // 無機：ビーカーの値うち（力・耐久・効果、計測できる力3以上）
+    inVal(c) {
+      return inIsSolCard(c) ? 2 * c.power + c.hp + (Object.keys(c.fx ?? {}).length ? 1.5 : 0) + (c.power >= 3 ? 2 : 0) : 0;
+    }
+    inOption(e, t, r, i) {
+      let p = e.p(t);
+      if (r === `in_mix`) return i.reduce((a, k, j) => (this.inVal(getCard(`B:X:${k}`)) > this.inVal(getCard(`B:X:${i[a]}`)) ? j : a), 0);
+      if (r === `in_jar`) return 0;
+      if (r === `in_gas`) {
+        let j = i.findIndex((u) => u === null || e.findUnit(u)?.owner === t);
+        return j >= 0 ? j : 0;
+      }
+      let k = e.inIonCard,
+        sc = (uid) => {
+          if (uid === null) return p.field.length >= e.fieldCap() - 1 ? -1 : 0.6;
+          let u = e.findUnit(uid),
+            own = u.owner === t,
+            x = inMixPure(u.bk, { k, o: t, n: 1e9 }),
+            id = inIdOf(x.bk, e.inStars(), u.bk.pick),
+            before = this.inVal(getCard(u.card)),
+            after = id ? this.inVal(getCard(id)) : 0,
+            ev = x.ev.reduce((a, v) => a + (v.t === `n` ? (own ? 2 : 1) : v.t === `g` ? (own ? 2.5 : 1) : v.t === `p` ? (own ? -1.5 : 1.5) : 0.5), 0),
+            liq = id && getCard(id).liq && !(p.inLiq ?? []).includes(getCard(id).liq) ? (getCard(id).star ? 6 : 3) : 0;
+          return own ? after - before + ev + liq : before - after + ev - liq;
+        };
+      return i.reduce((a, u, j) => (sc(u) > sc(i[a]) ? j : a), 0);
+    }
+    // 無機：ろ過（2J。沈殿が2つ以上か、水溶液が作れなくなったビーカー）、集気びんの気体はすぐ放つ
+    async inPhase(e, t) {
+      if (!e.inOn?.()) return;
+      for (let u of [...t.field]) u.inJar && t.field.includes(u) && (await e.inJarRelease(u.uid));
+      for (let u of [...t.field]) t.field.includes(u) && u.bk && (u.bk.p.length >= 2 || (u.bk.p.length && !inIsSolCard(getCard(u.card)))) && t.J >= 2 && e.inCanFilter(u) && (await e.inFilter(u.uid));
+    }
     async takeTurn(e) {
       let t = e.cur;
       if (
@@ -2317,6 +2353,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         (await e.hasten()) && t.hand.length > n && (await this.playPhase(e, t));
       }
       (await this.exciteForMeasure(e, t),
+        await this.inPhase(e, t),
         await this.spendPhase(e, t),
         await this.attackPhase(e, t),
         await this.chargeForMeasure(e, t),

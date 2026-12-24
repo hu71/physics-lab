@@ -3,21 +3,21 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261225022708.js",
-      "./net-20261225022708.js",
-      "./chemistry-20261225022708.css",
-      "./physics-20261225022708.js",
-      "./view-20261225022708.js",
-      "./view-20261225022708.css",
-      "./rules-20261225022708.js",
-      "./cpu-20261225022708.js",
-      "./fields-20261225022708.js",
-      "./sounds-20261225022708.js",
-      "./music-20261225022708.js",
+      "./chemistry-20261225041845.js",
+      "./net-20261225041845.js",
+      "./chemistry-20261225041845.css",
+      "./physics-20261225041845.js",
+      "./view-20261225041845.js",
+      "./view-20261225041845.css",
+      "./rules-20261225041845.js",
+      "./cpu-20261225041845.js",
+      "./fields-20261225041845.js",
+      "./sounds-20261225041845.js",
+      "./music-20261225041845.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261225022708.js";
-import { APP_NAME } from "./fields-20261225022708.js";
+import "./preload-20261225041845.js";
+import { APP_NAME } from "./fields-20261225041845.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -9945,7 +9945,7 @@ async function Oo() {
   {
     let { startPhysics: t } = await Do(
       async () => {
-        let { startPhysics: e } = await import(`./physics-20261225022708.js`);
+        let { startPhysics: e } = await import(`./physics-20261225041845.js`);
         return { startPhysics: e };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8, 9, 10]),
@@ -9989,7 +9989,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-25 02:27`) return;
+      if (!t.build || t.build === `2026-12-25 04:18`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

@@ -1,11 +1,11 @@
-import "./preload-20261225022708.js";
+import "./preload-20261225041845.js";
 import {
   APP_NAME,
   DISCOVERIES_PER_FIELD,
   DISCOVERY_NOTE,
   FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261225022708.js";
+} from "./fields-20261225041845.js";
 import {
   DISCOVERY_IDS,
   activeCardIds,
@@ -14,7 +14,7 @@ import {
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261225022708.js";
+} from "./view-20261225041845.js";
 var o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
@@ -53,7 +53,8 @@ function m(e) {
       if (!r.length) return ``;
       let i = r.filter((e) => getCard(e).type === `law`),
         a = r.filter(l),
-        s = r.filter((e) => getCard(e).type !== `law` && !l(e)),
+        // 値段100のカードは、いちばん後ろ（2026-12-25）
+        s = r.filter((e) => getCard(e).type !== `law` && !l(e)).sort((e, t) => (getCard(e).cost === 100) - (getCard(t).cost === 100)),
         d = `<h2 class="dexgroup" style="--fc:var(--f-${e})">${o[e]}（${r.length}）</h2>`;
       return (
         a.length
