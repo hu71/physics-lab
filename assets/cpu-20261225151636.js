@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261225083000.js";
+} from "./fields-20261225151636.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261225083000.js";
+} from "./rules-20261225151636.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -20,8 +20,10 @@ import {
   isWaveCard,
   mergedIdOf,
   pairKey,
-} from "./view-20261225083000.js";
-import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225083000.js";
+  IN_LIQ,
+  IN_SOL,
+} from "./view-20261225151636.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225151636.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1118,6 +1120,10 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
           dmg_unit: 0.7 * a.aggro * r,
           dmg_any: 0.8 * a.aggro * r,
           dmg_all: 1.4 * a.aggro * r,
+          // テーマを助ける常設カード（2026-12-25）
+          tmp_hp_grp: 0.5,
+          tmp_hp_chain: 0.6,
+          grp_disc: 0.6 * o,
           destroy_unit: 3 * a.aggro + 0.5 * l,
           dmg_by_power: 1.8 * a.aggro,
           trash: 0.6,
@@ -2322,19 +2328,71 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         return j >= 0 ? j : 0;
       }
       let k = e.inIonCard,
-        sc = (uid) => {
-          if (uid === null) return p.field.length >= e.fieldCap() - 1 ? -1 : 0.6;
-          let u = e.findUnit(uid),
-            own = u.owner === t,
-            x = inMixPure(u.bk, { k, o: t, n: 1e9 }),
-            id = inIdOf(x.bk, e.inStars(), u.bk.pick),
-            before = this.inVal(getCard(u.card)),
-            after = id ? this.inVal(getCard(id)) : 0,
-            ev = x.ev.reduce((a, v) => a + (v.t === `n` ? (own ? 2 : 1) : v.t === `g` ? (own ? 2.5 : 1) : v.t === `p` ? (own ? -1.5 : 1.5) : 0.5), 0),
-            liq = id && getCard(id).liq && !(p.inLiq ?? []).includes(getCard(id).liq) ? (getCard(id).star ? 6 : 3) : 0;
-          return own ? after - before + ev + liq : before - after + ev - liq;
-        };
+        sc = (uid) => this.inScore(e, t, k, uid);
       return i.reduce((a, u, j) => (sc(u) > sc(i[a]) ? j : a), 0);
+    }
+    // 無機：イオン k をビーカー uid（null は新しいビーカー）に入れたときの点数（2026-12-25 D）
+    //   力3以上の水溶液・有名な液（テーマはもっと）をねらう。気体の実験の材料を自分のビーカーにそろえる
+    inScore(e, t, k, uid) {
+      let p = e.p(t),
+        cap = e.fieldCap(),
+        hand = p.hand.map((c) => getCard(c).fx?.ion).filter(Boolean),
+        stars = e.inStars(),
+        gasNeed = [...new Set(p.hand.flatMap((c) => (getCard(c).fx?.play ?? []).filter((a) => a[0] === `in_gas`).map((a) => a[1])))].map((m) => ({ zn: [[`H`]], cu: [[`H`, `NO3`], [`H`, `SO4`]], el: [[`H`, `Cl`]] })[m] ?? []).flat(),
+        aim = (ks) => {
+          // できあがりのイオン ks から、手札のイオンで行ける有名な液・力3以上の水溶液
+          let v = 0,
+            rest = [...hand];
+          rest.splice(rest.indexOf(k), 1);
+          for (let l of IN_LIQ) {
+            if ((p.inLiq ?? []).includes(l.id) || !ks.every((x) => l.ions.includes(x))) continue;
+            let miss = l.ions.filter((x) => !ks.includes(x));
+            miss.length && miss.length <= 2 && miss.every((x) => rest.includes(x)) && (v = Math.max(v, (stars.has(l.id) ? 2.5 : 1.5) + (l.p >= 3 ? 1 : 0) - 0.4 * (miss.length - 1)));
+          }
+          if (ks.length === 1)
+            for (let [key, s] of Object.entries(IN_SOL)) s.p >= 3 && key.split(`+`).includes(ks[0]) && rest.includes(key.split(`+`).find((x) => x !== ks[0])) && (v = Math.max(v, 2));
+          return v;
+        },
+        stage = (ks) => (gasNeed.some((m) => m.every((x) => ks.includes(x)) && m.includes(k)) ? 1.5 : 0);
+      if (uid === null) return p.field.length >= cap - 1 ? -1 : 0.6 + aim([k]) + stage([k]);
+      let u = e.findUnit(uid),
+        own = u.owner === t,
+        x = inMixPure(u.bk, { k, o: t, n: 1e9 }),
+        id = e.inNextId ? e.inNextId(u, x.bk) : inIdOf(x.bk, stars, u.bk.pick),
+        before = this.inVal(getCard(u.card)),
+        after = id ? this.inVal(getCard(id)) : 0,
+        ev = x.ev.reduce((a, v) => a + (v.t === `n` ? (own ? 2 : 1) : v.t === `g` ? (own ? 2.5 : 1) : v.t === `p` ? (own ? -1.5 : 1.5) : 0.5), 0),
+        liq = id && getCard(id).liq && !(p.inLiq ?? []).includes(getCard(id).liq) ? (getCard(id).star ? 6 : 3) : 0;
+      // 相手のビーカー：反応しないイオンで水溶液にするのは、このターンの攻撃で壊せるときだけ（壊すと+1点）
+      if (!own && !x.ev.length) return e.inKillNote && /攻撃で壊せる/.test(e.inKillNote(p, u, id)) ? 3 : -5;
+      if (!own) return before - after + ev;
+      let ks = x.bk.i.map((y) => y.k);
+      return after - before + ev + liq + (x.ev.length || liq ? 0 : aim(ks) + stage(ks));
+    }
+    // 無機：イオンを出すときの、いちばんよい入れ先の点数（入れられないなら null）
+    inBestIon(e, t, k) {
+      let c = e.inIonTargets(e.p(t), k).map((u) => u?.uid ?? null);
+      return c.length ? Math.max(...c.map((u) => this.inScore(e, t, k, u))) : null;
+    }
+    // 無機：出す順番（小さいほど先。99 は出さない）
+    inPlayPri(e, t, a) {
+      if (!e.inOn?.()) return null;
+      if (a.fx?.ion) {
+        let s = this.inBestIon(e, t.idx, a.fx.ion);
+        return s === null || s < 0 ? 99 : 1 + Math.max(0, 4 - s) * 0.2;
+      }
+      let modes = (a.fx?.play ?? []).filter((x) => x[0] === `in_gas`).map((x) => x[1]);
+      if (modes.length && a.type === `experiment`) {
+        let opts = modes.flatMap((m) => e.inGasOpts(t, m));
+        if (opts.some((o) => o.src === `own` || o.src === `none`)) return 2.2;
+        // 材料のイオンが手札にあるなら、先にビーカーに入れる（それまでこの実験は出さない）
+        let need = { zn: [`H`], cu: [`H`, `NO3`, `SO4`], el: [`H`, `Cl`] };
+        if (modes.some((m) => (need[m] ?? []).some((k) => t.hand.some((c) => getCard(c).fx?.ion === k)))) return 99;
+        return opts.some((o) => o.src === `opp`) ? 3.5 : 4.5;
+      }
+      if (a.fx?.need === `ppt`) return 1.5;
+      if (a.type === `device` && a.field === `inorg`) return t.field.some((u) => u.card === a.id) || e.fieldCap() - t.field.length - 1 < 2 ? 99 : 5;
+      return null;
     }
     // 無機：ろ過（2J。沈殿が2つ以上か、水溶液が作れなくなったビーカー）、集気びんの気体はすぐ放つ
     async inPhase(e, t) {
@@ -2430,7 +2488,8 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
               a.type === `junk` ||
               a.type === `paper` ||
               (a.fx.play?.[0]?.[0] === `discard` && t.hand.length <= 1) ||
-              e.usedOnceAlready(t, i)
+              e.usedOnceAlready(t, i) ||
+              e.playBlock(t, i)
             )
               return 99;
             if (e.s.temp !== void 0 && !this.solidPlayable(e, t, a)) return 99;
@@ -2447,6 +2506,10 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
               if (n !== null) return n;
             }
             if (a.type === `law`) return e.s.lawOwner !== t.idx && this.cardValue(e, t, a) > 1.5 ? 0 : 99;
+            {
+              let n = this.inPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
             if (this.ver === 2) {
               let r = [...(a.fx.play ?? [])].some((e) =>
                 [`buff_one`, `buff_all`, `double_one`].includes(e[0]),

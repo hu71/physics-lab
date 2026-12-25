@@ -16,7 +16,7 @@ const ALL_FIELDS = [
   // 化学の分野。chem：化学の呼び名（物質・器具・合成・大合成）を使う。off：完成するまで選べない
   { id: `org`, name: `有機`, short: `有機`, icon: `⌬`, color: `#e11d48`, winTitle: `有機の使い手`, junk: `JO`, starter: `O01`, basics: [`S51`, `S52`, `S53`, `S54`], black: `S55`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
   { id: `poly`, name: `高分子`, short: `高分子`, icon: `⛓`, color: `#a16207`, winTitle: `高分子の使い手`, junk: `JP`, starter: `P01`, basics: [`S58`, `S59`, `S60`, `S61`], black: `S62`, seatJ: [0, 2], inWinGuide: !1, chem: !0 },
-  { id: `inorg`, off: !0, name: `無機`, short: `無機`, icon: `⚗`, color: `#64748b`, winTitle: `無機の使い手`, junk: `JI`, starter: `I01`, deck: [`I01`, `I07`], basics: [`S63`, `S64`, `S65`, `S66`], black: `S67`, seatJ: [0, 0], inWinGuide: !1, chem: !0, players: 2, discs: 16 },
+  { id: `inorg`, name: `無機`, short: `無機`, icon: `⚗`, color: `#64748b`, winTitle: `無機の使い手`, junk: `JI`, starter: `I01`, deck: [`I01`, `I07`], basics: [`S63`, `S64`, `S65`, `S66`], black: `S67`, seatJ: [0, 0], inWinGuide: !1, chem: !0, players: 2, discs: 16 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
 // 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）

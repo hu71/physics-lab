@@ -14,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261225083000.js";
+} from "./fields-20261225151636.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -26,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261225083000.js";
+} from "./cpu-20261225151636.js";
 import {
   c as ee,
   currentUserId,
@@ -36,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261225083000.js";
+} from "./main-20261225151636.js";
 import {
   clientId,
   createRoom,
@@ -49,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261225083000.js";
+} from "./net-20261225151636.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -59,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261225083000.js";
-import { renderSong } from "./music-20261225083000.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225083000.js";
+} from "./rules-20261225151636.js";
+import { renderSong } from "./music-20261225151636.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225151636.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -93,7 +93,9 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261225083000.js";
+} from "./view-20261225151636.js";
+import * as IU from "./inorg-ui-20261225151636.js";
+import { inCands, inIdOf } from "./inorg-20261225151636.js";
 var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいところで、もう一度ためしてください`,
   isMissingServerFeature = (e) =>
     !!e &&
@@ -2369,14 +2371,60 @@ function polyPageHTML() {
       <p>鎖の名前は、つないだ単量体で変わります（エチレン＋エチレン→ポリエチレン、アジピン酸＋ヘキサメチレンジアミン→ナイロン66）。</p></section>
     <section class="rf-sec"><h2>付加と縮合</h2><div class="rf-tiles">
       ${t(`付加`, `付加重合`, `エチレン・塩化ビニル・イソプレン・スチレン。付加どうしなら何でもつながる。同じ単量体だけで長さ3以上なら「そろい」で力+1・耐久+2。`)}
-      ${t(`縮合`, `縮合重合`, `酸（テレフタル酸・アジピン酸）と相手（エチレングリコール・ヘキサメチレンジアミン）を交互につなぐ。単量体は強いが、1つつなぐたびに捨て札に「水」（いらないカード）が1枚入る。`)}</div>
+      ${t(`縮合`, `縮合重合`, `酸（テレフタル酸・アジピン酸）と相手（エチレングリコール・ヘキサメチレンジアミン）を交互につなぐ。単量体は強いが、つなぐたびに捨て札に「水」（いらないカード）が入る。枚数は、つないだあとの長さ−1枚（長さ3にしたら2枚）。`)}</div>
       <p>付加と縮合は、ふつうはつながりません。<b>ブロック共重合</b>を使ったときだけ1本にできます（その鎖は、もう伸ばせません）。</p></section>
     <section class="rf-sec"><h2>切る・固める</h2><ul class="rf-list">
-      <li><b>切る</b>：紫外線劣化・熱分解・加水分解などで、相手の鎖のつなぎ目を切れます。鎖は2本に分かれ、どちらも持ち主の実験台に残ります。どこを切るかは、切る人が選びます。</li>
+      <li><b>切る</b>：紫外線劣化・熱分解・加水分解などで、相手の鎖のつなぎ目を切れます。鎖は2本に分かれ、どちらも持ち主の実験台に残ります。どこを切るかは、切る人が選びます（分かれたあとの力・耐久が先に出ます）。</li>
+      <li><b>切られた鎖</b>：分かれた鎖（1枚になった単量体も）は、次の持ち主のターンだけ、攻撃のダメージが半分（切り捨て）。力の丸の上に「攻撃2」のような赤い札が出ます。力の数字は変わらないので、計測はそのままの力で入ります。切れた端にはギザギザの印が付きます。</li>
       <li><b>架橋</b>：加硫（付加の鎖）・熱硬化（縮合の鎖）で、鎖全体を固めます。耐久+1になり、切られなくなります。そのかわり、もうつなげません。脱硫で外されることがあります。</li>
       <li>壊れた鎖は、つながったまま捨て札へ行きます。山札から引いたら、1枚の鎖としてそのまま出せます。</li>
       <li>研究市場には、いつも単量体が2枚並びます。高分子は、ほかの分野とは混ざりません。</li></ul></section>
     <section class="rf-sec"><h2>大合成の例</h2><p>高分子の大合成は12種。ナイロンやPETボトルなど、実際に作られた高分子から生まれます。</p>${reformCardsHTML(d.slice(0, 4))}
+      <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
+  </div>`;
+}
+// 無機の説明のページ（お知らせの「無機の説明を見る」から。2026-12-25）
+function inorgPageHTML() {
+  let e = researcherOfField(`inorg`),
+    d = discoveriesOfField(`inorg`),
+    t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
+  return `<div class="page reform inorg" style="--fc:var(--f-inorg)">
+    <header class="rf-hero"><div class="rf-kicker">化学の3つ目の分野</div><h1>⚗ 無機</h1>
+      <p class="rf-lead">イオンを、ビーカーで混ぜる。<br>沈殿・中和・気体で、相手のビーカーをくずす。</p>
+      <div class="rf-cta"><button class="btn gold" data-a="goto" data-v="home">さっそく遊ぶ</button></div>
+      <div class="rf-herocards">${[`I01`, `I07`, d[0]].filter(Boolean).map((e) => miniCardHTML(e, {})).join(``)}</div></header>
+    <section class="rf-sec"><h2>イオンとビーカー</h2>
+      <p>物質のカードは<b>イオン</b>です（陽イオン：H⁺・Na⁺・NH₄⁺・Ag⁺・Cu²⁺・Ba²⁺、陰イオン：Cl⁻・NO₃⁻・OH⁻・CO₃²⁻・SO₄²⁻・S²⁻ の12種類）。陽イオンは赤、陰イオンは青の絵です。</p>
+      <p>手札のイオンを出すと、<b>どのビーカーに入れるか</b>を選びます。空いている所に出すと、新しい<b>ビーカー</b>になります（実験台の1枚と数える）。1つのビーカーには、イオンが<b>3つまで</b>入ります。</p>
+      <p class="rf-rule">陽イオンと陰イオンが溶けていると「水溶液」（塩酸・硫酸銅(II)など23種類）。片方だけなら、力0・耐久1のビーカー。</p>
+      <p>水溶液になると、その水溶液の力・耐久・効果になります。イオンは研究には使えません。このターンにできたビーカーは、まだ攻撃できません。</p>
+      <p>イオンのカードを長押し（パソコンではマウスを乗せる）すると、カードの下に「水溶液にすると」と「反応」の一覧が出ます。行を押すと、そのカードが見られます。</p></section>
+    <section class="rf-sec"><h2>混ぜると反応する</h2><div class="rf-tiles">
+      ${t(`沈殿`, `沈殿`, `Ag⁺とCl⁻などは、溶けにくい沈殿になって底にたまります。沈殿は場所を1つ取ります。沈殿だけのビーカーは攻撃されません。`)}
+      ${t(`中和`, `中和`, `H⁺とOH⁻は水になり、2枚とも消えます。自分のビーカーなら+2J、相手のビーカーなら+1J。`)}
+      ${t(`気体`, `気体`, `H⁺とCO₃²⁻（二酸化炭素）などは気体になって出ていき、その効果が起きます。相手のビーカーでは、逃げて1枚引くだけです。`)}</div>
+      <p>反応する相手が2つ以上あるときは、<b>中和が先、より溶けにくい沈殿が先</b>です。入れる先を選んでいる間は、反応するイオンに「反応」、次の候補に「2番目」の札が付き、手札のカードから線が引かれます。上には、入れたあとの結果が出ます。</p>
+      <p>沈殿の片づけ方：<b>ろ過</b>（2J。沈殿を全部取りのぞく）・<b>アンモニア水</b>（銀の沈殿だけ）・<b>H⁺</b>（溶ける沈殿は、H⁺を入れると溶ける）・<b>ろ紙</b>（常設。沈殿を1つ）。取りのぞいたイオンは、持ち主の捨て札へ戻ります。</p></section>
+    <section class="rf-sec"><h2>相手のビーカー</h2><ul class="rf-list">
+      <li>相手のビーカーにも、イオンを1ターンに1回入れられます（ビュレットがあれば2回）。入れられるのは、<b>反応するイオン</b>と、<b>入れると水溶液ができる・別の水溶液に変わるイオン</b>です。同じ符号だけになるなど、場所をふさぐだけのものは入れられません。</li>
+      <li>沈殿や中和で、相手の水溶液をくずせます。イオンだけのビーカー（力0）を<b>水溶液にして、自分の攻撃で壊す</b>こともできます。入れる前に、相手のビーカーの上に「硝酸ナトリウム 1/2 にする　攻撃で壊せる」（足りなければ「あと1足りない」）のように出ます。</li>
+      <li>相手に入れられてできた液は、力・名前・効果はふつうにつきますが、「できたとき」の効果と有名な液の点は、だれにも起きません。ゴム栓と青い複塩の★は、これも防ぎます。</li>
+      <li>気体を作る実験も、相手のビーカーに1ターンに1回使えます。材料のイオンが1枚消え、1枚引きます。</li>
+      <li>水溶液のビーカーを壊すと+1点。中のイオンは、持ち主の捨て札へ戻ります。</li></ul></section>
+    <section class="rf-sec"><h2>気体を作る実験</h2>
+      <p>材料は、<b>自分のビーカーに溶けているイオン</b>だけです（手札のイオンは使えません）。2枚いるものは、同じビーカーに2枚ともそろえます。</p><div class="rf-tiles">
+      ${t(`H₂`, `亜鉛粒`, `H⁺で水素（相手の物質・器具1つに3ダメージ）。NO₃⁻と同じビーカーのH⁺は使えない。`)}
+      ${t(`NO₂ SO₂`, `銅片`, `H⁺とNO₃⁻で二酸化窒素（相手の器具1つに4ダメージ）、H⁺とSO₄²⁻で二酸化硫黄（2ダメージと、効果を消す）。`)}
+      ${t(`Cl₂`, `酸化マンガン(IV)`, `H⁺とCl⁻で塩素（相手の物質すべてに1ダメージ）。相手のビーカーに使うと、消えるのはCl⁻。`)}
+      ${t(`O₂ N₂`, `材料のいらない実験`, `過酸化水素の分解（酸素）と亜硝酸アンモニウムの加熱（窒素）は、材料なしで作れます。`)}</div></section>
+    <section class="rf-sec"><h2>有名な液と3つ混ぜ</h2>
+      <p>決まったイオン3つがそろうと<b>有名な液</b>（王水・海水など12種類）になり、<b>+1点</b>（同じ液は1人1回）。研究テーマの液なら<b>+2点</b>で、★の効果も付きます。</p>
+      <p>有名でない3つ混ぜは、どの水溶液として使うかを選びます（耐久+1。おすすめが出ます）。</p></section>
+    <section class="rf-sec"><h2>はじめのデッキと常設</h2><ul class="rf-list">
+      <li>最初のデッキには、H⁺とCl⁻が1枚ずつ入ります。研究市場の5枚のうち2枚は、いつもイオンです。4周目からは、液の材料のイオンが棚に並びます。</li>
+      <li>常設の山：ガラス棒（このターンに自分の水溶液ができていれば1枚引く）・ろ紙（沈殿を1つ取りのぞく）・割れたビーカー・ふきこぼれ。</li>
+      <li>「反応表」のボタンで、どのイオンとどのイオンが何になるかと、今できることが見られます。</li></ul></section>
+    <section class="rf-sec"><h2>大合成の例</h2><p>無機の大合成は、ハーバー・ボッシュ法やオストワルト法など、実際の化学工業から生まれます。</p>${reformCardsHTML(d.slice(0, 4))}
       <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
   </div>`;
 }
@@ -2482,10 +2530,16 @@ function loadDex() {
   } catch {}
   return { disc: {}, merge: {}, games: 0, wins: 0 };
 }
+// お休みの分野の記録は、消さずに残す（見せないだけ）
+var offFieldRecord = (n) => OFF_FIELD_IDS.includes(cardMap.get(n)?.field) || (/^D(19[2-9]|20[0-7])$/.test(n) && OFF_FIELD_IDS.includes(`inorg`));
 function tidyDex(e) {
   let t = new Set(DISCOVERY_IDS);
+  // よけておいた記録（お休みの分野）を、分野が遊べるようになったら戻す
+  for (let k of [`disc`, `hints`])
+    for (let [n, v] of Object.entries(e[`off_` + k] ?? {})) t.has(n) && ((e[k] ??= {})[n] ??= v, delete e[`off_` + k][n]);
   for (let n of Object.keys(e.disc)) {
     if (!t.has(n)) {
+      offFieldRecord(n) && ((e.off_disc ??= {})[n] = e.disc[n]);
       delete e.disc[n];
       continue;
     }
@@ -2495,6 +2549,7 @@ function tidyDex(e) {
   if (e.hints)
     for (let n of Object.keys(e.hints)) {
       if (!t.has(n)) {
+        offFieldRecord(n) && ((e.off_hints ??= {})[n] = e.hints[n]);
         delete e.hints[n];
         continue;
       }
@@ -2936,18 +2991,54 @@ var NEWS = [
           {
             id: `2026-12-25-inorganic`,
             date: `2026-12-25`,
-            title: `化学の分野「無機」ができました（試作版）`,
+            title: `化学の分野「無機」ができました`,
+            page: `inorg`,
             items: [
-              `化学の3つ目の分野「無機」が遊べるようになりました（2人対戦だけ）。物質のカードはイオン（H⁺・Cl⁻・Cu²⁺など12種類）で、ビーカーで混ぜて使います。`,
-              `空いている所にイオンを出すとビーカーができます。1つのビーカーには3つまで入り、陽イオンと陰イオンが溶けていると水溶液（塩酸・硫酸銅など23種類）になって、その力・耐久・効果をもちます。`,
-              `混ぜて沈殿・中和・気体になる組は、その場で反応します。相手のビーカーにも、反応するイオンを1ターンに1回、実験を1回入れられます。`,
-              `決まったイオン3つで「有名な液」（王水・海水など12種類）ができると+1点、研究テーマなら+2点と★の効果がつきます。`,
+              `化学の3つ目の分野「無機」が遊べるようになりました（2人対戦だけ）。物質のカードはイオン（H⁺・Cl⁻・Cu²⁺など12種類）で、ビーカーで混ぜて使います。陽イオンは赤、陰イオンは青の絵です。`,
+              `手札のイオンを出すと、入れるビーカーを選びます。空いている所に出すと新しいビーカーになり、1つのビーカーにはイオンが3つまで入ります。陽イオンと陰イオンが溶けていると水溶液（塩酸・硫酸銅(II)など23種類）になって、その力・耐久・効果になります。片方だけのビーカーは力0・耐久1です。`,
+              `混ぜて沈殿・中和・気体になる組は、その場で反応します。沈殿は底にたまって場所を1つ取り、中和（H⁺とOH⁻）は2枚とも消えて+2J（相手のビーカーなら+1J）、気体は出ていって効果が起きます。反応する相手が2つ以上なら、中和が先、溶けにくい沈殿が先です。`,
+              `入れる先を選ぶ間は、反応するイオンに「反応」「2番目」の札が付き、手札から線が引かれ、入れたあとの結果が上に出ます。迷ったら「やめる」で出す前に戻せます（オフラインの対戦だけ。山札を引いたあとは戻せません）。`,
+              `相手のビーカーにも、イオンを1ターンに1回、気体を作る実験を1回使えます。入れられるのは、反応するイオンと、入れると水溶液ができる・別の水溶液に変わるイオンです（場所をふさぐだけのものは入れられません）。沈殿や中和で相手の水溶液をくずしたり、イオンだけのビーカーを水溶液にして自分の攻撃で壊したりできます。水溶液のビーカーを壊すと+1点です。`,
+              `相手のビーカーに入れる前に、上に「硝酸ナトリウム 1/2 にする　攻撃で壊せる」（足りなければ「あと1足りない」）のように出ます。相手に入れられてできた液は、力・名前・効果はふつうにつきますが、「できたとき」の効果と有名な液の点は、だれにも起きません。ゴム栓と青い複塩の★は、これも防ぎます。`,
+              `気体を作る実験（亜鉛粒・銅片・酸化マンガン(IV)）の材料は、自分のビーカーに溶けているイオンだけです。手札のイオンは使えません。`,
+              `決まったイオン3つで「有名な液」（王水・海水など12種類）ができると+1点、研究テーマの液なら+2点と★の効果がつきます。有名でない3つ混ぜは、どの水溶液にするかを選べます（耐久+1）。`,
+              `沈殿は、ろ過（2J）・アンモニア水・H⁺・常設のろ紙で片づけられます。「反応表」のボタンで、混ぜた結果と今できることが見られます。`,
               `最初のデッキには、H⁺とCl⁻が1枚ずつ入ります。研究市場の5枚のうち2枚はイオンです。`,
               `カードの数字は、まだ仮です。みなさんの対戦とコンピューターの学習の結果を見て、これから直していきます。`,
-              `練習対戦・図鑑・実績・研究者「デービー」も増えました。`,
+              `練習対戦・図鑑・実績・研究者「デービー」も増えました。くわしくは「無機の説明を見る」へ。`,
             ],
           },
         ]),
+    {
+      id: `2026-12-25-polytune`,
+      date: `2026-12-25`,
+      title: `高分子の調整：切られた鎖・縮合の水・切る実験`,
+      page: `poly`,
+      items: [
+        `切る効果で分かれた鎖（1枚になった単量体も）は、次の持ち主のターンだけ、攻撃のダメージが半分（切り捨て）になります。力の数字は変わらないので、計測はもとの力で入ります。力の丸の上に「攻撃2」のような赤い札が出て、切れた端にはギザギザの印が付きます。`,
+        `切る所を選ぶときに、分かれたあとの力/耐久と「次のターンの攻撃」が先に出ます。`,
+        `縮合でつなぐたびに出る水が、「つないだあとの長さ−1枚」になりました（長さ2で1枚、3で2枚…6で5枚）。つなぐ前の予告に、水の枚数が出ます。`,
+        `ディーン・スターク装置：「縮合でつないだとき、水が出ない（1ターンに1回）」→「出る水を1枚へらす（1ターンに1回）」。`,
+        `紫外線劣化 3J → 4J。熱分解 4J → 6J。加水分解 4J → 5J で「相手の鎖1つを1か所切る。縮合の鎖なら、手札の水を1枚廃棄して、もう1か所切れる」。`,
+        `脱硫は、架橋された鎖がないと出せなくなりました（「かわりに1か所切る」はなくなりました）。`,
+        `大合成のケミカルリサイクルと合成繊維の工業化は、材料から受けつぐ効果が新しい形になりました（★は同じ）。`,
+      ],
+    },
+    {
+      id: `2026-12-25-basics`,
+      date: `2026-12-25`,
+      title: `有機・高分子の常設カードが変わりました`,
+      items: [
+        `テーマを助ける常設カード（最初のデッキに1種類2枚まで入れられます）`,
+        `有機：沸騰石 1J「カードを1枚引く」→ 2J「官能基の付いた自分の物質1つは、次の相手のターンの終わりまで耐久+1（官能基がいくつでも+1）」。`,
+        `有機：ガスバーナー 1J「相手の物質・器具1つに1ダメージ」→「このターン、次に買う官能基の値段−1J（0Jより下にはならない）」。`,
+        `高分子：撹拌棒 1J「カードを1枚引く」→「このターンに単量体をつないでいれば、カードを1枚引く」。`,
+        `高分子：引っかき傷 →「アニール」2J「長さ2以上の自分の鎖1つは、次の相手のターンの終わりまで耐久+1。長さ4以上なら、かわりに+2」。`,
+        `条件を満たしていないカードは出せず、理由が出ます。`,
+        `条件つきダメージの常設カード（突沸・溶媒への引火・ひび割れ・溶融）は、最初のデッキに入れられなくなりました（買う枚数に上限はありません）。溶媒への引火と溶融は 2J → 3J。`,
+        `保存したデッキにこの4枚（無機の割れたビーカー・ふきこぼれも）が入っていたときは、電池に置きかえて、開いたときにお知らせします。`,
+      ],
+    },
     {
       id: `2026-12-25-market`,
       date: `2026-12-25`,
@@ -4422,7 +4513,7 @@ var KEYWORD_HELP = {
     [`単量体`, `高分子の分野の物質。新しく出すか、自分の鎖につなぐ。付加（エチレンなど）と縮合（酸のアジピン酸など・相手のエチレングリコールなど）がある。`],
     [`鎖`, `単量体をつないだもの。実験台では1枚と数え、力と耐久はつないだカードの合計。長さは6まで、長さ5以上は計測+2点。`],
     [`架橋`, `鎖全体を固めること。耐久+1になり、切られなくなる。そのかわり、もうつなげない。`],
-    [`水`, `高分子の分野のいらないカード。縮合でつなぐたびに、自分の捨て札に1枚入る。`],
+    [`水`, `高分子の分野のいらないカード。縮合でつなぐたびに、自分の捨て札に入る（つないだあとの長さ−1枚）。`],
   ]
     .filter(([e]) => !OFF_FIELD_IDS.includes(`solid`) || (e !== `温度調整` && e !== `場の温度`))
     // 有機の言葉は、有機がお休みのときは出さない
@@ -4551,7 +4642,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
       ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}
       ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}
-      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が1枚入る。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}`,
+      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が入る（つないだあとの長さ−1枚）。切られて分かれた鎖は、次の持ち主のターンだけ攻撃が半分。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}${OFF_FIELD_IDS.includes(`inorg`) ? `` : `<div class="gfield" style="--fc:var(--f-inorg)"><b>無機</b>（化学）　<b>イオン</b>をビーカーで混ぜて、水溶液や有名な液を作る。沈殿・中和・気体で、相手のビーカーをくずす。<br><small>特別ルール：2人対戦だけ。研究市場の5枚のうち2枚はイオン。1つのビーカーにイオン3つまで。陽イオンと陰イオンが溶けていると水溶液。相手のビーカーにも1ターンに1回イオンを入れられる（反応するもの・水溶液になるもの）。有名な液は+1点（テーマなら+2点・★）。気体の実験の材料は、自分のビーカーに溶けているイオンだけ。</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
@@ -5132,6 +5223,9 @@ function deckNameFor(e, t, n) {
     if (!n.includes(t)) return t;
   }
 }
+// 2026-12-25：最初のデッキに入れられなくなった常設カード（条件つきダメージの6枚）は、保存したデッキの中で電池に置きかえる
+var NO_DECK_SINCE_1225 = [`S53`, `S54`, `S60`, `S61`, `S65`, `S66`],
+  deckFixNotes = [];
 function loadDecks() {
   let e;
   try {
@@ -5139,6 +5233,16 @@ function loadDecks() {
   } catch {
     return {};
   }
+  let fixed = !1;
+  for (let [f, n] of Object.entries(e))
+    for (let r of n.list ?? []) {
+      let gone = (r.cards ?? []).filter((c) => NO_DECK_SINCE_1225.includes(c));
+      gone.length &&
+        ((r.cards = r.cards.map((c) => (NO_DECK_SINCE_1225.includes(c) ? `N01` : c))),
+        (fixed = !0),
+        deckFixNotes.push(`${FIELD_NAMES[f] ?? f}の「${r.name}」：${[...new Set(gone)].map((c) => getCard(c).name).join(`・`)}を電池にしました`));
+    }
+  fixed && saveDecks(e);
   for (let [t, n] of Object.entries(e)) {
     let e = [];
     for (let r of n.list ?? [])
@@ -5924,7 +6028,7 @@ var typeOf = (e) => getCard(e).type,
         text: `<b>⚗無機</b>の分野へようこそ！ 無機は<b>化学</b>の分野です。テーマは<b>「混ぜて、反応させる」</b>。物質のカードは<b>イオン</b>で、ビーカーで混ぜると<b>水溶液</b>になったり、<b>沈殿・中和・気体</b>になったりします。`,
       },
       {
-        text: `手札の<b>H⁺</b>を出そう。空いている所にイオンを出すと、<b>ビーカー</b>ができます（実験台の1枚と数えます）。イオンだけのビーカーは力0・耐久1です。`,
+        text: `手札の<b>H⁺</b>を出そう。イオンを出すと、入れる先を選びます。空いている所に置くなら<b>「新しいビーカー」</b>。<b>ビーカー</b>ができます（実験台の1枚と数えます）。イオンだけのビーカーは力0・耐久1です。選ぶ前なら<b>「やめる」</b>で出す前に戻せます。`,
         enter: () => {
           (setHand(e.p, [`I01`, `I07`, `I09`, `I05`, `N01`]), (e.p.J = Math.max(e.p.J, 6)), (e.p.field = e.p.field.filter((e) => !e.bk)));
         },
@@ -5942,7 +6046,20 @@ var typeOf = (e) => getCard(e).type,
         text: `H⁺とOH⁻が<b>中和</b>して、2枚とも消え、<b>+2J</b>もらいました（相手のビーカーなら+1J）。混ぜると反応する組は、<b>沈殿</b>（底にたまり、場所を1つとる）・<b>中和</b>・<b>気体</b>（効果が起きる）になります。候補が2つ以上あれば、決まった順番で1つと反応します。ビーカーから出たイオンは、カードの<b>持ち主</b>の捨て札へ戻ります。`,
       },
       {
-        text: `<b>相手のビーカー</b>にも、反応するイオンを1ターンに1回、実験を1回入れられます。沈殿で場所をふさいだり、水溶液をくずしたりできます。決まったイオン3つで<b>有名な液</b>（王水・海水など）ができると+1点、研究テーマなら+2点と★の効果。沈殿は、ビーカーをタップして<b>ろ過</b>（2J）で取りのぞけます。`,
+        text: `候補が2つの場面です。このビーカーには<b>H⁺とCu²⁺</b>が溶けています。<b>OH⁻</b>を出すと、ビーカーに<b>「反応」「2番目」</b>の札が出ます。酸の中では、先にH⁺と反応します（中和が先、水酸化銅(II)の沈殿は2番目）。OH⁻を入れてみよう。`,
+        enter: () => {
+          let t = e.p.field.find((e) => e.bk) ?? e.p.field[0];
+          e.p.field = e.p.field.filter((e) => !e.bk);
+          let n = { uid: e.g.s.uidNext++, card: `B:P`, owner: e.p.idx, dmg: 0, accel: 0, temp: 0, debuff: 0, born: e.g.s.round - 1, zeno: !1, bk: { i: [{ k: `H`, o: e.p.idx, n: e.g.s.uidNext++ }, { k: `Cu`, o: e.p.idx, n: e.g.s.uidNext++ }], p: [], made: [], pick: null } };
+          ((n.card = inIdOf(n.bk, e.g.inStars(), null)), e.p.field.push(n), setHand(e.p, [`I09`, `I12`, `N01`]), (e.p.J = Math.max(e.p.J, 6)));
+        },
+        done: () => loggedByMe(e, /Cu²⁺より先/),
+      },
+      {
+        text: `記録に<b>「OH⁻はH⁺と中和した（Cu²⁺より先）」</b>のように、理由が出ます。Cu²⁺を沈殿にしたいなら、H⁺とは反応しない<b>S²⁻</b>を入れます（Cu²⁺をねらうならS²⁻）。どのイオンを入れると何が起きるかは、上の<b>「🧪 反応表」</b>でいつでも見られます。`,
+      },
+      {
+        text: `<b>相手のビーカー</b>にも、イオンを1ターンに1回、実験を1回使えます。沈殿で場所をふさいだり、水溶液をくずしたりできます。イオン1つのビーカーを<b>水溶液にして</b>、自分の攻撃で壊すこともできます（壊すと+1点。上に「攻撃で壊せる」と出ます）。決まったイオン3つで<b>有名な液</b>（王水・海水など）ができると+1点、研究テーマなら+2点と★の効果。気体を作る実験（亜鉛粒など）の材料は、<b>自分のビーカーに溶けているイオン</b>だけです（手札のイオンは使えません）。沈殿は、ビーカーをタップして<b>ろ過</b>（2J）で取りのぞけます。`,
         final: !0,
       },
     ],
@@ -5969,7 +6086,7 @@ var typeOf = (e) => getCard(e).type,
         text: `同じ単量体だけで長さ3以上になると<b>そろい</b>のボーナスで、<b>力+1・耐久+2</b>。力3以上の鎖は、ターンの終わりに計測で点になります。長さは6まで、<b>長さ5以上は計測+2点</b>です。`,
       },
       {
-        text: `エチレンは<b>付加</b>の単量体で、付加どうしなら何でもつながります。<b>アジピン酸</b>は<b>縮合</b>の単量体で、酸と相手（エチレングリコールなど）を交互につなぎます。縮合でつなぐたびに、捨て札に<b>水</b>（いらないカード）が1枚入ります。相手は<b>熱分解</b>や<b>加水分解</b>で鎖を切ってきます。<b>加硫</b>などで<b>架橋</b>すると、切られなくなります。研究は<b>合成</b>、大発見は<b>大合成</b>と呼びます。`,
+        text: `エチレンは<b>付加</b>の単量体で、付加どうしなら何でもつながります。<b>アジピン酸</b>は<b>縮合</b>の単量体で、酸と相手（エチレングリコールなど）を交互につなぎます。縮合でつなぐたびに、捨て札に<b>水</b>（いらないカード）が入ります（つないだあとの長さ−1枚）。相手は<b>熱分解</b>や<b>加水分解</b>で鎖を切ってきます。切られて分かれた鎖は、次の自分のターンだけ<b>攻撃が半分</b>です（計測はもとの力のまま）。<b>加硫</b>などで<b>架橋</b>すると、切られなくなります。研究は<b>合成</b>、大発見は<b>大合成</b>と呼びます。`,
         final: !0,
       },
     ],
@@ -6439,10 +6556,14 @@ function checkSavedGameVersion() {
     clearSavedGame();
   }
 }
+function savedGameOff(e) {
+  return (e?.s?.fields ?? []).some((f) => OFF_FIELD_IDS.includes(f));
+}
 function savedGameInfo() {
   try {
     let e = JSON.parse(localStorage.getItem(`pl-save`) ?? `null`);
-    return e && e.s ? { round: e.s.round + 1, players: e.players } : null;
+    // お休みの分野の途中の対戦は、消さずに隠す（「続きから」に出さない）
+    return e && e.s && !savedGameOff(e) ? { round: e.s.round + 1, players: e.players } : null;
   } catch {
     return null;
   }
@@ -6532,8 +6653,14 @@ var HumanDecider = class {
     this.app = e;
   }
   chooseTarget(e, t, n, r, i) {
-    return new Promise((e) => {
-      ((this.app.pending = { kind: `target`, cands: n, purpose: r, resolve: e, amount: i }),
+    // 無機の反応表：選んだ入れ方・使い方で、選ぶ先が決まっているとき
+    let au = this.app.inAuto;
+    if (au?.kind === `target`) {
+      let u = n.find((x) => x.uid === au.uid);
+      if (u) return ((this.app.inAuto = null), Promise.resolve(u));
+    }
+    return new Promise((e, x) => {
+      ((this.app.pending = { kind: `target`, cands: n, purpose: r, resolve: e, amount: i, cancel: this.app.rt && this.app.canCancelNow() ? () => x(Error(`__cancel`)) : null }),
         this.app.render());
     });
   }
@@ -6764,14 +6891,44 @@ var HumanDecider = class {
   chooseOption(e, t, n, i, a) {
     // 高分子：つなぐ先は、光った自分の鎖をタップして選ぶ（新しく出すときは「新しく出す」）。新しく出せないときは一覧で選ぶ
     // 無機：イオンの入れ先は、光ったビーカー（自分・相手）をタップして選ぶ（新しいビーカーは「新しいビーカー」）
-    if (i === `in_ion` && a?.includes(null) && a.length > 1) {
+    // 無機の反応表：選んだ入れ方・使い方で、答えが決まっているとき
+    let au = this.app.inAuto;
+    if (au && au.kind === i) {
+      this.app.inAuto = null;
+      let j = au.pick(n, a);
+      if (j >= 0) return Promise.resolve(j);
+    }
+    // 無機：入れ先が1つでも、光ったビーカーを選ぶ画面を出す。「やめる」で出す前に戻す（オンライン対戦では出さない）
+    if (i === `in_ion` && a?.length) {
       let o = a.map((t) => (t === null ? null : e.findUnit(t))),
         c = {};
-      a.forEach((e, t) => e !== null && (c[e] = n[t].replace(/^.*?入れる：/, ``).replace(this.app.st.inWhyOff ? /（[^（）]*(先に|溶けにくい)[^（）]*）$/ : /$^/, ``)));
-      return new Promise((e) => {
-        ((this.app.pending = { kind: `target`, cands: o.filter(Boolean), purpose: `in_ion`, preview: c, resolve: (t) => e(t ? o.indexOf(t) : a.indexOf(null)) }), this.app.render());
+      // 理由（「酸の中では…」）は札から外して、下の案内に1行で出す（札がビーカーの中身を隠さないように）
+      let why = new Set();
+      a.forEach((e, t) => e !== null && (c[e] = n[t].replace(/^.*?入れる：/, ``).replace(/（([^（）]*(先に|溶けにくい)[^（）]*)）$/, (m, w) => (why.add(w), ``)).replace(/ビーカー（([^（）]*)）/g, `$1だけ`)));
+      return new Promise((e, x) => {
+        ((this.app.pending = { kind: `target`, cands: o.filter(Boolean), purpose: `in_ion`, preview: c, whys: this.app.st.inWhyOff ? [] : [...why], noNew: !a.includes(null), resolve: (t) => e(t ? o.indexOf(t) : a.indexOf(null)), cancel: this.app.online ? null : () => x(Error(`__cancel`)) }), this.app.render());
       });
     }
+    // 無機：気体の実験も、使えるビーカー（自分・相手）を光らせ、上に結果を先に出す（設計の10の5）。同じビーカーに2通りあるときは一覧
+    if (i === `in_gas` && a?.length && a.every((x) => x !== null) && new Set(a).size === a.length) {
+      let o = a.map((t) => e.findUnit(t)),
+        c = {};
+      a.forEach((e, t) => (c[e] = n[t].replace(/^.*?を使い、/, ``)));
+      return new Promise((e, x) => {
+        ((this.app.pending = { kind: `target`, cands: o, purpose: `in_gas`, preview: c, noNew: !0, resolve: (t) => e(Math.max(0, o.indexOf(t))), cancel: this.app.online ? null : () => x(Error(`__cancel`)) }), this.app.render());
+      });
+    }
+    // 無機：有名な液でない3つ混ぜ（量子の「【未確定】の確定」と同じ形。耐久+1を入れた数字、おすすめに印）
+    if (i === `in_mix` && a?.length > 1)
+      return new Promise((t) => {
+        let c = {};
+        a.forEach((e, n) => (c[`mx-${n}`] = () => (this.app.closeModal(), t(n))));
+        this.app.openModal(
+          `<div class="sheet" data-nodismiss><h2>3つ混ぜた液：どちらの水溶液にする？</h2><p class="small">耐久+1。あとから変えられません。</p>
+        <div class="statepick inmixpick">${a.map((e, t) => `<div><span class="inrec${t ? ` no` : ``}">おすすめ</span>${cardHTML(`B:X:${e}`)}<button class="btn" data-a="mx-${t}">こちらにする</button></div>`).join(``)}</div></div>`,
+          c,
+        );
+      });
     if (i === `poly_link` && a?.includes(null)) {
       let r = e.p(t),
         o = a.map((e) => (e === null ? null : r.field.find((t) => t.uid === e))),
@@ -7152,8 +7309,10 @@ var PhysicsApp = class {
     t && ((this.setup.players = Number(t[1])), (this.st.motion = !1), this.startPractice());
     let n = 0;
     window.addEventListener(`resize`, () => {
-      (clearTimeout(n), (n = window.setTimeout(() => this.fitScreen(), 120)));
+      (clearTimeout(n), (n = window.setTimeout(() => this.fitScreen(), 120)), this.inLines());
     });
+    // 無機の線は、画面や実験台を動かしたら引き直す
+    document.addEventListener(`scroll`, () => this.pending?.purpose === `in_ion` && this.inLines(), { capture: !0, passive: !0 });
     try {
       history.pushState({ pl: 1 }, ``);
     } catch {}
@@ -7387,6 +7546,21 @@ var PhysicsApp = class {
         break;
       case `gloss`:
         ((this.st.gloss = r === `on`), saveSettings(this.st), this.render());
+        break;
+      case `pcancel`:
+        this.pending?.cancel?.();
+        break;
+      case `inshow`:
+        this.inShowCard(r);
+        break;
+      case `dexrt`:
+        this.dexRtOpen();
+        break;
+      case `rtopen`:
+        this.game && this.rtOpen();
+        break;
+      case `rt`:
+        this.rtAct(r);
         break;
       case `inwhy`:
         ((this.st.inWhyOff = r !== `on`), saveSettings(this.st), this.render());
@@ -7743,6 +7917,9 @@ var PhysicsApp = class {
         break;
       case `newpoly`:
         (this.closeModal(), (this.screen = `poly`), this.render(), window.scrollTo(0, 0));
+        break;
+      case `newinorg`:
+        (this.closeModal(), (this.screen = `inorg`), this.render(), window.scrollTo(0, 0));
         break;
       case `rules`: {
         let e = this.game;
@@ -8238,8 +8415,8 @@ var PhysicsApp = class {
         qnt: `量子論の粒子は<b>もとの力0</b>で、<b>力＝今の準位✨</b>（力3以上で計測）。準位は<b>1Jで励起</b>（1ターンに何回でも）やカードの効果、攻撃を受けて生き残ると上がる。<b>【放出】</b>で準位を下げると、下げた段数だけ効果。自分のターンのはじめに<b>自然放出</b>で1段下がる（【準安定】は下がらない）。`,
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
         org: `物質に<b>官能基</b>を付けて強くする。研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。付いている官能基は、カードの上の札で見られる。実験台の、官能基が付いた物質を合成の材料にすると、付いていた官能基は、できたカードに付いたまま山札に入る（付けられる数を超えるときは、残すものを選ぶ）。壊されたり片づけたりすると、官能基は消える。`,
-        inorg: `イオンを<b>ビーカーで混ぜる</b>。手札のイオンは、空いている所に出すと<b>ビーカー</b>になる（実験台の1枚と数える）。1つのビーカーに<b>3つまで</b>（沈殿も1つと数える）。陽イオンと陰イオンが溶けていると<b>水溶液</b>になり、その力・耐久・効果をもつ（イオンだけは力0・耐久1）。混ぜて<b>沈殿・中和・気体</b>になる組は反応する（候補が2つ以上なら、決まった順番）。<b>相手のビーカー</b>にも、反応するイオンを1ターンに1回、実験を1回入れられる。イオン3つで<b>有名な液</b>ができると+1点（研究テーマなら+2点・★）。ビーカーから出たイオンは、カードの持ち主の捨て札へ。沈殿は<b>ろ過</b>（ビーカーをタップ、2J）で取りのぞける。`,
-        poly: `単量体を<b>つないで鎖</b>にする。手札の単量体は、新しく出すか、自分の鎖につなぐかを選ぶ（つなぐのは1ターンに<b>2つまで</b>。新しく出すのは数えない。Jはかからない）。研究市場の5枚のうち2枚は単量体。鎖の力と耐久は、つないだカードの合計で、実験台では1枚と数える。長さは6まで、<b>長さ5以上は計測+2点</b>。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に<b>水</b>（いらないカード）が1枚入る。壊れた鎖は、つながったまま捨て札へ行き、引いたら1枚の鎖として出せる。`,
+        inorg: `イオンを<b>ビーカーで混ぜる</b>。手札のイオンは、空いている所に出すと<b>ビーカー</b>になる（実験台の1枚と数える）。1つのビーカーに<b>3つまで</b>（沈殿も1つと数える）。陽イオンと陰イオンが溶けていると<b>水溶液</b>になり、その力・耐久・効果をもつ（イオンだけは力0・耐久1）。混ぜて<b>沈殿・中和・気体</b>になる組は反応する（候補が2つ以上なら、決まった順番）。<b>相手のビーカー</b>にも、1ターンに1回イオンを入れられる（反応するイオンか、水溶液ができる・別の水溶液に変わるイオン。場所をふさぐだけのものは入れられない）。相手のビーカーを水溶液にして、自分の攻撃で壊せば+1点（相手に入れられてできたときは「できたとき」と有名な液の点はない）。気体を作る実験も1ターンに1回使える。イオン3つで<b>有名な液</b>ができると+1点（研究テーマなら+2点・★）。気体を作る実験（亜鉛粒・銅片・酸化マンガン(IV)）の材料は、<b>自分のビーカーに溶けているイオンだけ</b>（手札のイオンは使えない。2枚いるものは同じビーカーに2枚とも）。ビーカーから出たイオンは、カードの持ち主の捨て札へ。沈殿は<b>ろ過</b>（ビーカーをタップ、2J）で取りのぞける。`,
+        poly: `単量体を<b>つないで鎖</b>にする。手札の単量体は、新しく出すか、自分の鎖につなぐかを選ぶ（つなぐのは1ターンに<b>2つまで</b>。新しく出すのは数えない。Jはかからない）。研究市場の5枚のうち2枚は単量体。鎖の力と耐久は、つないだカードの合計で、実験台では1枚と数える。長さは6まで、<b>長さ5以上は計測+2点</b>。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に<b>水</b>（いらないカード）が入る（つないだあとの長さ−1枚：長さ2で1枚、3で2枚…）。切られて分かれた鎖（単量体1枚も）は、<b>次の持ち主のターンだけ攻撃が半分</b>（切り捨て。計測はもとの力）。壊れた鎖は、つながったまま捨て札へ行き、引いたら1枚の鎖として出せる。`,
         solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと、秩序相は<b>次の自分のターンまで耐久−2</b>（クエンチ）、導通は<b>次の相手のターンまで力−1</b>（キャリア凍結）。ダメージはない。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
         wave: `波カードを出すと<b>共鳴カウンター</b>が増え、【共鳴N】でN個使う（次のターンに残る・上限10・自分のターンのはじめに1減る）。1ターンに4つまで（1枚につき力・耐久それぞれ2まで）、カウンター1つで自分のカードの<b>力+1（このターン）</b>か<b>耐久+1（次の相手のターンの終わりまで）</b>にできる（カードをタップ）。共鳴で上げた力も計測に数える。`,
       },
@@ -8690,9 +8867,8 @@ var PhysicsApp = class {
   }
   // 無機：ビーカーの中のイオン（陽・陰で色を分ける）・沈殿・集気びんの気体・効果が消えている印
   inBadgeHTML(e) {
-    let t = e.bk
-      ? `<span class="inbk">${e.bk.i.map((e) => `<span class="inion ${IN_ION[e.k].sign > 0 ? `cat` : `an`}">${IN_ION[e.k].sym}</span>`).join(``)}${e.bk.p.map((e) => `<span class="inppt" title="沈殿：${IN_PPT[e.k].name}">▁${IN_PPT[e.k].name}</span>`).join(``)}</span>`
-      : ``;
+    // 中のイオン・沈殿は、ビーカーの絵の所に出す（IU.inMiniGlass）
+    let t = ``;
     return (
       t +
       (e.inJar ? `<span class="ubadge injar" title="集気びんの気体：${IN_GAS[e.inJar].name}">🫙${IN_GAS[e.inJar].name}</span>` : ``) +
@@ -8705,21 +8881,364 @@ var PhysicsApp = class {
     let t = this.game;
     if (!e.bk) return e.inJar ? `<div class="info">🫙 集気びんの中：${IN_GAS[e.inJar].name}（${escapeHTML(IN_GAS[e.inJar].text)}）</div>` : ``;
     let n = t.p(this.me),
-      r = [...new Set(n.hand.map((e) => getCard(e).fx?.ion).filter(Boolean))].filter((r) => t.inCanInsert(n, e, r)).map((r) => `<li>${escapeHTML(t.inPreview(n, e, r))}</li>`);
-    return `<div class="info">🧪 溶けているイオン：${e.bk.i.map((e) => IN_ION[e.k].sym).join(`・`) || `なし`}　沈殿：${e.bk.p.map((e) => IN_PPT[e.k].name).join(`・`) || `なし`}（入るのは3つまで）</div>${r.length ? `<div class="info">手札のイオンを入れると：<ul>${r.join(``)}</ul></div>` : ``}`;
+      op = e.owner !== this.me,
+      pp = e.bk.p.length ? `<div class="info">▼ 片づけ方：${e.bk.p.map((q) => `${IN_PPT[q.k].name}は${[IN_PPT[q.k].h && `H⁺`, IN_PPT[q.k].am && `アンモニア水`, `ろ過`].filter(Boolean).join(`・`)}`).join(`、`)}</div>` : ``,
+      none = !getCard(e.card).sol && !getCard(e.card).liq ? `<div class="info">${e.bk.i.length ? `水溶液になっていないので、壊しても点は入らない。` : `沈殿だけなので、攻撃されない。`}</div>` : ``,
+      rows = [...new Set(n.hand.map((e) => getCard(e).fx?.ion).filter(Boolean))]
+        .map((k) => {
+          let y = IU.inTry(t, n, e, k),
+            ev = y.ev[0];
+          if (op && !ev) return ``;
+          if (!t.inCanInsert(n, e, k) && !op && !ev) return `<div class="inli"><span>${IU.inIonPill(k)}</span><span>いっぱいで入らない</span><span></span></div>`;
+          let id = ev ? (ev.t === `p` ? `R:P:${ev.key}` : ev.t === `n` ? `R:N` : ev.t === `g` ? `R:G:${ev.gas}` : y.id) : y.id,
+            nm = ev && ev.t !== `h` ? (ev.t === `p` ? `${IN_PPT[ev.key].name}の沈殿` : ev.t === `n` ? `中和` : IN_GAS[ev.gas].name) : IU.inBkName(y.id, y.r.bk),
+            right = ev && ev.t !== `h` ? `<span class="intag ${ev.t === `n` ? `nn` : ev.t}">${ev.t === `n` ? (op ? `+1J` : `+2J`) : ev.t === `p` ? `沈殿` : `気体`}</span>` : y.card?.power != null ? `${IU.inMini(y.card.power, y.card.hp)}${y.liqPt ? ` <span class="intag pt">+${y.liqPt}点</span>` : ``}` : ``,
+            left = ev && ev.t !== `h` ? `<br><small>残り：${escapeHTML(IU.inBkName(y.id, y.r.bk))}</small>` : ``;
+          return `<button class="inli" ${id && !id.startsWith(`B:0`) && id !== `B:P` ? `data-a="inshow" data-v="${escapeHTML(id.startsWith(`B:`) ? (y.card?.liq ?? `R:S:${y.card?.sol}`) : id)}"` : ``}><span>${IU.inIonPill(k)}</span><span>→ <b class="lk">${escapeHTML(nm)}</b>${left}</span><span>${right}</span></button>`;
+        })
+        .join(``);
+    return `${pp}${none}<div class="info inadd"><b>手札のイオンを入れると</b>${rows || `<div>反応するイオンがない</div>`}</div>`;
+  }
+  // ---- 無機の反応表（対戦中）。指示 C の 7。開いたときの状態を覚えて「はじめから」で戻す ----
+  // 新しい情報（山札・相手の手札）を見たか：開いたとき（や出す前）の状態とくらべる
+  // 新しい情報を見たか：自分の山札が変わった（カードを引いた・上を見た）か、研究市場に新しいカードが出たか。
+  //   相手の手札は見えないので、くらべない
+  inInfoSeen(snap) {
+    if (!snap || !this.game) return !0;
+    let a = JSON.parse(snap),
+      s = this.game.s;
+    return JSON.stringify(s.players[this.me].deck) !== JSON.stringify(a.players[this.me].deck) || JSON.stringify(s.market) !== JSON.stringify(a.market);
+  }
+  canCancelNow() {
+    return !this.online && !this.inInfoSeen(this.actSnap);
+  }
+  rtCanAct() {
+    return this.isMyTurn() && !this.spectate && !this.rp && !this.pending;
+  }
+  rtOpen() {
+    let e = this.game,
+      p = e.p(this.me),
+      h = p.hand.map((c) => getCard(c).fx?.ion).filter(Boolean),
+      x = p.hand.some((c) => IU.inIsExp(getCard(c))),
+      q = p.field.some((u) => u.bk?.p.length);
+    ((this.rt = { g: e, tab: `now`, sub: h.length ? `ion` : x ? `ex` : q ? `pp` : `ion`, isub: `liq`, sel: h[0] ?? `H`, snap: this.isMyTurn() && !this.online ? JSON.stringify(e.s) : null, msg: `` }), this.render());
+  }
+  rtResetOk() {
+    let r = this.rt;
+    return !!r?.snap && !this.online && this.isMyTurn() && !this.pending && r.snap !== JSON.stringify(this.game.s) && !this.inInfoSeen(r.snap);
+  }
+  rtHTML(f) {
+    let e = this.game,
+      r = this.rt,
+      p = e.p(this.me),
+      act = this.rtCanAct(),
+      opp = e.opponents(p),
+      left = IU.inOppLeft(e, p),
+      hand = p.hand.map((c) => getCard(c).fx?.ion).filter(Boolean),
+      o = this.pending,
+      sc = ``;
+    if (r.tab === `now`) {
+      let ih = hand.length ? (hand.includes(r.sel) ? IU.inNowIonRows(e, p, r.sel) : []) : null,
+        xr = IU.inNowExpRows(e, p),
+        pr = IU.inNowPptRows(e, p),
+        cnt = { ion: ih?.length ?? 0, ex: xr.length, pp: pr.length };
+      sc = `<div class="rtsb">${[[`ion`, `イオン`], [`ex`, `実験`], [`pp`, `沈殿`]].map(([k, t]) => `<button data-a="rt" data-v="sub|${k}" aria-pressed="${r.sub === k}">${t} <b>${cnt[k]}</b></button>`).join(``)}</div><div class="rtcp">${
+        r.sub === `ion`
+          ? ih === null
+            ? `<p class="small">手札にイオンがない</p>`
+            : ih.join(``) || `<p class="small">手札の${IU.inS(r.sel)}を入れられる所がない</p>`
+          : r.sub === `ex`
+            ? xr.join(``) || `<p class="small">使える実験が手札にない</p>`
+            : pr.join(``) || `<p class="small">自分のビーカーに沈殿はない</p>`
+      }</div>`;
+    } else if (r.tab === `ion`) {
+      let n = IU.inByIonCounts(e, p, r.sel);
+      sc = `${IU.inIonChips(e, p, r.sel)}<div class="rtsb">${[[`liq`, `有名な液`], [`sol`, `水溶液`], [`rx`, `反応`]].map(([k, t]) => `<button data-a="rt" data-v="isub|${k}" aria-pressed="${r.isub === k}">${t} <b>${n[k][0]}/${n[k][1]}</b></button>`).join(``)}</div><div class="rtcp rtci">${IU.inByIon(e, p, r.sel, r.isub).join(``) || `<p class="small">なし</p>`}</div>`;
+    } else sc = `${IU.inGridHTML(p)}<p class="small rtnote">金色は手札にあるイオン。押すとカードが出る。</p>`;
+    let mid = o && o.kind === `target` ? this.bigPromptHTML(o) : r.msg ? `<div class="rtmsg">${escapeHTML(r.msg)}</div>` : !act ? `<div class="rtmsg dim">${this.spectate ? `観戦中（見るだけ）` : this.isMyTurn() ? `` : `相手のターン（見るだけ）`}</div>` : ``,
+      hh = p.hand
+        .map((c, i) => {
+          let k = getCard(c).fx?.ion;
+          return k
+            ? miniCardHTML(c, { cls: `rth${k === r.sel ? ` rtsel` : ``}`, attrs: `data-a="rt" data-v="sel|${k}"` }).replace(/<\/div>$/, `${IU.inIonDots(k)}</div>`)
+            : miniCardHTML(c, { cls: `rth`, attrs: `data-a="hand" data-v="${i}" data-hand="${i}"` });
+        })
+        .join(``);
+    return `<div class="rtov" id="rtov"><div class="rttop"><b>🧪 反応表</b><span class="rtst">${p.J}J・${p.dp}点</span><span class="rtbtns"><button class="btn sub" data-a="rt" data-v="reset" ${this.rtResetOk() ? `` : `disabled`}>↺ はじめから</button><button class="btn gold" data-a="rt" data-v="close">✕ 閉じる</button></span></div>
+      <div class="rtfl"><div class="rtlab">相手の実験台</div><div class="rtrow">${e.cur === p ? `<div class="rtct"><span>イオン<b>あと${left.ion}回</b></span><span>実験<b>あと${left.exp}回</b></span></div>` : ``}${opp.flatMap((q) => q.field.map(f)).join(``) || `<span class="small">（空）</span>`}</div>
+      <div class="rtlab">自分の実験台</div><div class="rtrow">${p.field.map(f).join(``) || `<span class="small">（空）</span>`}</div></div>
+      <div class="rtmid">${mid}</div>
+      <div class="rtsh"><div class="rttabs">${[[`now`, `今できる`], [`ion`, `イオンから`], [`all`, `表`]].map(([k, t]) => `<button data-a="rt" data-v="tab|${k}" aria-selected="${r.tab === k}">${t}</button>`).join(``)}</div><div class="rtsc${r.tab === `ion` ? ` fx` : ``}">${sc}</div></div>
+      <div class="rthand"><span class="rtlab">手札</span><div class="rthh">${hh || `<span class="small">（なし）</span>`}</div></div></div>`;
+  }
+  // カードを出して、閉じたら前の画面に戻す
+  inShowCard(id, acts = ``, hs = {}) {
+    let prev = this.modal ? { m: this.modal, h: this.modalHandlers } : null,
+      back = () => (prev ? this.openModal(prev.m, prev.h) : this.closeModal()),
+      c = getCard(id);
+    this.openModal(
+      `<div class="sheet incardsheet">${cardHTML(id)}${c.fx?.ion ? this.inIonFace(c.fx.ion) : ``}${acts}<div class="acts"><button class="btn sub" data-a="inback">閉じる</button></div></div>`,
+      { ...hs, inback: back },
+    );
+  }
+  // 反応表の行・マス・ボタン
+  rtAct(v) {
+    let e = this.game,
+      r = this.rt,
+      p = e?.p(this.me),
+      [k, a, b] = v.split(`|`);
+    if (this.dexRt && !(this.screen === `battle` && r)) {
+      let x = this.dexRt;
+      if (k === `show`) {
+        let id = IU.inKeyCard(a + (b ? `:${b}` : ``));
+        return id && this.inShowCard(id);
+      }
+      k === `tab` ? (x.tab = a) : k === `ion` ? (x.sel = a) : k === `isub` && (x.isub = a);
+      return this.dexRtOpen();
+    }
+    if (!r) return;
+    let draw = (s0) => (s0 && document.querySelector(`.rtsc`) && (document.querySelector(`.rtsc`).scrollTop = 0), this.render());
+    if (k === `close`) return ((this.rt = null), this.render());
+    if (k === `reset`) return this.rtResetOk() && ((e.s = JSON.parse(r.snap)), (this.undoSnap = null), (r.msg = `開いたときの状態に戻した`), this.render());
+    if (k === `tab`) return ((r.tab = a), draw(1));
+    if (k === `sub`) return ((r.sub = a), draw(1));
+    if (k === `isub`) return ((r.isub = a), draw(1));
+    if (k === `ion`) return ((r.sel = a), draw(1));
+    if (k === `sel`) {
+      let h = p.hand.some((c) => getCard(c).fx?.ion === a);
+      return ((r.sel = a), (r.sub = `ion`), r.tab === `all` && (r.tab = h ? `now` : `ion`), h || (r.tab = `ion`), draw(1));
+    }
+    let can = this.rtCanAct();
+    if (k === `show`) {
+      let RT = can ? IU.inReach(e, p) : {},
+        w = RT[a + (b ? `:${b}` : ``)] ?? [],
+        key = a + (b ? `:${b}` : ``),
+        id = IU.inKeyCard(key);
+      if (!id) return;
+      if (key.startsWith(`G:`) && !(e.inOn() && can)) return this.inShowCard(id);
+      let mn = w.length ? w[0].seq.length : 0,
+        ws = w.filter((x) => x.seq.length === mn).slice(0, 3);
+      if (!can) return this.inShowCard(id);
+      if (!ws.length) {
+        let st = IU.inStatus(e, p, RT, key, IU.inKeyIons(key));
+        return this.inShowCard(id, `<p class="rtno">出せない：${escapeHTML(st.t)}</p>`);
+      }
+      return this.rtWays(id, ws.map((x) => ({ t: IU.inWayText(e, p, x), go: () => this.rtPlace(x) })), `出す`);
+    }
+    if (!can) return;
+    if (k === `put`) {
+      let u = e.findUnit(Number(a)),
+        t = IU.inTry(e, p, u, b),
+        ev = t.ev[0],
+        id = ev ? (ev.t === `p` ? `R:P:${ev.key}` : ev.t === `n` ? `R:N` : ev.t === `g` ? `R:G:${ev.gas}` : t.id) : t.id;
+      return this.rtWays(id ?? IN_ION[b].id, [{ t: IU.inWayText(e, p, { tg: u.uid, seq: [b] }), go: () => this.rtPlace({ tg: u.uid, seq: [b] }) }], `出す`);
+    }
+    if (k === `pair`) {
+      let [c, n] = IN_ION[a].sign > 0 ? [a, b] : [b, a];
+      return this.rtWays(`R:S:${c}+${n}`, [{ t: IU.inWayText(e, p, { tg: `new`, seq: [a, b] }), go: () => this.rtPlace({ tg: `new`, seq: [a, b] }) }], `出す`);
+    }
+    if (k === `exp`) {
+      let ci = Number(a),
+        ws = IU.inExpWays(e, p, ci);
+      return this.rtWays(
+        p.hand[ci],
+        ws.map((x) => ({ t: x.t, s: x.s, no: x.no, go: () => this.rtExp(p.hand[ci], x) })),
+        `出す`,
+        ws.length ? `` : `<p class="rtno">今は使える所がない（使うと、材料がなければ1枚引くだけ）</p>`,
+      );
+    }
+    if (k === `ppt`) {
+      let u = e.findUnit(Number(a)),
+        ws = IU.inPptWays(e, p, u);
+      return this.rtWays(
+        `R:P:${u.bk.p[0].k}`,
+        ws.map((x) => ({ t: x.t, s: x.s, no: x.no, go: () => this.rtPpt(u, x.k) })),
+        `片づける`,
+        u.bk.p.length > 1 ? `<div class="rtppts">${u.bk.p.slice(1).map((q) => miniCardHTML(q.k === `lime` ? `I21` : `R:P:${q.k}`, { cost: !1 })).join(``)}</div>` : ``,
+      );
+    }
+  }
+  // カードと、入れ方（使い方）の選択肢と「出す」
+  rtWays(id, ws, go, extra = ``) {
+    let ok = ws.filter((x) => !x.no),
+      first = ws.indexOf(ok[0]);
+    this.rtGo = ws;
+    this.inShowCard(
+      id,
+      `${extra}${ws.length ? `<div class="rtway">${ws.length > 1 ? `${go === `片づける` ? `片づけ方` : `入れ方・使い方`}を選ぶ` : `入れ方・使い方`}${ws.map((x, i) => `<label class="${x.no ? `no` : ``}"><input type="radio" name="rtw" value="${i}" ${x.no ? `disabled` : ``} ${i === first ? `checked` : ``}><span><b>${escapeHTML(x.t)}</b>${x.s ? `<br><small>${x.s}</small>` : ``}${x.no ? `<br><small>${escapeHTML(x.no)}</small>` : ``}</span></label>`).join(``)}</div>` : ``}${ok.length ? `<button class="btn gold rtgo" data-a="rtgo">${go}</button>` : ``}`,
+      {
+        rtgo: () => {
+          let i = Number(document.querySelector(`[name=rtw]:checked`)?.value ?? first);
+          let w = this.rtGo?.[i];
+          w && !w.no && (this.closeModal(), w.go());
+        },
+      },
+    );
+  }
+  // 起きたことを短く出す（自分の記録の新しい分）
+  async rtRun(fn) {
+    let e = this.game,
+      n = e.s.log.length;
+    this.rt && (this.rt.msg = ``);
+    try {
+      await fn();
+    } finally {
+      this.inAuto = null;
+    }
+    let t = e.s.log.slice(n).filter((x) => x.player === this.me).map((x) => x.text);
+    this.rt && ((this.rt.msg = t.slice(-3).join(`。`)), this.render());
+  }
+  // 手札のイオンを順に入れる（1枚ずつ。新しいビーカーなら2枚目からはそのビーカーへ）
+  rtPlace(w) {
+    return this.rtRun(async () => {
+      let e = this.game,
+        p = e.p(this.me),
+        tg = w.tg;
+      for (let k of w.seq) {
+        let hi = p.hand.findIndex((c) => getCard(c).fx?.ion === k);
+        if (hi < 0) break;
+        let before = new Set(p.field.map((u) => u.uid)),
+          want = tg === `new` ? null : tg;
+        this.inAuto = { kind: `in_ion`, pick: (l, ids) => ids.indexOf(want) };
+        await this.playCard(hi);
+        if (tg === `new`) {
+          let nu = p.field.find((u) => !before.has(u.uid));
+          if (!nu) break;
+          tg = nu.uid;
+        }
+      }
+    });
+  }
+  rtExp(cid, x) {
+    return this.rtRun(async () => {
+      let e = this.game,
+        p = e.p(this.me),
+        hi = p.hand.indexOf(cid);
+      if (hi < 0) return;
+      x.lime !== void 0 ? (this.inAuto = { kind: `target`, uid: x.lime }) : (this.inAuto = { kind: `in_gas`, pick: (l) => l.indexOf(e.inGasLabel(x.o)) });
+      await this.playCard(hi);
+    });
+  }
+  rtPpt(u, k) {
+    if (k === `h`) return this.rtPlace({ tg: u.uid, seq: [`H`] });
+    if (k === `f`) return this.rtRun(() => this.doOrSend({ t: `inf`, u: u.uid }, async () => this.game.inFilter(u.uid)));
+    return this.rtRun(async () => {
+      let p = this.game.p(this.me),
+        hi = p.hand.findIndex((c) => (getCard(c).fx?.play ?? []).some((a) => a[0] === `in_ammonia`));
+      hi >= 0 && ((this.inAuto = { kind: `target`, uid: u.uid }), await this.playCard(hi));
+    });
+  }
+  // 図鑑：無機の「反応でできるもの」（カードではない。数えない）と、見るだけの反応表
+  inDexHTML() {
+    return `<h3 class="dexsub" style="--fc:var(--f-inorg)">反応でできるもの（カードではないので、数には入りません）</h3><button class="btn" style="width:100%;margin:2px 0 8px" data-a="dexrt">🧪 反応表を開く</button>${IU.inDexGroups()
+      .map(([t, a]) => `<h3 class="dexsub">${t}（${a.length}）</h3><div class="listgrid">${a.map((id) => `<div class="dexwrap">${miniCardHTML(id, { cost: !1, attrs: `data-a="inshow" data-v="${id}"` })}</div>`).join(``)}</div>`)
+      .join(``)}`;
+  }
+  dexRtHTML() {
+    let r = this.dexRt,
+      n = IU.inByIonCounts(null, null, r.sel);
+    return `<div class="sheet dexrt"><h2>🧪 反応表</h2><div class="rttabs">${[[`all`, `表`], [`ion`, `イオンから`]].map(([k, t]) => `<button data-a="rt" data-v="tab|${k}" aria-selected="${r.tab === k}">${t}</button>`).join(``)}</div><div class="rtsc">${
+      r.tab === `all`
+        ? `${IU.inLegend()}<div style="overflow-x:auto">${IU.inGridHTML(null, !0)}</div><p class="small">マスを押すとカードが出ます。</p>`
+        : `${IU.inIonChips(null, null, r.sel)}<div class="rtsb">${[[`liq`, `有名な液`], [`sol`, `水溶液`], [`rx`, `反応`]].map(([k, t]) => `<button data-a="rt" data-v="isub|${k}" aria-pressed="${r.isub === k}">${t} <b>${n[k][1]}</b></button>`).join(``)}</div>${IU.inByIon(null, null, r.sel, r.isub).join(``)}`
+    }</div><div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`;
+  }
+  dexRtOpen() {
+    ((this.dexRt ??= { tab: `all`, sel: `H`, isub: `liq` }), this.openModal(this.dexRtHTML(), { close: () => ((this.dexRt = null), this.closeModal()) }));
+  }
+  // 入れ先を選んでいるときの、理由のひとこと（設定で消せる）と、練習対戦だけのひとこと（「Cu²⁺をねらうならS²⁻」）
+  inPendNote(n) {
+    let e = this.game;
+    if (n.purpose !== `in_ion` || !e) return ``;
+    let why = (n.whys ?? []).map((w) => `<div class="small inwhy1">ⓘ ${escapeHTML(w)}</div>`).join(``);
+    let k = e.inIonCard,
+      p = e.p(this.me),
+      hand = [...new Set(p.hand.map((c) => getCard(c).fx?.ion).filter(Boolean))],
+      out = ``;
+    if (this.tut)
+      for (let u of n.cands) {
+        let cs = inCands(u.bk, k);
+        if (cs.length < 2 || !cs[1].x) continue;
+        let want = cs[1].x.k,
+          alt = hand.find((h) => h !== k && inCands(u.bk, h)[0]?.x?.k === want);
+        alt && (out = `<div class="small inhint2">💡 ${IN_ION[want].sym}をねらうなら${IN_ION[alt].sym}</div>`);
+      }
+    return why + out;
+  }
+  // 無機：入れ先を選んでいるとき、選んだイオンのカード（下の案内）から、各ビーカーの「反応」のイオンへ線を引く（設計の10の2）
+  inLines() {
+    document.getElementById(`inlines`)?.remove();
+    if (this.pending?.purpose !== `in_ion`) return;
+    let s = document.querySelector(`.bigprompt .bpcard`),
+      ts = [...document.querySelectorAll(`[data-a=unit] .inio.mk.go, [data-a=unit] .inpp.mk.go`)];
+    if (!s || !ts.length) return;
+    let a = s.getBoundingClientRect(),
+      x0 = a.left + a.width / 2,
+      y0 = a.top,
+      ns = `http://www.w3.org/2000/svg`,
+      v = document.createElementNS(ns, `svg`);
+    ((v.id = `inlines`), v.setAttribute(`width`, innerWidth), v.setAttribute(`height`, innerHeight));
+    for (let t of ts) {
+      let b = t.getBoundingClientRect(),
+        x1 = b.left + b.width / 2,
+        y1 = b.top + b.height / 2;
+      if (y1 < 0 || y1 > innerHeight) continue;
+      let l = document.createElementNS(ns, `line`);
+      let d = Math.hypot(x1 - x0, y1 - y0) || 1,
+        rr = Math.max(b.width, b.height) / 2 + 5;
+      (l.setAttribute(`x1`, x0), l.setAttribute(`y1`, y0), l.setAttribute(`x2`, x1 - ((x1 - x0) * rr) / d), l.setAttribute(`y2`, y1 - ((y1 - y0) * rr) / d), v.appendChild(l));
+      let c = document.createElementNS(ns, `circle`);
+      (c.setAttribute(`cx`, x1), c.setAttribute(`cy`, y1), c.setAttribute(`r`, Math.max(b.width, b.height) / 2 + 5), v.appendChild(c));
+    }
+    document.body.appendChild(v);
+  }
+  // 無機：イオンのカードの下の説明の欄（「水溶液にすると」「反応」など。手札にあるイオンとの組を先に）
+  inIonFace(k, live = !0) {
+    let g = this.game,
+      h = g && g.p(this.me) ? g.p(this.me).hand.map((c) => getCard(c).fx?.ion).filter(Boolean) : [];
+    return `<div class="inionx">${IU.inIonFaceHTML(k, h, live)}</div>`;
+  }
+  // 長押し・マウスを乗せたときの大きいカード（ビーカーは今の中身、イオンは反応の一覧つき）
+  bigFor(el) {
+    let e = this.game;
+    if (e && el.dataset.a === `unit`) {
+      let u = e.findUnit(Number(el.dataset.v));
+      if (u?.bk) return IU.inLiveCardHTML(e, u, cardHTML);
+    }
+    let c = el.dataset.id && getCard(el.dataset.id);
+    return c?.fx?.ion ? cardHTML(c.id) + this.inIonFace(c.fx.ion, !1) : null;
   }
   // 高分子：実験台の鎖の丸・長さの札・そろい・架橋。つなぐ先を選んでいるときは、つないだあとの長さと力/耐久も出す
   polyBadgeHTML(e) {
     let t = this.game,
       n = e.chain,
-      r = this.pending?.purpose === `poly_link` || this.pending?.purpose === `in_ion` ? this.pending.preview?.[e.uid] : null;
+      r = this.pending?.purpose === `poly_link` || this.pending?.purpose === `in_ion` || this.pending?.purpose === `in_gas` ? this.pending.preview?.[e.uid] : null;
     return (
       (n ? polyDotsHTML(n, { xl: e.xl, block: e.block, matched: t.polyMatchedNow(e), long: t.polyLongLen(e) }) : ``) +
-      (r ? `<span class="polyprev">${escapeHTML(r)}</span>` : ``) +
+      (r ? `<span class="polyprev${e.bk ? ` inprev` : ``}">${escapeHTML(r)}</span>` : ``) +
       (e.noLink ? `<span class="ubadge pstop" title="連鎖停止：次のターン、つなげない">⛔</span>` : ``) +
       (e.cf ? `<span class="ubadge pcf" title="炭素繊維：切られない・受けるダメージ−1">炭</span>` : ``) +
-      ((e.polyRedT ?? 0) > 0 ? `<span class="ubadge pplast" title="可塑剤：受けるダメージ−1">柔</span>` : ``)
+      ((e.polyRedT ?? 0) > 0 ? `<span class="ubadge pplast" title="可塑剤：受けるダメージ−1">柔</span>` : ``) +
+      this.polyHalfBadge(e) +
+      (e.cutE?.l ? `<span class="pcut l" title="切れた端"></span>` : ``) +
+      (e.cutE?.r ? `<span class="pcut r" title="切れた端"></span>` : ``)
     );
+  }
+  // 高分子：切られて分かれた鎖の「攻撃2」の札（力の丸のすぐ上。次の持ち主のターンの終わりまで）
+  polyHalfLeft(e) {
+    let t = this.game;
+    return e.polyHalf !== void 0 && (t.p(e.owner).turns < e.polyHalf || t.polyHalfOn(e));
+  }
+  polyHalfBadge(e) {
+    if (!this.polyHalfLeft(e)) return ``;
+    let v = Math.floor(this.game.power(e) / 2);
+    return `<span class="phalf" title="切られたので、次の自分のターンは攻撃が半分">${v > 0 ? `攻撃${v}` : `攻撃できない`}</span>`;
+  }
+  polyHalfNote(e) {
+    if (!this.polyHalfLeft(e)) return ``;
+    let t = this.game,
+      w = t.polyHalfOn(e) ? `このターン` : `次の自分のターン`;
+    return `<p class="small phalfnote">切られたので、${w}は攻撃が半分（${Math.floor(t.power(e) / 2)}）。計測は力${t.power(e)}のまま入る</p>`;
   }
   // 高分子：タップした鎖の、つながっているカード（順番）と、力・耐久の内わけ
   polyDetailHTML(e) {
@@ -9102,6 +9621,10 @@ var PhysicsApp = class {
       (clearSavedGame(), this.render());
       return;
     }
+    if (savedGameOff(e)) {
+      this.render();
+      return;
+    }
     let t = e.tier ?? DIFFICULTY_TO_LEVEL[e.level] ?? 4;
     ((this.setup = { ...this.setup, players: e.players, level: e.level, tier: t }),
       (this.cpuFace = new Map(e.faces ?? [])));
@@ -9449,7 +9972,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-25 08:30`,
+          build: `2026-12-25 15:16`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -9976,10 +10499,11 @@ var PhysicsApp = class {
     if (this.busy || this.pending) return;
     let r = JSON.stringify(n.s);
     this.busy = !0;
+    this.actSnap = r;
     try {
       (await e(), (this.undoSnap = t && n.t.buys === 0 && !n.t.researched ? r : null));
     } catch (e) {
-      this.toast(escapeHTML(e.message));
+      e.message === `__cancel` ? ((n.s = JSON.parse(r)), (this.pending = null), (this.inAuto = null)) : this.toast(escapeHTML(e.message));
     } finally {
       ((this.busy = !1), this.saveGame(), this.render());
     }
@@ -10087,9 +10611,12 @@ var PhysicsApp = class {
         !this.pending &&
         ![`entropy`, `junk`, `paper`].includes(i.type) &&
         !(i.fx.play?.[0]?.[0] === `discard` && n.hand.length <= 1) &&
-        !t.usedOnceAlready(n, r),
+        !t.usedOnceAlready(n, r) &&
+        !t.playBlock(n, r),
       o = t.usedOnceAlready(n, r)
         ? `1試合に1回までのカードです。この試合ではもう使いました。`
+        : t.playBlock(n, r)
+        ? `今は出せません：${t.playBlock(n, r)}。`
         : i.type === `junk`
           ? `いらないカードは出せません。「削る」（2J）で外せます。`
           : i.type === `entropy`
@@ -10114,7 +10641,7 @@ var PhysicsApp = class {
             ? `<p class="small">✂ <b>削る（2J）</b>：このいらないカードをデッキから取り除けます（1ターンに1回）。</p>`
             : ``;
     this.openModal(
-      `<div class="sheet">${cardHTML(r)}${this.st.gloss ? cardGlossaryHTML(r) : ``}${a ? this.tempCardPreviewHTML(i) : ``}<p class="small">${o}</p>${u}<div class="acts">${a ? `<button class="btn" data-a="doplay">出す</button>` : ``}${this.isMyTurn() && t.s.params.keepOne && r !== `ENT` && getCard(r).type !== `junk` ? `<button class="btn sub" data-a="dokeep">📌 ${this.keepId === r ? `残すのをやめる` : `次のターンに残す`}</button>` : ``}${l ? `<button class="btn sub" data-a="dotrash">✂ 削る（2J）</button>` : ``}
+      `<div class="sheet">${cardHTML(r)}${i.fx?.ion ? this.inIonFace(i.fx.ion) : ``}${this.st.gloss ? cardGlossaryHTML(r) : ``}${a ? this.tempCardPreviewHTML(i) : ``}<p class="small">${o}</p>${u}<div class="acts">${a ? `<button class="btn" data-a="doplay">出す</button>` : ``}${this.isMyTurn() && t.s.params.keepOne && r !== `ENT` && getCard(r).type !== `junk` ? `<button class="btn sub" data-a="dokeep">📌 ${this.keepId === r ? `残すのをやめる` : `次のターンに残す`}</button>` : ``}${l ? `<button class="btn sub" data-a="dotrash">✂ 削る（2J）</button>` : ``}
       <button class="btn sub" data-a="close">閉じる</button></div></div>`,
       {
         doplay: () => {
@@ -10326,9 +10853,9 @@ var PhysicsApp = class {
           : ``;
     c = this.phaseInfoHTML(n, o) + this.inInfoHTML(n) + c;
     this.openModal(
-      `<div class="sheet"><p class="small">${escapeHTML(o)}の実験台${n.dmg ? `（このターンのダメージ ${n.dmg}）` : ``}</p>${cardHTML(n.chain ? polyChainId(n.chain) : withGroups(n.card, n.grps), { power: t.power(n), hp: t.hp(n) })}${this.polyDetailHTML(n)}${c}${this.st.gloss ? cardGlossaryHTML(n.card) : ``}
-      <div class="acts">${i.join(``)}<button class="btn sub" data-a="close">閉じる</button></div></div>`,
-      a,
+      `<div class="sheet"><p class="small">${escapeHTML(o)}の実験台${n.dmg ? `（このターンのダメージ ${n.dmg}）` : ``}</p>${n.bk ? IU.inLiveCardHTML(t, n, cardHTML) : cardHTML(n.chain ? polyChainId(n.chain) : withGroups(n.card, n.grps), { power: t.power(n), hp: t.hp(n) })}${this.polyDetailHTML(n)}${this.polyHalfNote(n)}${c}${this.st.gloss ? cardGlossaryHTML(n.card) : ``}
+      <div class="acts">${i.join(``)}${n.bk || t.inOn?.() ? `<button class="btn sub" data-a="rtfrom">🧪 反応表で見る</button>` : ``}<button class="btn sub" data-a="close">閉じる</button></div></div>`,
+      { ...a, rtfrom: () => (this.closeModal(), this.rtOpen()) },
     );
   }
   async chooseAttack(e) {
@@ -10867,7 +11394,7 @@ var PhysicsApp = class {
   showNews() {
     (markNewsRead(),
       this
-        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${escapeHTML(e.title)}</h3><ul>${e.items.map((e) => `<li>${escapeHTML(e)}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}${e.page === `org` ? `<button class="btn sub" data-a="neworg">⌬ 有機の説明を見る</button>` : ``}${e.page === `poly` ? `<button class="btn sub" data-a="newpoly">⛓ 高分子の説明を見る</button>` : ``}</div>`).join(``)}
+        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${escapeHTML(e.title)}</h3><ul>${e.items.map((e) => `<li>${escapeHTML(e)}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}${e.page === `org` ? `<button class="btn sub" data-a="neworg">⌬ 有機の説明を見る</button>` : ``}${e.page === `poly` ? `<button class="btn sub" data-a="newpoly">⛓ 高分子の説明を見る</button>` : ``}${e.page === `inorg` ? `<button class="btn sub" data-a="newinorg">⚗ 無機の説明を見る</button>` : ``}</div>`).join(``)}
       <div class="acts"><button class="btn sub" data-a="newsreform">🆕 大改革の説明を見る</button><button class="btn" data-a="close">とじる</button></div></div>`),
       this.screen === `home` && setTimeout(() => this.render(), 0));
   }
@@ -11061,8 +11588,14 @@ var PhysicsApp = class {
                                   ? `<b>手札に戻す</b>相手の粒子をタップしてください。`
                                   : n.purpose === `in_ion`
                                   ? `<b>入れる</b>ビーカーをタップ（光っているものだけ）。新しく置くときは「新しいビーカー」。`
+                                  : n.purpose === `in_gas`
+                                  ? `<b>材料を使う</b>ビーカーをタップ（光っているものだけ）。自分のビーカーなら気体ができ、相手のビーカーなら材料が消えて1枚引く。`
                                   : n.purpose === `in_shield`
                                   ? `<b>耐久を+${c}する</b>自分のカードをタップしてください。`
+                                  : n.purpose === `tmp_hp_grp`
+                                  ? `<b>耐久を+1する</b>、官能基の付いた自分の物質をタップしてください（次の相手のターンの終わりまで）。`
+                                  : n.purpose === `tmp_hp_chain`
+                                  ? `<b>耐久を+する</b>自分の鎖をタップしてください（長さ2〜3は+1、長さ4以上は+2。次の相手のターンの終わりまで）。`
                                   : n.purpose === `in_rm`
                                   ? `<b>沈殿を取りのぞく</b>自分のビーカーをタップしてください。`
                                   : n.purpose === `in_lime`
@@ -11144,7 +11677,7 @@ var PhysicsApp = class {
                                                                                 : `効果の対象にするカードをタップしてください。`,
       u = i ? `やめる` : n.purpose === `poly_link` ? `新しく出す` : n.purpose === `in_ion` ? `新しいビーカー` : `選ばない`;
     return `<div class="bigprompt ${n.kind === `hand` ? `top` : `bottom`}">${o ? `<div class="bpcard">${miniCardHTML(o.id, { cost: !1 })}</div>` : ``}<div class="bptext"><div class="bptitle">${o ? `「${escapeHTML(o.name)}」${n.purpose === `poly_link` ? `をつなぐ` : n.purpose === `in_ion` ? `を入れる` : `の${i ? `攻撃` : `効果`}`}` : `選んでください`}</div>
-      ${o && !i ? `<div class="bpfx">${escapeHTML(o.text)}</div>` : ``}<div class="bpwhat">👉 ${l}</div></div>${n.kind === `hand` && n.purpose === `discard` ? `` : `<button class="btn sub" data-a="skip">${n.kind === `hand` && n.purpose === `discard_pre` ? `← 戻る` : u}</button>`}</div>`;
+      ${o && !i ? `<div class="bpfx">${escapeHTML(o.text)}</div>` : ``}<div class="bpwhat">👉 ${l}${n.purpose === `in_ion` || this.rt ? this.inPendNote(n) : ``}</div></div><div class="bpbtns">${(n.kind === `hand` && n.purpose === `discard`) || n.noNew ? `` : `<button class="btn sub" data-a="skip">${n.kind === `hand` && n.purpose === `discard_pre` ? `← 戻る` : u}</button>`}${n.cancel ? `<button class="btn sub" data-a="pcancel">やめる</button>` : ``}</div></div>`;
   }
   firePop(e, t) {
     if (this.autoAll || this.online?.replaying) return;
@@ -11205,6 +11738,8 @@ var PhysicsApp = class {
                             ? orgPageHTML()
                             : this.screen === `poly`
                             ? polyPageHTML()
+                            : this.screen === `inorg`
+                            ? inorgPageHTML()
                             : this.battleHTML(),
       t =
         this.screen !== `home` && this.screen !== `battle`
@@ -11276,6 +11811,8 @@ var PhysicsApp = class {
       ((this.modal = `<div class="sheet" data-nodismiss>${n ? `<div class="bpcard" style="display:flex;justify-content:center">${miniCardHTML(n.id, { cost: !1 })}</div><h2>「${escapeHTML(n.name)}」の効果</h2><p class="small">${escapeHTML(n.text)}</p>` : `<h2>相手を選ぶ</h2>`}<p>👉 <b>${this.pending.purpose === `junk` ? `いらないカードを渡す相手` : this.pending.purpose === `ent` || this.pending.purpose === `entropy` ? `エントロピーを移す相手` : this.pending.purpose === `cool` ? `冷やす相手` : this.pending.purpose === `heat` ? `温める相手` : `効果の相手`}</b>を選んでください。</p>${this.pending.purpose === `cool` || this.pending.purpose === `heat` ? this.pending.cands.map((t) => `<p class="small"><b>${escapeHTML(e.p(t).name)}</b></p>` + this.previewListHTML(e.phasePreview(e.s.temp, e.p(t), this.pending.purpose === `cool` ? -3 : 3))).join(``) : ``}<div class="acts">${t}</div></div>`),
         this.renderModal());
     }
+    // 無機：入れ先を選んでいるときの線（描き終わってから、場所を測る）
+    requestAnimationFrame(() => this.inLines());
   }
   opt(e, t, n, r) {
     return `<button class="${r ? `on` : ``}" data-a="${e}" data-v="${t}">${n}</button>`;
@@ -11362,7 +11899,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-25 08:30</p></div>`;
+      <p class="small verline">版：2026-12-25 15:16</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -11866,7 +12403,7 @@ var PhysicsApp = class {
                         })
                         .join(``)
                     : ``
-                }${c.length ? `<h3 class="dexsub">§ 法則（${c.length}）：時代の法則の候補</h3><div class="listgrid">${c.map(d).join(``)}</div>` : ``}`
+                }${c.length ? `<h3 class="dexsub">§ 法則（${c.length}）：時代の法則の候補</h3><div class="listgrid">${c.map(d).join(``)}</div>` : ``}${a === `inorg` ? this.inDexHTML() : ``}`
               : ``;
           })
           .join(``);
@@ -12012,7 +12549,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-25 08:30（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-25 15:16（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -12134,7 +12671,7 @@ var PhysicsApp = class {
             (g ? `<span class="magtag mpw" title="引き合いで力+${g}">+${g}</span>` : ``) +
             (_ ? `<span class="magtag mhp" title="反発で耐久+${_}">+${_}</span>` : ``);
         // 有機：官能基が付いていれば、名前は付いた名前だけ（エタノールなど）
-        return miniCardHTML(t.chain ? polyChainId(t.chain) : withGroups(t.card, t.grps), {
+        let mc = miniCardHTML(t.chain ? polyChainId(t.chain) : withGroups(t.card, t.grps), {
           cost: !1,
           power: getCard(t.card).power === null ? null : e.power(t),
           hp: e.hp(t),
@@ -12151,6 +12688,18 @@ var PhysicsApp = class {
             (i && this.st.motion ? ` hit` : ``),
           attrs: `data-a="unit" data-v="${t.uid}"`,
         }).replace(/<\/div>$/, `${h}${v}</div>`);
+        // 無機：ビーカーの絵の所に、溶けているイオン・沈殿・空きをいつも出す（入れる先を選んでいるときは「反応」「2番目」の札）
+        if (t.bk) {
+          let mk = {};
+          if (o?.purpose === `in_ion` && c.has(t.uid)) {
+            let cs = inCands(t.bk, e.inIonCard);
+            cs.length > 1 && cs.slice(0, 2).forEach((x, j) => (mk[x.t === `h` ? `p` + x.j : x.j] = j ? `2番目` : `反応`));
+            // 反応しないで入るときは、入る空きを点線で光らせる（設計の10の6）
+            cs.length || (mk.fill = e.inIonCard);
+          }
+          mc = IU.inMiniGlass(e, t, mc, this.me, mk);
+        }
+        return mc;
       },
       m = e.s.players.filter((e) => e.idx !== this.me),
       h = (e) => e.field.some((e) => c.has(e.uid)),
@@ -12289,13 +12838,16 @@ var PhysicsApp = class {
             h =
               ![`entropy`, `junk`, `paper`].includes(m.type) &&
               !(isUnitCard(m) && i.field.length >= e.fieldCap()) &&
-              !e.usedOnceAlready(i, t),
+              !e.usedOnceAlready(i, t) &&
+              !e.playBlock(i, t),
             g = a && !o ? (h ? ` can` : ` dim`) : ``,
             _ = this.keepId === t && (l > 1 || i.hand.indexOf(t) === c),
             v = miniCardHTML(t, {
               cls: (d ? `pick ` : ``) + (this.liftHand === c ? `lift` : ``) + g + (_ ? ` kept` : ``),
               attrs: `data-a="hand" data-v="${c}" data-hand="${c}" draggable="${a && !o && !isTouchOnly}"`,
             });
+          // 無機：手札のイオンは、沈殿・中和・気体の印と数
+          m.fx?.ion && (v = v.replace(/<\/div>$/, `${IU.inIonDots(m.fx.ion)}</div>`));
           return l > 1 ? v.replace(/<\/div>$/, `<div class="stackn">×${l}</div></div>`) : v;
         })
         .join(``),
@@ -12345,7 +12897,7 @@ var PhysicsApp = class {
       pe +
       this.tutHTML() +
       `<div class="battle">
-      <div class="hud"><span class="pill">${e.s.round + 1}周目</span>${this.online?.timeLimit ? `<span class="pill tlimit" id="tlimit">⏱</span>` : ``}${this.online && this.online.myIdx >= 0 ? `<button class="pill awaybtn${this.online.away.has(this.online.myIdx) ? ` on` : ``}" data-a="away" title="${this.online.away.has(this.online.myIdx) ? `もどったら押す（移動中の表示を消す）` : `相手に「移動中」と知らせる`}">${this.online.away.has(this.online.myIdx) ? `🚶移動中` : `🚶`}</button>` : ``}<span class="pill law" data-a="${e.s.law ? `lawcard` : `status`}">${T}</span>${this.specialRules(e).length ? `<button class="pill rulepill" data-a="rules">⚠特別ルール</button>` : ``}
+      <div class="hud"><span class="pill">${e.s.round + 1}周目</span>${e.inOn?.() ? `<button class="pill rtbtn" data-a="rtopen">🧪 反応表</button>` : ``}${this.online?.timeLimit ? `<span class="pill tlimit" id="tlimit">⏱</span>` : ``}${this.online && this.online.myIdx >= 0 ? `<button class="pill awaybtn${this.online.away.has(this.online.myIdx) ? ` on` : ``}" data-a="away" title="${this.online.away.has(this.online.myIdx) ? `もどったら押す（移動中の表示を消す）` : `相手に「移動中」と知らせる`}">${this.online.away.has(this.online.myIdx) ? `🚶移動中` : `🚶`}</button>` : ``}<span class="pill law" data-a="${e.s.law ? `lawcard` : `status`}">${T}</span>${this.specialRules(e).length ? `<button class="pill rulepill" data-a="rules">⚠特別ルール</button>` : ``}
         <button class="iconbtn" data-a="guide" data-v="0" title="遊び方">${iconSVG(`book`)}</button><button class="iconbtn" data-a="log" title="対戦の記録">${iconSVG(`scroll`)}</button><button class="iconbtn" data-a="quit" title="やめる">${iconSVG(`close`)}</button></div>
       ${e.s.lawNext && e.s.lawAt !== void 0 && !e.s.finished ? `<div class="lawnext" data-a="lawnext">⏳ 次の法則：<b>${escapeHTML(getCard(e.s.lawNext).name)}</b>（${e.s.lawAt + 1}周目から）</div>` : ``}
       ${e.s.law && e.s.lawOwner === null ? `<div class="lawbar" data-a="lawcard"><b>§ 時代の法則：${escapeHTML(getCard(e.s.law).name)}</b><span>${escapeHTML(getCard(e.s.law).text)}</span><small>（全員に効く）</small></div>` : e.s.law ? `<div class="lawbar" data-a="lawcard"><b>§ 今の法則：${escapeHTML(getCard(e.s.law).name)}</b><span>${escapeHTML(getCard(e.s.law).text)}</span><small>（${escapeHTML(e.p(e.s.lawOwner ?? 0).name)}が出した・全員に効く）</small></div>` : ``}
@@ -12365,12 +12917,17 @@ var PhysicsApp = class {
         ${a && !this.online ? `<button class="btn sub icon-only" data-a="undo" title="1つもどす" ${this.undoSnap && !o ? `` : `disabled`}>${iconSVG(`undo`)}</button>` : ``}
         ${a && !o && e.canHasten() ? `<button class="btn sub icon-only hasten" data-a="hasten" title="予約を早める（相対論のルール：1ターンに1回、1Jで自分の予約を1ターン早める）" aria-label="予約を早める（${e.hastenCost(i)}J）">${iconSVG(`clock`, 18)}<small>${e.hastenCost(i)}J</small></button>` : ``}
         <button class="btn${a && !o && this.canResearchNow() ? ` resready` : ``}" data-a="research" ${me}><span class="ico">${iconSVG(`flask`)}</span>研究</button>
-        <button class="btn gold" data-a="end" ${me}><span class="ico">${iconSVG(`check`)}</span>ターン終了</button></div></div>`
+        <button class="btn gold" data-a="end" ${me}><span class="ico">${iconSVG(`check`)}</span>ターン終了</button></div></div>` +
+      (this.rt && this.rt.g === e ? this.rtHTML(f) : ``)
     );
   }
 };
 function startPhysics(e) {
   (ensureArtDefs(), (window.__app = new PhysicsApp(e)));
+  // 保存したデッキを置きかえたら、本人に知らせる（1回だけ）
+  loadDecks();
+  deckFixNotes.length &&
+    setTimeout(() => window.__app?.toast?.(`保存したデッキを直しました（突沸などの6枚は、最初のデッキに入れられなくなりました）。${deckFixNotes.join(`／`)}`, !0), 1500);
 }
 if (
   ((window.__view = { mini: miniCardHTML, big: cardHTML }),
@@ -12407,7 +12964,7 @@ if (
       (e.remove(), (e = null));
       return;
     }
-    ((e.innerHTML = cardHTML(r, n.classList.contains(`locked`) ? { recipe: !1 } : {})),
+    ((e.innerHTML = window.__app?.bigFor?.(n) ?? cardHTML(r, n.classList.contains(`locked`) ? { recipe: !1 } : {})),
       document.body.appendChild(e));
     let i = n.getBoundingClientRect(),
       a = e.offsetWidth,
@@ -12443,7 +13000,7 @@ if (
             r && a?.isMyTurn()
               ? `<button class="btn sub peekkeep">📌 ${a.keepId === i.dataset.id ? `残すのをやめる` : `次のターンに残す`}</button>`
               : ``;
-        ((e.innerHTML = `<div class="peekin">${cardHTML(i.dataset.id, i.classList.contains(`locked`) ? { recipe: !1 } : {})}${o}<small>タップでとじる</small></div>`),
+        ((e.innerHTML = `<div class="peekin">${a?.bigFor?.(i) ?? cardHTML(i.dataset.id, i.classList.contains(`locked`) ? { recipe: !1 } : {})}${o}<small>タップでとじる</small></div>`),
           e.querySelector(`.peekkeep`)?.addEventListener(`click`, (e) => {
             (e.stopPropagation(), n(), a?.toggleKeep(i.dataset.id));
           }),
