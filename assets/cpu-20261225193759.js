@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261225151636.js";
+} from "./fields-20261225193759.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261225151636.js";
+} from "./rules-20261225193759.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -22,8 +22,11 @@ import {
   pairKey,
   IN_LIQ,
   IN_SOL,
-} from "./view-20261225151636.js";
-import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225151636.js";
+  IN_ION,
+} from "./view-20261225193759.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225193759.js";
+import { ecIsMetal, ecPair, ecOrder } from "./echem-20261225193759.js";
+import { knSpec, knStageAt } from "./kinetics-20261225193759.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1198,7 +1201,44 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return n ? ((this.biasOverride ?? FIELD_WIN_DATA[n]?.bias)?.[t.id] ?? 0) : 0;
     }
     cardValue(e, t, n, r = !0) {
-      return this.cardValueBase(e, t, n, r) + this.buyBias(e, n);
+      if (n.fx?.ion && e.inOn?.()) return this.inBuyVal(e, t, n.fx.ion) + this.buyBias(e, n);
+      return this.cardValueBase(e, t, n, r) + this.buyBias(e, n) + this.ecBuyBonus(e, t, n);
+    }
+    // 電気化学：持っている金属と組んで力3になる金属を高く見る（力3をねらう）
+    ecBuyBonus(e, t, n) {
+      if (!e.ecOn?.() || !ecIsMetal(n.id)) return 0;
+      let own = [...t.hand, ...t.deck, ...t.discard, ...t.field.flatMap((u) => (u.ec?.pos ? [u.card, u.ec.pos] : [u.card]))].filter((x) => ecIsMetal(x));
+      if (!own.length) return [`Mg`, `Au`, `Ag`, `Al`].includes(n.fx?.metal) ? 1.5 : 0.5;
+      let best = Math.max(...own.map((x) => ecPair(n.id, x).pow));
+      return best >= 3 ? 3 : best === 2 ? 1 : -0.5;
+    }
+    // 無機：イオンを買う値うち（2026-12-25 lab-inorg-fix【3】）。
+    //   持っているイオン（手札・山札・捨て札・出したもの・自分のビーカー）と組んで水溶液になれば高く、力3の水溶液・有名な液（テーマはもっと）はもっと高く。
+    //   同じイオンばかり買わないように、2枚目からは下げる。水溶液を作れる組が新しく増えるなら上げる
+    inBuyVal(e, p, k) {
+      let mine = [...p.hand, ...p.deck, ...p.discard, ...p.played].map((c) => getCard(c).fx?.ion).filter(Boolean);
+      for (let u of p.field) if (u.bk) for (let x of u.bk.i) x.o === p.idx && mine.push(x.k);
+      let have = new Set(mine),
+        cnt = mine.filter((x) => x === k).length,
+        sg = IN_ION[k].sign,
+        stars = e.inStars(),
+        solOf = (a, b) => IN_SOL[IN_ION[a].sign > 0 ? `${a}+${b}` : `${b}+${a}`],
+        sv = (s) => 2 * s.p + s.h + (Object.keys(s.fx ?? {}).length ? 1.5 : 0) + (s.p >= 3 ? 2.5 : 0),
+        best = 0,
+        fresh = 0;
+      for (let j of have) {
+        if (IN_ION[j].sign === sg) continue;
+        let s = solOf(k, j);
+        s && ((best = Math.max(best, sv(s))), cnt || fresh++);
+      }
+      let liq = 0;
+      for (let l of IN_LIQ) {
+        if (!l.ions.includes(k) || (p.inLiq ?? []).includes(l.id)) continue;
+        let h = l.ions.filter((x) => x !== k && have.has(x)).length;
+        liq = Math.max(liq, (stars.has(l.id) ? 2.5 : 1) * (h === 2 ? 1 : h === 1 ? 0.35 : 0) * (l.p >= 3 ? 1.3 : 1));
+      }
+      let v = 0.3 * best + 1.6 * liq + 0.7 * Math.min(2, fresh) + (best ? 0.6 : 0.2);
+      return v * (cnt >= 3 ? 0.25 : cnt === 2 ? 0.45 : cnt === 1 ? 0.75 : 1) * (1 - 0.5 * this.progress(e));
     }
     cardValueBase(t, r, i, a = !0) {
       let o = Math.max(1, 14 * (1 - this.progress(t))),
@@ -1888,6 +1928,8 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       return a;
     }
     async chooseTarget(e, t, n, r, i) {
+      // 反応速度論（2026-12-25）
+      if (typeof r == `string` && r.startsWith(`kn_`)) return this.knTarget(e, t, n, r, i);
       // 高分子：自分の鎖（架橋・ブロック共重合）は値うちの高いもの、捨てるのは低いもの、相手の鎖は値うちの高いもの、熱分解の1ダメージは壊れやすいもの
       if ([`poly_xl`, `poly_block`, `poly_block2`, `poly_cut`, `poly_stop`, `poly_dexl`, `poly_plast`, `poly_stretch`, `poly_cf`].includes(r))
         return n.reduce((t, n) => (e.unitValue(n) > e.unitValue(t) ? n : t));
@@ -2130,6 +2172,9 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     async chooseOption(e, t, n, r, i) {
       // 無機：イオンの入れ先・3つ混ぜ・気体の材料（2026-12-25。入れたあとのビーカーの値うちで選ぶ）
       if (r === `in_ion` || r === `in_mix` || r === `in_gas` || r === `in_jar`) return this.inOption(e, t, r, i ?? []);
+      // 電気化学（2026-12-25）
+      if (typeof r == `string` && r.startsWith(`ec_`)) return this.ecOption(e, t, r, n, i ?? []);
+      if (typeof r == `string` && r.startsWith(`kn_`)) return this.knOption(e, t, r, n, i ?? []);
       // 高分子：新しく出す（null）か、どの鎖につなぐか（段階6でくわしくする）。力3以上・長さ5以上になる所を選ぶ
       if (r === `poly_link`) {
         let m = e.polyCard,
@@ -2361,7 +2406,8 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
         id = e.inNextId ? e.inNextId(u, x.bk) : inIdOf(x.bk, stars, u.bk.pick),
         before = this.inVal(getCard(u.card)),
         after = id ? this.inVal(getCard(id)) : 0,
-        ev = x.ev.reduce((a, v) => a + (v.t === `n` ? (own ? 2 : 1) : v.t === `g` ? (own ? 2.5 : 1) : v.t === `p` ? (own ? -1.5 : 1.5) : 0.5), 0),
+        // 自分のビーカーでの中和・沈殿は、むだになりやすいので低く（2026-12-25 lab-inorg-fix【3】。気体はその効果があるので今のまま）
+        ev = x.ev.reduce((a, v) => a + (v.t === `n` ? (own ? -0.5 : 1) : v.t === `g` ? (own ? 2.5 : 1) : v.t === `p` ? (own ? -2 : 1.5) : 0.5), 0),
         liq = id && getCard(id).liq && !(p.inLiq ?? []).includes(getCard(id).liq) ? (getCard(id).star ? 6 : 3) : 0;
       // 相手のビーカー：反応しないイオンで水溶液にするのは、このターンの攻撃で壊せるときだけ（壊すと+1点）
       if (!own && !x.ev.length) return e.inKillNote && /攻撃で壊せる/.test(e.inKillNote(p, u, id)) ? 3 : -5;
@@ -2373,6 +2419,163 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     inBestIon(e, t, k) {
       let c = e.inIonTargets(e.p(t), k).map((u) => u?.uid ?? null);
       return c.length ? Math.max(...c.map((u) => this.inScore(e, t, k, u))) : null;
+    }
+    // ---- 電気化学（2026-12-25。強さはあとで育てる） ----
+    // 電池の値うち：力（3以上は計測できる）と耐久
+    ecBatScore(e, pow, hp) {
+      return pow <= 0 ? -3 : 1.2 * pow + (pow >= 3 ? 2.5 : 0) + 0.15 * hp;
+    }
+    ecOption(e, t, r, n, i) {
+      let p = e.p(t);
+      if (r === `ec_metal`) {
+        let id = e.ecPlayCard ?? null,
+          sc = n.map((l, k) => {
+            if (/^1枚だけで置く/.test(l)) return 0.3;
+            let m = l.match(/電池 (\d+)\/(\d+)/);
+            return m ? this.ecBatScore(e, +m[1], +m[2]) - (/^手札の/.test(l) ? 0.6 : 0) : -9;
+          });
+        return sc.reduce((a, v, k) => (v > sc[a] ? k : a), 0);
+      }
+      if (r === `ec_lead`) return 0;
+      if (r === `ec_bridge`) {
+        let best = 0,
+          lo = 99;
+        i.forEach((u, k) => {
+          let x = u === null ? null : e.findUnit(u);
+          x && e.ecNegLeft(x) < lo && ((lo = e.ecNegLeft(x)), (best = k));
+        });
+        return best;
+      }
+      if (r === `ec_reclaim` || r === `ec_sift`) return i.reduce((a, x, k) => ((getCard(x).cost ?? 0) > (getCard(i[a]).cost ?? 0) ? k : a), 0);
+      if (r === `ec_swap_hand`) {
+        let pw = n.map((l) => +(l.match(/→(\d+)/)?.[1] ?? 0));
+        return pw.reduce((a, v, k) => (v > pw[a] ? k : a), 0);
+      }
+      if (r === `ec_series_use`) {
+        // 攻撃できる（この周に作っていない）ほうで使う
+        let k = i.findIndex((u) => u.born < e.s.round);
+        return Math.max(0, k);
+      }
+      return 0;
+    }
+    // ---- 反応速度論：進み p の値うち（持ち主から見て）。爆発は、相手の物をどれだけ壊せるか ----
+    knVal(e, u, p) {
+      let sp = knSpec(u.card),
+        g = knStageAt(sp, p);
+      if (g.s === `boom`) {
+        let o = e.p(u.owner),
+          v = -0.5;
+        for (let q of e.opponents(o)) for (let x of q.field) [`particle`, `device`].includes(getCard(x.card).type) && !x.ec?.one && (v += e.hp(x) - x.dmg <= sp.boom ? 1.6 : 0.4);
+        return v;
+      }
+      // 原料の間は、生成物に近いほど少し高い
+      return g.st[0] + 0.25 * g.st[1] + (g.prod ? 0.8 + 0.6 * sp.turn.length : g.s === `raw` || g.s === `red` ? 0.3 * (p % 4) : 0) - (u.dmg >= g.st[1] ? 4 : 0);
+    }
+    // k 進めたときの、持ち主にとっての増え方
+    knGain(e, u, k) {
+      return this.knVal(e, u, u.kn.p + k) - this.knVal(e, u, u.kn.p);
+    }
+    knTarget(e, t, n, r, i) {
+      let best = (f, min = 0.05) => {
+        let b = null,
+          bv = min;
+        for (let u of n) {
+          let v = f(u);
+          v > bv && ((bv = v), (b = u));
+        }
+        return (this.knLast = b), b;
+      };
+      let mine = (u) => u.owner === t;
+      if (r === `kn_heat` || r === `kn_adv` || r === `kn_chain`) return best((u) => this.knGain(e, u, r === `kn_heat` ? (i ?? 1) : r === `kn_adv` ? Math.max(1, ...Array.from({ length: i ?? 1 }, (_, k) => k + 1).filter((k) => this.knGain(e, u, k) > 0)) : 1));
+      // 止める：次の自動の進みで悪くなる物
+      if (r === `kn_cool` || r === `kn_stop`) return best((u) => -this.knGain(e, u, 1));
+      if (r === `kn_kmno4`) return best((u) => Math.max(this.knGain(e, u, 1), -this.knGain(e, u, 1)));
+      if (r === `kn_diff`) return best((u) => this.knGain(e, u, 1) + 0.01, -99);
+      // 相手の反応：進めると悪くなる物、止めると良くならない物
+      if (r === `kn_lock` || r === `kn_heatx`) return best((u) => Math.max(-this.knGain(e, u, 1), this.knGain(e, u, 1) * (r === `kn_lock` ? 1 : 0.8), knStageAt(knSpec(u.card), u.kn.p + 1).s === `boom` && r === `kn_heatx` ? 3 : 0), -0.5);
+      if (r === `kn_det`) return best(() => 1, 0);
+      if (r === `kn_boost`) return best((u) => (mine(u) && u.born < e.s.round ? 1 + e.power(u) : 0.1), 0);
+      if (r === `kn_dilute`) return best((u) => e.unitValue(u), -99);
+      return n[0] ?? null;
+    }
+    knOption(e, t, r, n, i) {
+      let u = this.knLast;
+      if (r === `kn_reclaim` || r === `kn_sift`) return i.reduce((a, x, k) => ((getCard(x).cost ?? 0) > (getCard(i[a]).cost ?? 0) ? k : a), 0);
+      if (r === `kn_amt` && u) {
+        let g = n.map((_, k) => this.knGain(e, u, k + 1));
+        return g.reduce((a, v, k) => (v > g[a] ? k : a), 0);
+      }
+      if (r === `kn_kmno4` && u) return this.knGain(e, u, 1) > 0 ? 0 : -this.knGain(e, u, 1) > 0 ? 1 : 2;
+      if (r === `kn_heatx` && u) {
+        let adv = knStageAt(knSpec(u.card), u.kn.p + 1).s === `boom` ? 9 : -this.knGain(e, u, 1),
+          stop = this.knGain(e, u, 1);
+        return adv >= stop ? 0 : 1;
+      }
+      if (r === `kn_runaway`) return 0;
+      return 0;
+    }
+    knPlayPri(e, t, a) {
+      if (!e.knOn?.()) return null;
+      let acts = (a.fx?.play ?? []).map((x) => x[0]),
+        mine = e.knSubs(t),
+        opp = e.opponents(t).flatMap((q) => e.knSubs(q)),
+        up = (k = 1) => mine.some((u) => this.knGain(e, u, k) > 0.05);
+      if (a.type === `device` && a.field === `kin`) return t.field.some((u) => u.card === a.id) || e.fieldCap() - t.field.length - 1 < 2 ? 99 : 5;
+      if (acts.includes(`kn_heat`) || acts.includes(`kn_chain`)) return up() ? 1.1 : 99;
+      if (acts.includes(`kn_adv`)) return up() || up(2) ? 1.1 : 99;
+      if (acts.includes(`kn_cool`) || acts.includes(`kn_stop`)) return mine.some((u) => !u.kn.stop && this.knGain(e, u, 1) < -0.05) ? 1.2 : 99;
+      if (acts.includes(`kn_lock`) || acts.includes(`kn_heatx`)) return opp.length ? 2 : 99;
+      if (acts.includes(`kn_det`)) return mine.some((u) => knSpec(u.card).k === `ex` && this.knVal(e, u, 99) > 1) ? 2 : 99;
+      if (acts.includes(`kn_boost`)) return e.knProds(t).some((u) => u.born < e.s.round) ? 4 : 99;
+      return null;
+    }
+    // 出す順番（小さいほど先。99 は出さない）
+    ecPlayPri(e, t, a) {
+      if (!e.ecOn?.()) return null;
+      if (ecIsMetal(a.id)) {
+        let o = e.ecPlayOpts(t, a.id, t.hand.indexOf(a.id));
+        if (!o.length) return 99;
+        let best = Math.max(...o.map((x) => (x.k === `one` ? 0.3 : this.ecBatScore(e, x.pow, (getCard(a.id).hp ?? 1) + (getCard(x.id).hp ?? 1)))));
+        // 組む相手がいないときは、1枚だけで置いて次を待つ（実験台が混んでいれば待つ）
+        return best >= 1 ? 0.6 : t.field.length < e.fieldCap() - 2 ? 1.6 : 99;
+      }
+      // 同じ器具で実験台をうめない
+      if (a.type === `device` && a.field === `echem`) return t.field.some((u) => u.card === a.id) || e.fieldCap() - t.field.length - 1 < 2 ? 99 : 5;
+      let acts = (a.fx?.play ?? []).map((x) => x[0]),
+        mine = t.field.filter((u) => e.ecBat(u)),
+        on = mine.filter((u) => u.ec.on),
+        opp = e.opponents(t).flatMap((q) => q.field).filter((u) => e.ecBat(u));
+      if (acts.includes(`ec_boost`)) return on.some((u) => e.power(u) === 2) ? 1.2 : 99;
+      if (acts.includes(`ec_series`)) return on.length >= 2 && on.some((u) => e.power(u) < 3) ? 1.1 : 99;
+      if (acts.includes(`ec_qcharge`) || acts.includes(`ec_refill`)) return mine.some((u) => e.ecNegLeft(u) <= 1 && !u.ec.on) ? 0.9 : 99;
+      if (acts.includes(`ec_melt`) || acts.includes(`ec_cut`)) return opp.length ? 2 : 99;
+      if (acts.includes(`ec_swap_pos`)) return mine.some((u) => t.hand.some((h) => ecIsMetal(h) && ecPair(u.card, h).aNeg && ecPair(u.card, h).pow > e.ecBase(u))) ? 1.3 : 99;
+      return null;
+    }
+    // つなぐ・充電する・実験台の1枚どうしを組む（出す前と、出したあとに2回）
+    async ecPhase(e, t) {
+      if (!e.ecOn?.()) return;
+      // 実験台の1枚の金属どうしで、力1以上になる組
+      for (;;) {
+        let ones = t.field.filter((u) => e.ecOne(u)),
+          best = null;
+        for (let a of ones) for (let b of ones) a !== b && ecPair(a.card, b.card).pow >= 1 && (!best || ecPair(a.card, b.card).pow > best[2]) && (best = [a, b, ecPair(a.card, b.card).pow]);
+        if (!best) break;
+        await e.ecJoin(best[0].uid, best[1].uid);
+      }
+      for (let u of [...t.field]) {
+        if (!t.field.includes(u) || !e.ecBat(u) || u.ec.on) continue;
+        let g = e.ecGray(u),
+          left = e.ecNegLeft(u),
+          canAtk = u.born < e.s.round && e.attackTargets({ ...u, ec: { ...u.ec, on: !0 } }).length > 0,
+          worth = g >= 3 || (canAtk && g >= 1 && left >= 2) || (canAtk && g >= 2);
+        // 溶けきる前に充電する（つないでも計測できないとき）
+        if (!e.ecConnectWhy(u) && worth && !(left <= 1 && g < 3 && !e.ecChargeWhy(u))) {
+          await e.ecConnect(u.uid);
+          continue;
+        }
+        if (!u.ec.on && !e.ecChargeWhy(u) && left <= 1 && t.J >= e.ecChargeCost(u, 1) + 1) await e.ecCharge(u.uid, Math.min(e.ecChargeRoom(u), Math.max(1, t.J - 2)));
+      }
     }
     // 無機：出す順番（小さいほど先。99 は出さない）
     inPlayPri(e, t, a) {
@@ -2404,6 +2607,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       let t = e.cur;
       if (
         ((this.gRef = e),
+        await this.ecPhase(e, t),
         await this.playPhase(e, t),
         e.canHasten?.() && (t.pend.some((e) => e.left === 1) || this.avail(t) >= 4))
       ) {
@@ -2412,6 +2616,7 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       }
       (await this.exciteForMeasure(e, t),
         await this.inPhase(e, t),
+        await this.ecPhase(e, t),
         await this.spendPhase(e, t),
         await this.attackPhase(e, t),
         await this.chargeForMeasure(e, t),
@@ -2508,6 +2713,14 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
             if (a.type === `law`) return e.s.lawOwner !== t.idx && this.cardValue(e, t, a) > 1.5 ? 0 : 99;
             {
               let n = this.inPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
+            {
+              let n = this.ecPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
+            {
+              let n = this.knPlayPri(e, t, a);
               if (n !== null) return n;
             }
             if (this.ver === 2) {

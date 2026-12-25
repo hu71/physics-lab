@@ -18,8 +18,8 @@ import {
   inLiqColor,
   inResult,
   inPic,
-} from "./view-20261225151636.js";
-import { inMixPure, inIdOf } from "./inorg-20261225151636.js";
+} from "./view-20261225193759.js";
+import { inMixPure, inIdOf } from "./inorg-20261225193759.js";
 
 const S = (k) => (k === `lime` ? `石灰石` : IN_ION[k].sym),
   cl = (k) => (IN_ION[k].sign > 0 ? `cat` : `an`),
@@ -206,7 +206,7 @@ export function inNowIonRows(g, p, k) {
           v: `put|${u.uid}|${k}`,
           cls: star ? `th` : ``,
           left: lcol(pic, `ow`, `自分`, n),
-          title: e && e.t !== `h` ? `${esc(evName(e))}` : `${star ? `★ ` : ``}${esc(inBkName(t.id, t.r.bk))}${t.card?.power != null ? ` ${inMini(t.card.power, t.card.hp + 0)}` : ``}`,
+          title: e && e.t !== `h` ? `${esc(evName(e))}` : `${star ? `★ ` : ``}${esc(inBkName(t.id, t.r.bk))}${t.card?.power != null && !t.card.noStat ? ` ${inMini(t.card.power, t.card.hp + 0)}` : ``}`,
           text: resText(t, !0) + (star ? `<br><span class="instar">★ ${esc(t.card.text.split(`\n★`)[1] ?? ``)}</span>` : ``),
           right: t.liqPt ? tag(`pt${star ? `` : ` o`}`, `+${t.liqPt}点`) : e?.t === `n` ? tag(`nn`, `+2J`) : e ? tag(e.t === `p` ? `p` : e.t === `g` ? `g` : `w`, e.t === `p` ? `沈殿` : e.t === `g` ? `気体` : `溶ける`) : ``,
         }),

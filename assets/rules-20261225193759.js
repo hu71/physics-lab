@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261225151636.js";
+} from "./fields-20261225193759.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -29,8 +29,10 @@ import {
   IN_LIQ,
   IN_LIQ_BY_ID,
   IN_ION,
-} from "./view-20261225151636.js";
-import { installInorg } from "./inorg-20261225151636.js";
+} from "./view-20261225193759.js";
+import { installInorg } from "./inorg-20261225193759.js";
+import { installEchem, ecIsMetal } from "./echem-20261225193759.js";
+import { installKinetics, knIsSub } from "./kinetics-20261225193759.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -220,13 +222,13 @@ var MARKET_S_IDS = new Set([`S39`, `S40`]),
   // 常設の「最初のデッキに入れられない」と「1人2枚まで」を別々に決める（2026-12-25）
   //   物理と物性はどちらも付く。有機・高分子・無機の条件つきダメージの6枚は、デッキに入れられないだけ（買う枚数は自由）
   BUY_LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S56`, `S57`]),
-  NO_DECK_BASIC_IDS = new Set([...BUY_LIMITED_BASIC_IDS, `S53`, `S54`, `S60`, `S61`, `S65`, `S66`]),
+  NO_DECK_BASIC_IDS = new Set([...BUY_LIMITED_BASIC_IDS, `S53`, `S54`, `S60`, `S61`, `S65`, `S66`, `S70`, `S71`, `S75`, `S76`]),
   BUY_LIMITS = { N02: 1, N10: 2, N04: 1, ...Object.fromEntries([...BUY_LIMITED_BASIC_IDS].map((e) => [e, 2])) };
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
   for (let n of FIELD_BASICS[e] ?? []) NO_DECK_BASIC_IDS.has(n) || (t[n] = 2);
-  // 無機：最初のデッキの H⁺・Cl⁻ は1枚ずつまで
-  for (let n of FIELD_DECK[e] ?? []) t[n] = 1;
+  // 無機：最初のデッキの H⁺・Cl⁻ は1枚ずつまで（常設のカードは、ほかの常設と同じ2枚まで。電気化学）
+  for (let n of FIELD_DECK[e] ?? []) (FIELD_BASICS[e] ?? []).includes(n) || (t[n] = 1);
   return t;
 }
 var FIELD_BASICS = fieldTable(`basics`),
@@ -324,7 +326,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-24`,
+  RULES_VERSION = `9s-26`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`, ...Array.from({ length: 12 }, (e, t) => `I${String(t + 1).padStart(2, `0`)}`)];
 function isAttackerCard(e) {
@@ -736,7 +738,11 @@ var Game = class r {
         n = (e) => isMonomer(getCard(e)),
         i = (e) => !!groupsOf(e);
       return e.fields?.length === 1 && e.fields[0] === `inorg`
-        ? [[(e) => !!getCard(e).fx?.ion, 2], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        ? [[(e) => !!getCard(e).fx?.ion, 2, !0], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        : e.fields?.length === 1 && e.fields[0] === `echem`
+        ? [[(e) => !!getCard(e).fx?.metal, 2, !0], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        : e.fields?.length === 1 && e.fields[0] === `kin`
+        ? [[(e) => !!getCard(e).fx?.kin, 2, !0], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
         : e.polySlot
         ? [[n, 2], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
         : e.grpSlot
@@ -745,11 +751,14 @@ var Game = class r {
     }
     static drawMarket(e) {
       let m = e.market.filter(Boolean);
-      for (let [t, n] of r.marketNeeds(e))
-        if (m.filter(t).length < n) {
-          let i = e.mdeck.findLastIndex(t);
+      // 3つ目が真のとき：その枚数を「ちがう種類」で並べる（無機のイオン。2026-12-25 ユーザーの決定）
+      for (let [t, n, d] of r.marketNeeds(e)) {
+        let h = m.filter(t);
+        if ((d ? new Set(h).size : h.length) < n) {
+          let i = e.mdeck.findLastIndex((e) => t(e) && !(d && h.includes(e)));
           if (i >= 0) return e.mdeck.splice(i, 1)[0];
         }
+      }
       return r.drawMarketRest(e);
     }
     static drawMarketRest(e) {
@@ -1051,7 +1060,7 @@ var Game = class r {
       if (t.power === null) return 0;
       let n = e.accel,
         r =
-          (e.chain ? polyStatOf(e.chain, `power`) : t.power) +
+          (e.kn ? this.knPow(e) : e.ec ? this.ecPow(e) : e.chain ? polyStatOf(e.chain, `power`) : t.power) +
           this.polyExtra(e, `power`) +
           n +
           e.temp +
@@ -1089,7 +1098,8 @@ var Game = class r {
         (e.ord || e.cond) && (r += this.phasePow(e)),
         t.type === `particle` && this.s.temp !== void 0 && (r += i.field.filter((e) => hasFlag(getCard(e.card), `team_pow1`)).length),
         this.debuffImmune(e) || (r -= e.debuff),
-        Math.max(0, r)
+        // 電気化学：つないでいない電池の力は0（画面の灰色の力は ecGray）
+        e.ec && this.ecPowOff(e) ? 0 : Math.max(0, r)
       );
     }
     magPow(e) {
@@ -1103,7 +1113,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e) + (e.bk || e.inHp ? this.inHpExtra(e) : 0);
+        n = (e.kn ? this.knHp(e) : e.ec ? this.ecHp(e) : e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e) + (e.bk || e.inHp ? this.inHpExtra(e) : 0);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -1229,6 +1239,11 @@ var Game = class r {
     }
     async damage(e, t, n = !1, r = null) {
       let i = this.p(e.owner);
+      // 無機：水溶液になっていないビーカー（イオンだけ・同じ符号だけ・沈殿だけ）は、ダメージを受けない（2026-12-25 lab-inorg-fix【1】）
+      if (hasFlag(getCard(e.card), `in_lone`)) return;
+      // 電気化学：1枚だけの金属は壊れない（ダメージを受けない）
+      if (e.ec?.one) return;
+      e.ec && (t -= this.ecDmgRed(e, n));
       if ((e.shieldT ?? 0) > 0 || ((i.shieldT ?? 0) > 0 && getCard(e.card).type !== `law`)) {
         this.log(i.idx, `${this.uName(e)}はダメージを受けない（守られている）`, `info`);
         return;
@@ -1243,6 +1258,7 @@ var Game = class r {
             : (hasFlag(getCard(e.card), `dmg_reduce`) && --t,
               n && i !== this.cur && this.polyHas(e, `poly_pvc`) && --t,
               (e.polyRedT ?? 0) > 0 && --t,
+              (e.knRedT ?? 0) > 0 && --t,
               e.cf && --t,
               n && this.lawKey() === `entangle` && this.polyLen(e) >= 5 && --t,
               this.polyIds(e) && this.hasFlagP(i, `poly_imide`) && --t,
@@ -1266,7 +1282,7 @@ var Game = class r {
       let i = this.opponents(e)
         .flatMap((e) => e.field)
         .filter(r)
-        .filter((e) => !hasFlag(getCard(e.card), `untargetable`))
+        .filter((e) => !hasFlag(getCard(e.card), `untargetable`) && !e.ec?.one)
         .filter((e) => !(e.ord && this.phaseHidden(e)));
       return i.length ? this.deciders[e.idx].chooseTarget(this, e.idx, i, t, n) : null;
     }
@@ -2245,7 +2261,7 @@ var Game = class r {
         case `dmg_one_if`: {
           let i = t[1],
             a = t[2],
-            o = (e) => e.field.filter((e) => getCard(e.card).type === `particle` || getCard(e.card).type === `device`),
+            o = (e) => e.field.filter((e) => !e.ec?.one && (getCard(e.card).type === `particle` || getCard(e.card).type === `device`)),
             c = this.opponents(e).filter((e) => o(e).length >= i);
           if (
             (this.chk(
@@ -2267,7 +2283,7 @@ var Game = class r {
         }
         case `dmg_all`:
           for (let t of this.opponents(e))
-            for (let e of [...t.field]) getCard(e.card).type === `particle` && (await this.damage(e, i, !0));
+            for (let e of [...t.field]) getCard(e.card).type === `particle` && !e.ec?.one && (await this.damage(e, i, !0));
           break;
         case `dmg_by_power`: {
           let t = e.field.filter((e) => getCard(e.card).power !== null);
@@ -3312,6 +3328,14 @@ var Game = class r {
             await this.inAct(e, t, n);
             break;
           }
+          if (typeof r == `string` && r.startsWith(`ec_`)) {
+            await this.ecAct(e, t, n);
+            break;
+          }
+          if (typeof r == `string` && r.startsWith(`kn_`)) {
+            await this.knAct(e, t, n);
+            break;
+          }
           console.warn(`unknown action`, r, o);
       }
     }
@@ -3428,7 +3452,11 @@ var Game = class r {
                   ? e.field.some((u) => u.bk?.p.length) ? `` : `自分のビーカーに沈殿がない`
                   : n === `xl`
                     ? this.opponents(e).some((q) => q.field.some((u) => u.xl && u.xl !== `T` && !hasFlag(getCard(u.card), `untargetable`))) ? `` : `相手に架橋された鎖がない`
-                    : ``;
+                    : n.startsWith(`ec_`)
+                      ? this.ecNeed(e, n)
+                      : n.startsWith(`kn_`)
+                        ? this.knNeed(e, n)
+                        : ``;
     }
     usedOnceAlready(e, t) {
       let n = getCard(t);
@@ -3469,6 +3497,8 @@ var Game = class r {
           t.played.push(i.id);
           return;
         }
+        // 電気化学：電解槽・ファラデーの法則・イオン交換膜法★
+        this.ecOn() && (await this.ecOnExp(t, i));
       }
       let o = i.fx.resCost ?? 1,
         c = isWaveCard(i) && !!i.fx.res && !this.t.noRes && (t.resCounter ?? 0) >= o,
@@ -3490,6 +3520,11 @@ var Game = class r {
         // 無機：イオンは、ビーカーに入れる（新しいビーカー・自分のビーカー・相手のビーカー）
         if (i.fx.ion) {
           (await this.inPlayIon(t, i), (a.plays = (a.plays ?? 0) + 1));
+          return;
+        }
+        // 電気化学：金属は、実験台の金属か手札の金属と組んで電池にするか、1枚だけで置く
+        if (this.ecOn() && ecIsMetal(i.id)) {
+          (await this.ecPlayMetal(t, i), (a.plays = (a.plays ?? 0) + 1));
           return;
         }
         // 高分子：単量体は、新しく出すか、自分の鎖につなぐかを選ぶ
@@ -3518,6 +3553,8 @@ var Game = class r {
         i.polyIds && ((e.card = i.polyIds[0]), (e.chain = [...i.polyIds]), i.polyFlags.includes(`b`) && (e.block = !0), i.polyFlags.includes(`T`) && (e.xl = `T`));
         !i.polyIds && getCard(e.card).parents && getCard(e.card).field === `poly` && getCard(e.card).type === `particle` && (e.chain = [e.card]);
         hasFlag(i, `poly_haste`) && (e.hasteR = this.s.round);
+        // 反応速度論：物質は出すと反応が始まる（進み0の原料）
+        this.knOn() && knIsSub(e.card) && this.knInit(e);
         // 高分子：PETボトルの発明の★（実験台を離れたあと、もう一度出したとき2枚引く）。大合成は、前に実験台に出たことがあれば「出し直し」
         if (e.chain) {
           let n = e.chain.filter((e) => /^D\d/.test(e));
@@ -3840,6 +3877,10 @@ var Game = class r {
             ? Math.max(1, t - 1)
             : e.fx?.ion && this.inBuyLeft() > 0
               ? Math.max(1, t - 1)
+              : e.fx?.metal && this.ecBuyLeft() > 0
+              ? Math.max(1, t - 1)
+              : e.fx?.kin && this.knBuyLeft() > 0
+              ? Math.max(1, t - 1)
               : e.type === `device` && (this.t?.inDevDisc ?? 0) > 0 && this.inOn()
                 ? Math.max(1, t - this.t.inDevDisc)
                 : Math.max(1, t)
@@ -3915,12 +3956,14 @@ var Game = class r {
     // 実験台のカードの名前（有機：官能基が付いていれば、付いた名前。エタン＋ヒドロキシ基→エタノール）
     // 高分子の鎖は、中身で決まる名前（ポリエチレンなど）
     uName(e) {
+      if (e.ec && !e.ec.one) return this.ecName(e);
       return getCard(e.chain ? polyChainId(e.chain) : withGroups(e.card, e.grps)).name;
     }
     // ---- 高分子の鎖 ----
     // 実験台から捨て札・手札へ行くときのカード（変身した物は元のカード、長さ2以上の鎖はつながったまま1枚）
     leaveId(e) {
       if (e.bk) return (this.inDrain(e), `B:P`);
+      if (e.ec) return this.ecLeave(e);
       return e.orig ?? ((e.chain?.length ?? 0) > 1 ? polyChainId(e.chain, `${e.block ? `b` : ``}${e.xl === `T` ? `T` : ``}`) : e.card);
     }
     polyIds(e) {
@@ -4268,6 +4311,11 @@ var Game = class r {
       let e = this.cur;
       return e ? e.field.filter((e) => !e.inOffT && hasFlag(getCard(e.card), `in_shelf_buy`)).length - (this.t?.inShelfBuy ?? 0) : 0;
     }
+    // 電気化学：金属の標本箱で、このターンにあと何回、金属を1J安く買えるか
+    ecBuyLeft() {
+      let e = this.cur;
+      return e ? e.field.filter((e) => hasFlag(getCard(e.card), `ec_metal_buy`)).length - (this.t?.ecShelfBuy ?? 0) : 0;
+    }
     grpBuyLeft() {
       let e = this.cur;
       return e ? e.field.filter((e) => hasFlag(getCard(e.card), `grp_buy`)).length - (this.t?.grpBuy ?? 0) : 0;
@@ -4349,6 +4397,8 @@ var Game = class r {
       groupsOf(a) && (this.t.grpDisc = 0);
       isMonomer(getCard(a)) && this.polyBuyLeft() > 0 && (this.t.polyBuy = (this.t.polyBuy ?? 0) + 1);
       getCard(a).fx?.ion && this.inBuyLeft() > 0 && (this.t.inShelfBuy = (this.t.inShelfBuy ?? 0) + 1);
+      getCard(a).fx?.metal && this.ecBuyLeft() > 0 && (this.t.ecShelfBuy = (this.t.ecShelfBuy ?? 0) + 1);
+      getCard(a).fx?.kin && this.knBuyLeft() > 0 && (this.t.knShelfBuy = (this.t.knShelfBuy ?? 0) + 1);
       getCard(a).type === `device` && this.inOn() && (this.t.inDevDisc = 0);
       if (
         ((i.J -= d),
@@ -4510,6 +4560,8 @@ var Game = class r {
         this.log(n.idx, `${getCard(gid).name}を山札に入れた`, `info`),
         (n.researchCount += 1),
         (this.t.researched = !0));
+      // 電気化学：参照電極（研究したとき、2枚引く）
+      for (let e of n.field.filter((e) => hasFlag(getCard(e.card), `ec_res2`) || hasFlag(getCard(e.card), `kn_res2`))) (this.draw(n, 2), this.log(n.idx, `${this.uName(e)}：研究したので2枚引いた`, `info`));
       for (let e of n.field.filter((e) => hasFlag(getCard(e.card), `col_res`)))
         ((n.J += 1), this.draw(n, 1), this.log(n.idx, `${this.uName(e)}：研究したので+1J、1枚引いた`, `info`));
       let _ = pairKey(i, a),
@@ -4906,7 +4958,7 @@ var Game = class r {
       n === `lorentz` && hasFlag(getCard(e.card), `charged`) && (r = [this.leftOf(t)]);
       let i = r
         .flatMap((e) => e.field)
-        .filter((e) => !hasFlag(getCard(e.card), `untargetable`) && !(e.sp && n === `complement`))
+        .filter((e) => !hasFlag(getCard(e.card), `untargetable`) && !e.ec?.one && !(e.sp && n === `complement`))
         .filter((e) => !(hasFlag(getCard(e.card), `lift3`) && (e.pr ?? 0) >= 3));
       if (n === `fermat` && i.length) {
         let e = Math.min(...i.map((e) => this.hp(e)));
@@ -4923,6 +4975,7 @@ var Game = class r {
       for (let n of e.field) {
         let e = getCard(n.card);
         if (e.power === null || !(e.type === `particle` || e.base.includes(`M14`))) continue;
+        if (n.ec && this.ecNoMeasure(n)) continue;
         let r = n.pole && this.attracted(n);
         this.power(n) -
           (r && this.inPoleChain(n) ? 1 : 0) -
@@ -5045,7 +5098,9 @@ var Game = class r {
           (i === `diffraction` && isWaveCard(a) && getCard(r.card).type === `device` ? 1 : 0) +
           (i === `lorentz2` && this.attracted(n) ? 1 : 0) +
           this.phaseDevAtk(n, r) +
-          (this.inOn() ? this.inAtkBonus(n, r) : 0)),
+          (this.inOn() ? this.inAtkBonus(n, r) : 0) +
+          (n.ec ? this.ecAtkBonus(n) : 0) +
+          (n.kn ? this.knAtkBonus(n) : 0)),
         i === `uncertainty`)
       ) {
         let e = this.coin();
@@ -5110,6 +5165,9 @@ var Game = class r {
               await this.damage(n, o)));
       // 無機：攻撃したときの効果（王水の★は、器具を壊したら1枚引く）
       n.bk && (await this.inAfterAtk(n, r, getCard(r.card).type === `device`, !f.field.includes(r)));
+      // 電気化学：攻撃したとき（電池の2枚とも）
+      n.ec && (await this.ecAfterAtk(n));
+      n.kn && (await this.knAfterAtk(n));
     }
     // 物性の2人対戦：市場・闇市・研究テーマ・棚を、番の人の派のものに入れかえる
     swapFaction() {
@@ -5181,6 +5239,7 @@ var Game = class r {
           (this.log(e.idx, `右端の${this.uName(t)}には【出口】がないので、圧力${t.pr}が消えた`, `info`),
           (t.pr = 0));
       }
+      this.ecOn() && this.ecTurnStart(e);
       ((e.turns += 1),
         (e.ncUsed = !1),
         e.ambush?.length && (e.ambush = []),
@@ -5218,6 +5277,8 @@ var Game = class r {
       }
       this.lawKey() === `darkE` && ((e.J += 1), this.log(e.idx, `ダークエネルギー：+1J`, `law`));
       this.lawKey() === `in_faraday` && this.inSols(e).length >= 2 && ((e.J += 1), this.log(e.idx, `質量作用の法則：水溶液が2つ以上あるので+1J`, `law`));
+      // 反応速度論：自動で進む → 生成物の【毎ターン】（器具などの【毎ターン】より先）
+      this.knOn() && (await this.knTurnStart(e));
       let n = this.lawMod()?.turnAll;
       n?.length && this.s.law && (await this.runFx(e, n, getCard(this.s.law), `法則`, null));
       for (let t of [...e.field]) {
@@ -5363,6 +5424,9 @@ var Game = class r {
     }
     async endTurn() {
       let e = this.cur;
+      // 電気化学：電気量計（計測の前）。計測した電池は覚えておく（塩橋は計測しなかった電池だけ）
+      let ecMeas = new Set();
+      this.ecOn() && (this.ecBeforeMeasure(e), this.measurePlan(e).forEach((x) => ecMeas.add(x.u.uid)));
       if (this.s.params.autoMeasure)
         for (let { u: t, spend: n } of this.measurePlan(e).slice(
           0,
@@ -5383,6 +5447,8 @@ var Game = class r {
             this.log(e.idx, `${this.uName(t)}で計測した（+${i}点${i === 2 ? `：力学のルール` : ``}）`, `dp`),
             r && this.fxEmit(r, e.idx, t.card, `計測`, t.uid));
         }
+      // 電気化学：計測のあと、つないだ電池の負極が1溶ける
+      this.ecOn() && (await this.ecEndTurn(e, ecMeas));
       this.fieldRule() === `fluid` &&
         e.field.some((e) => (e.pr ?? 0) > 0) &&
         (await this.fluidFlow(e, 1, !0));
@@ -5481,7 +5547,7 @@ var Game = class r {
               (n.debuffSrc = void 0)));
       for (let t of this.s.players) {
         (t.shieldT ?? 0) > 0 && --t.shieldT;
-        for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT, (e.polyRedT ?? 0) > 0 && --e.polyRedT);
+        for (let e of t.field) ((e.noAtkT ?? 0) > 0 && --e.noAtkT, (e.shieldT ?? 0) > 0 && --e.shieldT, (e.polyRedT ?? 0) > 0 && --e.polyRedT, (e.ecPlateT ?? 0) > 0 && --e.ecPlateT, (e.knRedT ?? 0) > 0 && --e.knRedT);
       }
       // 一時的な耐久+（無機・沸騰石・アニール）は分野によらず、次の相手のターンの終わりで消す
       this.inEndTurn();
@@ -5571,6 +5637,8 @@ var Game = class r {
     }
   };
 installInorg(Game);
+installEchem(Game);
+installKinetics(Game);
 export {
   BUY_LIMITS,
   FIELD_WIN_DATA,

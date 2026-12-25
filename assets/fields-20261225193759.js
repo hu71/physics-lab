@@ -17,6 +17,9 @@ const ALL_FIELDS = [
   { id: `org`, name: `有機`, short: `有機`, icon: `⌬`, color: `#e11d48`, winTitle: `有機の使い手`, junk: `JO`, starter: `O01`, basics: [`S51`, `S52`, `S53`, `S54`], black: `S55`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
   { id: `poly`, name: `高分子`, short: `高分子`, icon: `⛓`, color: `#a16207`, winTitle: `高分子の使い手`, junk: `JP`, starter: `P01`, basics: [`S58`, `S59`, `S60`, `S61`], black: `S62`, seatJ: [0, 2], inWinGuide: !1, chem: !0 },
   { id: `inorg`, name: `無機`, short: `無機`, icon: `⚗`, color: `#64748b`, winTitle: `無機の使い手`, junk: `JI`, starter: `I01`, deck: [`I01`, `I07`], basics: [`S63`, `S64`, `S65`, `S66`], black: `S67`, seatJ: [0, 0], inWinGuide: !1, chem: !0, players: 2, discs: 16 },
+  // 電気化学（lab-next/1-electrochem。2026-12-25 から作っている。できるまで off）
+  { id: `echem`, name: `電気化学`, short: `電気化学`, icon: `🔋`, color: `#0e7490`, winTitle: `電気化学の使い手`, junk: `JV`, starter: `S68`, deck: [`S68`, `S69`], basics: [`S68`, `S69`, `S70`, `S71`], black: `S72`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
+  { id: `kin`, name: `反応速度論`, short: `反応速度論`, icon: `⏱`, color: `#c2410c`, winTitle: `反応速度論の使い手`, junk: `JK`, starter: `S73`, deck: [`S73`, `S74`], basics: [`S73`, `S74`, `S75`, `S76`], black: `S77`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
 // 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）
