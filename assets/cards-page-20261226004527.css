@@ -3,6 +3,11 @@ body {
   height: auto;
   overflow: auto;
 }
+/* スマホで指でスクロールできるように、body はページに任せる（2026-12-25、lab-split2【0】） */
+body {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
 .cl-page {
   flex: none;
   max-width: 1100px;

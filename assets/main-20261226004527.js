@@ -3,21 +3,22 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261225225155.js",
-      "./net-20261225225155.js",
-      "./chemistry-20261225225155.css",
-      "./physics-20261225225155.js",
-      "./view-20261225225155.js",
-      "./view-20261225225155.css",
-      "./rules-20261225225155.js",
-      "./cpu-20261225225155.js",
-      "./fields-20261225225155.js",
-      "./sounds-20261225225155.js",
-      "./music-20261225225155.js",
+      "./chemistry-20261226004527.js",
+      "./net-20261226004527.js",
+      "./chemistry-20261226004527.css",
+      "./physics-20261226004527.js",
+      "./view-20261226004527.js",
+      "./view-20261226004527.css",
+      "./rules-20261226004527.js",
+      "./cpu-20261226004527.js",
+      "./fields-20261226004527.js",
+      "./sounds-20261226004527.js",
+      "./music-20261226004527.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261225225155.js";
-import { APP_NAME } from "./fields-20261225225155.js";
+import "./preload-20261226004527.js";
+import { APP_NAME } from "./fields-20261226004527.js";
+import { LAB, labChosen, markLabChosen, rememberLab, splitMigrate } from "./lab-20261226004527.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -9582,7 +9583,8 @@ function qa(e) {
   t && Ha(t.uid, e);
 }
 var Ja = `pl-sync`,
-  Ya = new Set([`pl-cid`, `pl-lastroom`, `pl-reset`, `pl-gamerec-q`, Ja]),
+  // 端末だけの物（同期しない）。pl-chem-lastroom はケミストリー・ラボの部屋（lab-split2）
+  Ya = new Set([`pl-cid`, `pl-lastroom`, `pl-chem-lastroom`, `pl-reset`, `pl-gamerec-q`, Ja]),
   Xa = (e) => e.startsWith(`pl-`) && !Ya.has(e) && !e.startsWith(`pl-auth`),
   Za = Storage.prototype.setItem,
   Qa = Storage.prototype.removeItem,
@@ -9633,7 +9635,8 @@ function so(e, t, n, r, i, a) {
     s = io(t),
     c = io(n),
     l = (e, t) => (a ? Number(e ?? 0) + Number(t ?? 0) : Math.max(Number(e ?? 0), Number(t ?? 0)));
-  if (e === `pl-tut` || e === `pl-reform2` || e === `pl-noinstall` || e.startsWith(`pl-ftut-`))
+  // 「済み」の印は、どちらかが済みなら済み（ケミストリー・ラボの印と、引っこし済みの印 pl-chem-split も同じ。lab-split2）
+  if (e === `pl-tut` || e === `pl-reform2` || e === `pl-noinstall` || e.startsWith(`pl-ftut-`) || e === `pl-chem-tut` || e === `pl-chem-reform2` || e === `pl-chem-split`)
     return t === `1` || n === `1` ? `1` : o;
   if (s === null || c === null || typeof s != `object` || typeof c != `object`) return o;
   if (e === `pl-dex2`) {
@@ -9655,7 +9658,14 @@ function so(e, t, n, r, i, a) {
     for (let [e, n] of Object.entries(s.hints ?? {})) t[e] = ao(t[e], n);
     return ((e.hints = t), JSON.stringify(e));
   }
-  if (e === `pl-ach`) {
+  // ケミストリー・ラボの対戦の数・勝ち数：数ごとに大きいほう（2つの端末で減らない。pl-dex2 の games・wins と同じ合わせ方）
+  if (e === `pl-chem-stats`) {
+    let e = { ...c, ...s };
+    for (let t of new Set([...Object.keys(s), ...Object.keys(c)])) typeof (s[t] ?? c[t]) == `number` && (e[t] = l(s[t], c[t]));
+    return JSON.stringify(e);
+  }
+  // 実績は、フィジクス・ラボ（pl-ach）もケミストリー・ラボ（pl-chem-ach）も同じ合わせ方
+  if (e === `pl-ach` || e === `pl-chem-ach`) {
     let e = r >= i ? s : c,
       t = r >= i ? c : s,
       n = { ...(t.got ?? {}) };
@@ -9907,9 +9917,12 @@ async function Oo() {
     let { uid: e, name: t } = await Ka(),
       n = !1,
       r = !1,
+      // 引っこし（lab-split2【6】）は、ログインのあとの最初の同期が終わってから。記録を変えたら、メニューで読み込み直す
+      uid0 = e,
       i = vo(e)
         .then((e) => {
-          e && n && (r = !0);
+          let m = splitMigrate(uid0);
+          (e || m) && n && (r = !0);
         })
         .catch(() => {});
     (navigator.onLine && (await Promise.race([i, new Promise((e) => setTimeout(e, 3e3))])), (n = !0));
@@ -9920,7 +9933,7 @@ async function Oo() {
     let a = !1,
       o = () => window.__app;
     (po(() => {
-      a = !0;
+      (splitMigrate(uid0), (a = !0));
     }),
       i.then(() => {
         r && (a = !0);
@@ -9941,16 +9954,26 @@ async function Oo() {
   }
   let e = document.getElementById(`app`),
     t = n();
-  // ケミストリー・ラボ（chemistry.js）へは入らない（ファイルは残している。2026-12-24 ユーザーの決定）
+  // ケミストリー・ラボ（古い chemistry.js）へは入らない（ファイルは残している。2026-12-24 ユーザーの決定）。
+  // 2つのラボ（lab-split2）は physics.js が「今どちらのラボか」（lab.js）で切りかえる
   {
-    let { startPhysics: t } = await Do(
+    let { startPhysics: t, showLabPicker: p } = await Do(
       async () => {
-        let { startPhysics: e } = await import(`./physics-20261225225155.js`);
-        return { startPhysics: e };
+        let { startPhysics: e, showLabPicker: p } = await import(`./physics-20261226004527.js`);
+        return { startPhysics: e, showLabPicker: p };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8, 9, 10]),
       import.meta.url,
     );
+    // ログインのあと、まだラボを選んでいなければ（初めて・ログアウトのあと・この変更の前からログインしていた人の最初の1回）選ぶ画面
+    if (!window.__noLogin && !labChosen()) {
+      let l = await p(e);
+      (rememberLab(l), markLabChosen());
+      if (l !== LAB) {
+        location.reload();
+        return;
+      }
+    }
     t(e);
   }
 }
@@ -9989,7 +10012,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-25 22:51`) return;
+      if (!t.build || t.build === `2026-12-26 00:45`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

@@ -1,7 +1,7 @@
 // 電気化学の画面（2026-12-25。lab-next/1-electrochem の見本 electrochem-ui-mockup.html の「出す情報と動き」を、今のゲームの部品で作る）
 // 計算は echem.js（対戦と同じもの）だけを使う。ここは絵と表示だけ。
-import { getCard, escapeHTML, miniCardHTML, cardHTML, pairKey, mergedIdOf, discoveryOf } from "./view-20261225225155.js";
-import { ecPair, ecOrder, ecShort, ecMetalsOf, ecIsMetal, ecIsAlloy } from "./echem-20261225225155.js";
+import { getCard, escapeHTML, miniCardHTML, cardHTML, pairKey, mergedIdOf, discoveryOf } from "./view-20261226004527.js";
+import { ecPair, ecOrder, ecShort, ecMetalsOf, ecIsMetal, ecIsAlloy } from "./echem-20261226004527.js";
 
 const K = `#1f2937`;
 const MC = {
@@ -111,10 +111,11 @@ export function ecPairRows(id) {
 export function ecPairBoxHTML(id) {
   let L = ecPairRows(id),
     z = L.filter((r) => !r.pow);
-  return `<div class="ecpairs"><b>組むと（相手の金属・このカードの極・力）</b>${L.filter((r) => r.pow)
+  // 行を押すと、その電池のカードが出る（2026-12-25 公開後の直し）
+  return `<div class="ecpairs"><b>組むと（相手の金属・このカードの極・力）。押すと電池のカード</b>${L.filter((r) => r.pow)
     .map(
       (r) =>
-        `<div class="ecpr"><span>＋${escapeHTML(getCard(r.x).name)}${r.pow >= 3 ? `<small>計測できる</small>` : ``}</span><span class="ecpole ${r.neg ? `neg` : `pos`}">${r.neg ? `負極` : `正極`}</span><span class="ecpw">${r.pow}</span></div>`,
+        `<button class="ecpr" data-a="ecpv" data-v="${id}|${r.x}"><span>＋${escapeHTML(getCard(r.x).name)}${r.pow >= 3 ? `<small>計測できる</small>` : ``}</span><span class="ecpole ${r.neg ? `neg` : `pos`}">${r.neg ? `負極` : `正極`}</span><span class="ecpw">${r.pow}</span></button>`,
     )
     .join(``)}${z.length ? `<p class="small">力0（つなげない）：${z.map((r) => escapeHTML(ecShort(r.x))).join(`・`)}</p>` : ``}</div>`;
 }
@@ -318,7 +319,7 @@ export function ecTableSheetHTML(g, p, r, canMake, me) {
     let v = r.view,
       card = v.k === `card` ? `${cardHTML(v.id)}${ecIsMetal(v.id) ? ecPairBoxHTML(v.id) : ``}` : ecPairCardHTML(v.a, v.b),
       mk = v.k === `pair` && v.mk != null && canMake ? `<button class="btn ecfull" data-a="ect" data-v="do|${v.mk}">この電池を作る</button>` : ``;
-    body = `<div class="ecview">${card}${mk}<button class="btn sub ecfull" data-a="ect" data-v="back">表に戻る</button></div>`;
+    body = `<div class="ecview">${card}${mk}<button class="btn sub ecfull" data-a="ect" data-v="back">${v.prev ? `${escapeHTML(getCard(v.prev.id)?.name ?? ``)}に戻る` : `表に戻る`}</button></div>`;
   } else if (r.tab === `now` && g) body = ecNowTab(g, p, pairs);
   else if (r.tab === `look`) {
     let sa = r.sa ?? [],
@@ -342,5 +343,6 @@ export function ecTableSheetHTML(g, p, r, canMake, me) {
       (g ? `<p class="ecn">合金の行は、自分のデッキ（手札・山札・捨て札・実験台）にあるものだけ出る。</p>` : `<p class="ecn">合金は、それぞれのカードの「組むと」で見られる。対戦中は、自分のデッキの合金の行が出る。</p>`) +
       ecRulerSVG([]);
   }
-  return `<div class="sheet dexrt ecsheet"><div class="ecth"><h2>🔋 電池の表</h2><button class="btn sub" data-a="close">閉じる</button></div><div class="rttabs">${tabs.map(([k, t]) => `<button data-a="ect" data-v="tab|${k}" aria-selected="${!r.view && r.tab === k}">${t}</button>`).join(``)}</div><div class="ecbd">${body}</div></div>`;
+  // 題・閉じる・タブは、スクロールしても上に残す（いつでも閉じる・戻れる。2026-12-25 公開後の直し）
+  return `<div class="sheet dexrt ecsheet"><div class="ectop"><div class="ecth"><h2>🔋 電池の表</h2><button class="btn sub" data-a="close">閉じる</button></div><div class="rttabs">${tabs.map(([k, t]) => `<button data-a="ect" data-v="tab|${k}" aria-selected="${!r.view && r.tab === k}">${t}</button>`).join(``)}</div></div><div class="ecbd">${body}</div></div>`;
 }

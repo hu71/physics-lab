@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261225225155.js";
+} from "./fields-20261226004527.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -29,10 +29,10 @@ import {
   IN_LIQ,
   IN_LIQ_BY_ID,
   IN_ION,
-} from "./view-20261225225155.js";
-import { installInorg } from "./inorg-20261225225155.js";
-import { installEchem, ecIsMetal } from "./echem-20261225225155.js";
-import { installKinetics, knIsSub } from "./kinetics-20261225225155.js";
+} from "./view-20261226004527.js";
+import { installInorg } from "./inorg-20261226004527.js";
+import { installEchem, ecIsMetal } from "./echem-20261226004527.js";
+import { installKinetics, knIsSub } from "./kinetics-20261226004527.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -326,7 +326,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-27`,
+  RULES_VERSION = `9s-28`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`, ...Array.from({ length: 12 }, (e, t) => `I${String(t + 1).padStart(2, `0`)}`)];
 function isAttackerCard(e) {

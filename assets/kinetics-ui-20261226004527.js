@@ -1,7 +1,7 @@
 // 反応速度論の画面（lab-next/2-kinetics/kinetics-field-final.md 11節）。カードの形はほかの分野と同じで、足すのは
 // 小さいカードの絵の下の「進みのマス」・右上の種類の印・下の「次：…」・状態で変わる絵・大きいカードの予定・反応の予定表。
-import { getCard, escapeHTML, knArtSVG, knMergedArtSVG } from "./view-20261225225155.js";
-import { knSpec, knStageAt, knPlan, KN_KIND } from "./kinetics-20261225225155.js";
+import { getCard, escapeHTML, knArtSVG, knMergedArtSVG } from "./view-20261226004527.js";
+import { knSpec, knStageAt, knPlan, KN_KIND } from "./kinetics-20261226004527.js";
 
 export const KN_MARK = { ox: [`酸`, `過剰酸化する`], ex: [`爆`, `爆発する`], st: [`安`, `安定`], osc: [`振`, `振動する`] };
 const ST_NAME = { raw: `原料`, prod: `生成物`, ox: `過剰酸化`, boom: `爆発`, red: `赤`, purple: `紫`, blue: `青` };
@@ -201,10 +201,6 @@ export function knMergePreviewHTML(id) {
   if (!sp) return ``;
   let s = sp.k === `osc` ? `紫 ${sp.bz.p[0]}/${sp.bz.p[1]}・青 ${sp.bz.b[0]}/${sp.bz.b[1]}` : `生成物 ${sp.pr[0]}/${sp.pr[1]}`;
   return `<div class="info">合成すると：<b>${KN_KIND[sp.k]}する物質</b>（原料 ${sp.raw[0]}/${sp.raw[1]}、${s}${sp.k === `ex` ? `、爆発 ${sp.boom}ダメージ` : ``}）。進みは1本です。</div>${knPlanHTML(id, 0)}`;
-}
-// 図鑑の反応速度論のページ：化学で簡単にした所（設計の10節）
-export function knDexNoteHTML() {
-  return `<div class="info"><b>⏱ 化学で簡単にした所</b><br>反応の速さのちがいは、「何ターン目に生成物になるか」だけで表しました（0次・1次などの速さの変わり方は写していない）。ヨウ化水素の分解は実際には平衡になりますが、「安定」にまとめました。塩素と水素の爆発は、反応が一気に進む勢いを表したものです。実際のBZ反応は、閉じた容器ではいつか止まります。</div>`;
 }
 // 図鑑・手札・研究市場の大きいカードの下：物質なら予定
 export function knCardExtra(id) {

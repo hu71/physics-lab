@@ -1,31 +1,43 @@
-import "./preload-20261225225155.js";
+import "./preload-20261226004527.js";
 import {
-  APP_NAME,
   DISCOVERIES_PER_FIELD,
-  DISCOVERY_NOTE,
-  FIELD_IDS,
   FIELD_NAMES,
-} from "./fields-20261225225155.js";
+} from "./fields-20261226004527.js";
+import * as LB from "./lab-20261226004527.js";
 import {
-  DISCOVERY_IDS,
+  DISCOVERY_IDS as ALL_DISCOVERY_IDS,
   activeCardIds,
   cardHTML,
   applyCardLook,
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261225225155.js";
-var o = { neutral: `常設`, ...FIELD_NAMES },
+} from "./view-20261226004527.js";
+// カード一覧も、今のラボ（?lab= か、最後に開いたラボ）の分野と常設だけ（lab-split2【9-6】）
+var APP_NAME = LB.THIS_LAB.name,
+  FIELD_IDS = LB.LAB_FIELD_IDS,
+  DISCOVERY_IDS = ALL_DISCOVERY_IDS.filter((e) => LB.inLab(getCard(e).field.split(`+`)[0])),
+  DISCOVERY_NOTE = ``,
+  o = { neutral: `常設`, ...FIELD_NAMES },
   s = [`neutral`, ...FIELD_IDS],
   c = s.slice(1);
+// ケミストリー・ラボの呼び名（カードの名前は置きかえない）
+if (LB.IS_CHEM) {
+  let re = /発見|粒子|装置|物理/,
+    names = [...activeCardIds(), ...ALL_DISCOVERY_IDS].map(getCard).filter((t) => t && re.test(t.name)).map((t) => t.name);
+  (LB.addChemKeep(names), LB.installChemWords());
+}
+document.title = `カード一覧 - ${APP_NAME}`;
 try {
-  let t = JSON.parse(localStorage.getItem(`pl-settings`) ?? `{}`),
+  // 見た目は、今のラボの設定（化学の設定がまだなければ、共通の設定）
+  let t = JSON.parse(localStorage.getItem(LB.labKey(`pl-settings`)) ?? localStorage.getItem(`pl-settings`) ?? `{}`),
     e = t.theme;
   applyCardLook(t);
   (e === `A` || e === `B` || e === `C`) && (document.body.className = `theme-${e}`);
 } catch {}
 var l = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
   u = (e) => (l(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field),
+  groupOf = u,
   d = (e) => getCard(e).field.split(`+`)[0],
   f = (e) => cardHTML(e, { recipe: !1 }),
   p = (e) => `<div class="cl-grid">${e.map(f).join(``)}</div>`,
@@ -45,7 +57,7 @@ var l = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
           .join(``)
       : p(e);
 function m(e) {
-  let n = [...activeCardIds(), `ENT`];
+  let n = [...activeCardIds(), ...(LB.inLab(`heat`) ? [`ENT`] : [])];
   return s
     .filter((t) => e === `all` || e === t)
     .map((e) => {
@@ -104,20 +116,20 @@ function v() {
       ? t
       : n === `cards`
         ? `neutral`
-        : `mech`,
+        : c[0],
   };
 }
 var y = document.getElementById(`cards`);
 function b() {
   let { tab: t, field: n } = v(),
     i = [
-      [`cards`, `カード ${activeCardIds().length + 1}`],
+      [`cards`, `カード ${[...activeCardIds(), `ENT`].filter((e) => s.includes(groupOf(e))).length}`],
       [`disc`, `★ 大発見 ${DISCOVERY_IDS.length}`],
-      [`merge`, `◆ 発見 ${namedFindPairs().length}`],
+      [`merge`, `◆ 発見 ${c.reduce((n, f) => n + namedFindPairs(f).length, 0)}`],
     ]
       .map(
         ([e, n]) =>
-          `<button class="${t === e ? `on` : ``}" data-h="${e}-${e === `cards` ? `neutral` : `mech`}">${n}</button>`,
+          `<button class="${t === e ? `on` : ``}" data-h="${e}-${e === `cards` ? `neutral` : c[0]}">${n}</button>`,
       )
       .join(``),
     l = (t === `cards` ? [...s, `all`] : t === `disc` ? [...c, `all`] : c)
