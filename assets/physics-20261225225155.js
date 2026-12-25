@@ -14,7 +14,7 @@ import {
   fieldTable,
   fieldsForPlayers,
   OFF_FIELD_IDS,
-} from "./fields-20261225193759.js";
+} from "./fields-20261225225155.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -26,7 +26,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261225193759.js";
+} from "./cpu-20261225225155.js";
 import {
   c as ee,
   currentUserId,
@@ -36,7 +36,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261225193759.js";
+} from "./main-20261225225155.js";
 import {
   clientId,
   createRoom,
@@ -49,7 +49,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261225193759.js";
+} from "./net-20261225225155.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -59,9 +59,9 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261225193759.js";
-import { renderSong } from "./music-20261225193759.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225193759.js";
+} from "./rules-20261225225155.js";
+import { renderSong } from "./music-20261225225155.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261225225155.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS,
@@ -93,13 +93,13 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261225193759.js";
-import * as IU from "./inorg-ui-20261225193759.js";
-import * as EU from "./echem-ui-20261225193759.js";
-import { ecIsMetal } from "./echem-20261225193759.js";
-import * as KU from "./kinetics-ui-20261225193759.js";
-import { knIsSub } from "./kinetics-20261225193759.js";
-import { inCands, inIdOf } from "./inorg-20261225193759.js";
+} from "./view-20261225225155.js";
+import * as IU from "./inorg-ui-20261225225155.js";
+import * as EU from "./echem-ui-20261225225155.js";
+import { ecIsMetal } from "./echem-20261225225155.js";
+import * as KU from "./kinetics-ui-20261225225155.js";
+import { knIsSub } from "./kinetics-20261225225155.js";
+import { inCands, inIdOf } from "./inorg-20261225225155.js";
 // 電気化学：選ぶときの案内（% は数）
 var EC_PROMPT = {
   ec_metal: `<b>組む</b>実験台の金属をタップ（上に、できる電池の力/耐久）。手札の金属と組むときは下のボタン。`,
@@ -2508,18 +2508,18 @@ function echemPageHTML() {
     <section class="rf-sec"><h2>金属の板と電池</h2>
       <p>物質のカードは<b>金属の板</b>です（マグネシウム・アルミニウム・亜鉛・鉄・鉛・銅・銀・金の8種類）。金属の板は力0です。</p>
       <p>手札の金属を出すと、<b>組む相手</b>を選びます。実験台の1枚だけの金属に付ける・手札のもう1枚と組む・<b>1枚だけで置く</b>のどれかです。実験台の1枚だけの金属どうしも、押すと組めます。</p>
-      <p class="rf-rule">2枚の金属で<b>電池</b>になる。力は、2つの金属の電位がはなれているほど大きい（はなれ1.00Vごとに力1。マグネシウム＋銀は3.17Vで力3）。</p>
+      <p class="rf-rule">2枚の金属で<b>電池</b>になる。力は、2つの金属の電位の差（起電力）の<b>小数を切り上げた数</b>（亜鉛＋銅は1.10V → 切り上げて力2。アルミニウム＋銅はちょうど2.00Vで力2。マグネシウム＋銀は3.17Vで力4）。ちがう金属なら、どの組もつなげます（同じ金属2枚は力0）。</p>
       <p>イオンになりやすい（電位の低い）ほうが<b>負極</b>、もう一方が<b>正極</b>です。耐久は2枚の耐久の合計。電池は2枚の効果をどちらももちます。1枚だけの金属は力0・<b>耐久∞</b>で、攻撃やダメージの対象にならず、「3つ以上」の数にも入りません。</p>
-      <p>金属のカードを開くと、下に「組むと」の欄（相手の金属・このカードの極・力）が出ます。「電池の表」のボタンで、今できる電池と、全部の組の表が見られます。</p></section>
+      <p>金属のカードを開くと、下に「組むと」の欄（相手の金属・このカードの極・力）が出ます。「電池の表」のボタンで、今できる電池（手札と実験台の合金も）、全部の組の表（自分のデッキの合金の行も）、2つの金属を選んで調べる画面が見られます。</p></section>
     <section class="rf-sec"><h2>つなぐ・溶ける・充電</h2><div class="rf-tiles">
       ${t(`🔌`, `つなぐ`, `電池は、つなぐまで力0（灰色の数字が、つなぐと出る力）。「つなぐ」を押すと、そのターンだけ力が出て、攻撃も計測もできます。ターンのはじめに全部切れます。`)}
       ${t(`●○`, `溶ける`, `つないだ電池は、ターンの終わり（計測のあと）に負極が1溶けます。負極の残りは●○で出ます。溶けきると負極は捨て札へ行き、正極だけが1枚の金属として残ります（点は入りません）。`)}
-      ${t(`⚡`, `充電`, `1Jで負極+1（最初の数まで）。充電した電池は、そのターンは休み（つなげない）。1つの電池は、1ターンに「つなぐ」か「充電」のどちらかだけです。`)}</div>
+      ${t(`⚡`, `充電`, `<b>1つの電池につき1回だけ</b>。1Jで負極+1（鉛板があれば+2。最初の数まで）。充電した電池は、そのターンは休み（つなげない）。負極が溶けきって新しい金属を付けたら、新しい電池なので、また1回できます（正極を入れかえただけなら同じ電池）。電解液の補充と急速充電は、この1回に数えません。`)}</div>
       <p>溶けて減った耐久は、ターンの終わりに戻りません。攻撃のダメージは今まで通りターンの終わりに消えます。攻撃やダメージで電池が壊れたら+1点、正極も捨て札へ行きます。</p>
       <p>溶けきって残った正極に、それより電位の高い金属を付けると、極が入れかわった新しい電池になります。</p></section>
     <section class="rf-sec"><h2>実験と器具</h2><ul class="rf-list">
       <li><b>直列接続</b>：つないだ自分の電池を2つ選び、2つのもとの力を合わせます（「2＋1＝3」）。合わせた力は、選んだ1つがこのターンだけ使えます。使ったら廃棄。</li>
-      <li><b>急速充電</b>：負極+1。充電した扱いですが、つないで攻撃できます（計測はできない）。<b>短絡</b>・<b>接触腐食</b>は、相手の電池の負極を溶かします（金があると溶かされない）。</li>
+      <li><b>急速充電</b>：負極+1。充電した扱いですが、つないで攻撃できます（計測はできない）。「1回だけ」の充電には数えないので、充電ずみの電池にも使えます。<b>短絡</b>・<b>接触腐食</b>は、相手の電池の負極を溶かします（金があると溶かされない）。</li>
       <li><b>電気分解</b>の実験（希硫酸・塩化銅水溶液・食塩水の電気分解）は、電解槽・ファラデーの電気分解の法則と組み合わせると得です。</li>
       <li>器具は耐久6。ポテンショスタット（最初につないだ電池の力+1）、電気量計（つないだ電池が3つ以上で+1点）、塩橋（ターンの終わりに1つ溶かさない）などがあります。</li></ul></section>
     <section class="rf-sec"><h2>合金</h2>
@@ -3131,6 +3131,21 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    // 電気化学の直し（2026-12-25 夜、lab-echem-fix2）
+    {
+      id: `2026-12-25-echem-fix`,
+      date: `2026-12-25`,
+      title: `電気化学：電池の表・力の決め方・充電を直しました`,
+      page: `echem`,
+      items: [
+        `🔋電池の表を作り直しました。「今できる」は、手札と実験台の1枚だけの金属（合金も）で作れる電池を、力の大きい順に出します。押すと電池のカードが出て、自分のターンなら、そこから作れます。`,
+        `「表」は、たても横も8つの金属です。持っている金属の見出しは青く、持っていない組は暗くなります。下に、自分のデッキ（手札・山札・捨て札・実験台）にある合金の行と、電位のものさしが出ます。見出しやマスを押すと、カードが出ます。`,
+        `「調べる」は、左右に金属を選びます。1つなら金属の板、2つ押すと合金になり、持っていない金属も試せます。合金は、この対戦の研究テーマなら★の大合成、テーマでなければ「試作」と、理由といっしょに出ます。できる電池の大きいカード（2枚の効果・力の決まり方・力・耐久）も出ます。`,
+        `力の決め方を、切り捨てから切り上げに変えました。力は、2つの金属の電位の差（起電力）の小数を切り上げた数です。例：亜鉛＋銅は1.10Vで力1→2、マグネシウム＋銀は3.17Vで力3→4。アルミニウム＋銅はちょうど2.00Vなので力2のままです。ちがう金属なら、力0の組はなくなりました（同じ金属2枚は力0）。合金も、直列接続も、切り上げたあとの力で数えます。`,
+        `充電は、1つの電池につき1回だけになりました。1回で負極+1（鉛板・リチウムイオン電池の★があれば+2）です。負極が溶けきって新しい金属を付けたら、新しい電池なので、また1回できます。正極を入れかえただけなら同じ電池です。電解液の補充と急速充電は、この1回に数えません。充電した電池には「充電ずみ」の印が付きます。`,
+        `CPU を直しました。持っている金属と組んで強い電池（力3以上）になる金属を先に集め、器具より先に電池を作るようになりました。`,
+      ],
+    },
     // 電気化学と反応速度論（2026-12-25。lab-next の指示で、お知らせは1つにまとめる）
     {
       id: `2026-12-25-echem-kin`,
@@ -4690,9 +4705,9 @@ var KEYWORD_HELP = {
     [`反応の進み`, `反応速度論の分野で、物質を出すと始まる反応のマス。出したターンが進み0で、自分のターンのはじめに1ずつ進む。カードで進めたり、止めたり（次のはじめに1回進まない）できる。`],
     [`原料・生成物`, `反応速度論の物質は、はじめは原料（力0）。決まった進みで生成物になり、力と耐久が変わる。生成物は金色のマス。`],
     [`過剰酸化・爆発・安定・振動`, `反応速度論の物質の4つの種類。過剰酸化：生成物のあと弱い物（1/2）に変わる。爆発：生成物のあと、進み4で爆発して相手の物質・器具すべてにダメージ。安定：ずっと生成物。振動：赤→赤→紫→青をくり返す。`],
-    [`電池`, `電気化学の分野で、金属の板2枚を組んだもの。力は2つの金属の電位のはなれ（1.00Vごとに1）。つなぐまで力0。つないだターンの終わりに負極が1溶ける。`],
+    [`電池`, `電気化学の分野で、金属の板2枚を組んだもの。力は2つの金属の電位の差の小数を切り上げた数（1.10V→力2）。つなぐまで力0。つないだターンの終わりに負極が1溶ける。`],
     [`負極・正極`, `電池の2枚の金属のうち、イオンになりやすい（電位の低い）ほうが負極、もう一方が正極。溶けるのは負極。`],
-    [`つなぐ・充電`, `電池は1ターンに「つなぐ」（力が出る）か「充電」（1Jで負極+1。そのターンは休み）のどちらかだけ。ターンのはじめに全部切れる。`],
+    [`つなぐ・充電`, `電池は1ターンに「つなぐ」（力が出る）か「充電」（1Jで負極+1。そのターンは休み）のどちらかだけ。充電は1つの電池に1回だけ（負極を新しくすると、また1回）。ターンのはじめに全部切れる。`],
     [`ビーカー`, `無機の分野で、イオンを出すとできる実験台の札（1枚と数える）。3つまで入る。中身で名前・力・耐久・効果が決まる。無機のカードの文の「物質」は、ビーカーのこと。`],
     [`水溶液`, `無機の分野で、陽イオンと陰イオンが溶けているビーカー。塩酸・硫酸銅など23種類。3つ混ぜたもの（有名な液でない）は、中の水溶液1つを選んで耐久+1。`],
     [`沈殿・中和・気体`, `無機の分野で、混ぜると反応する組。沈殿は底にたまって場所を1つとる。中和は2枚とも消えてJをもらう。気体は2枚とも消えて効果が起きる（相手のビーカーなら逃げて1枚引く）。`],
@@ -4832,7 +4847,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
       ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}
       ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}
-      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が入る（つないだあとの長さ−1枚）。切られて分かれた鎖は、次の持ち主のターンだけ攻撃が半分。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}${OFF_FIELD_IDS.includes(`inorg`) ? `` : `<div class="gfield" style="--fc:var(--f-inorg)"><b>無機</b>（化学）　<b>イオン</b>をビーカーで混ぜて、水溶液や有名な液を作る。沈殿・中和・気体で、相手のビーカーをくずす。<br><small>特別ルール：2人対戦だけ。研究市場の5枚のうち2枚はイオン。1つのビーカーにイオン3つまで。陽イオンと陰イオンが溶けていると水溶液（水溶液になっていないビーカーは、攻撃もダメージも受けない）。相手のビーカーにも1ターンに1回イオンを入れられる（反応するもの・水溶液になるもの）。有名な液は+1点（テーマなら+2点・★）。気体の実験の材料は、自分のビーカーに溶けているイオンだけ。</small></div>`}${OFF_FIELD_IDS.includes(`echem`) ? `` : `<div class="gfield" style="--fc:var(--f-echem)"><b>電気化学</b>（化学）　<b>金属の板</b>2枚で<b>電池</b>を作り、<b>つないで</b>力を出す。2つの金属がはなれているほど力が大きい（マグネシウム＋銀・金で力3）。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の金属。1枚だけの金属は力0・耐久∞（攻撃やダメージの対象にならない）。電池はつなぐまで力0。1ターンに「つなぐ」か「充電」（1Jで負極+1。そのターンは休み）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に負極が1溶け、溶けきると正極だけが残る（点なし）。研究で合金ができる。</small></div>`}
+      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が入る（つないだあとの長さ−1枚）。切られて分かれた鎖は、次の持ち主のターンだけ攻撃が半分。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}${OFF_FIELD_IDS.includes(`inorg`) ? `` : `<div class="gfield" style="--fc:var(--f-inorg)"><b>無機</b>（化学）　<b>イオン</b>をビーカーで混ぜて、水溶液や有名な液を作る。沈殿・中和・気体で、相手のビーカーをくずす。<br><small>特別ルール：2人対戦だけ。研究市場の5枚のうち2枚はイオン。1つのビーカーにイオン3つまで。陽イオンと陰イオンが溶けていると水溶液（水溶液になっていないビーカーは、攻撃もダメージも受けない）。相手のビーカーにも1ターンに1回イオンを入れられる（反応するもの・水溶液になるもの）。有名な液は+1点（テーマなら+2点・★）。気体の実験の材料は、自分のビーカーに溶けているイオンだけ。</small></div>`}${OFF_FIELD_IDS.includes(`echem`) ? `` : `<div class="gfield" style="--fc:var(--f-echem)"><b>電気化学</b>（化学）　<b>金属の板</b>2枚で<b>電池</b>を作り、<b>つないで</b>力を出す。力は、2つの金属の電位の差の小数を切り上げた数（亜鉛＋銅は1.10V→力2、マグネシウム＋銀は3.17V→力4）。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の金属。1枚だけの金属は力0・耐久∞（攻撃やダメージの対象にならない）。電池はつなぐまで力0。1ターンに「つなぐ」か「充電」（1Jで負極+1。そのターンは休み。1つの電池に1回だけ）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に負極が1溶け、溶けきると正極だけが残る（点なし）。研究で合金ができる。</small></div>`}
       ${OFF_FIELD_IDS.includes(`kin`) ? `` : `<div class="gfield" style="--fc:var(--f-kin)"><b>反応速度論</b>（化学）　物質を出すと<b>反応</b>が始まり、自分のターンのはじめに1ずつ進む。決まった進みで<b>生成物</b>になって強くなる。加熱で早め、冷却で止める。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の物質。物質の種類は4つ（過剰酸化：生成物のあと弱くなる／爆発：進み4で爆発し、相手の物質・器具すべてにダメージ／安定：ずっと生成物／振動：赤→赤→紫→青）。進める・止める効果は、どれも選ばなくてよい。化学で簡単にした所：反応の速さのちがいは「何ターン目に生成物になるか」だけで表した（0次・1次などの速さの変わり方は写していない）。ヨウ化水素の分解は実際には平衡になるが、「安定」にまとめた。</small></div>`}`,
     },
     {
@@ -6283,7 +6298,7 @@ var typeOf = (e) => getCard(e).type,
         done: () => e.p.field.some((e) => e.ec?.one),
       },
       {
-        text: `次は<b>銅板</b>を出そう。実験台の亜鉛板の上に<b>「電池 1/5」</b>と出ます。押すと電池になります（イオンになりやすい亜鉛が<b>負極</b>、銅が<b>正極</b>）。`,
+        text: `次は<b>銅板</b>を出そう。実験台の亜鉛板の上に<b>「電池 2/5」</b>と出ます。押すと電池になります（イオンになりやすい亜鉛が<b>負極</b>、銅が<b>正極</b>。電位の差は1.10Vで、切り上げて力2）。`,
         done: () => e.p.field.some((e) => e.ec && !e.ec.one),
       },
       {
@@ -6294,7 +6309,7 @@ var typeOf = (e) => getCard(e).type,
         text: `つなぐと豆電球が光り、力が出ました。このターン、攻撃や計測（力3以上）ができます。かわりに、ターンの終わりに<b>負極が1溶けます</b>（●が○になる）。溶けきると、正極だけが1枚の金属として残ります。`,
       },
       {
-        text: `溶けた負極は<b>充電</b>で戻せます（電池を押す → 1Jで負極+1。そのターンは休み）。力は2つの金属が<b>はなれているほど大きい</b>（マグネシウム＋銀・金で力3）。<b>「🔋 電池の表」</b>のボタンで、組の力が全部見られます。`,
+        text: `溶けた負極は<b>充電</b>で戻せます（電池を押す → 1Jで負極+1。そのターンは休み）。充電は<b>1つの電池に1回だけ</b>です。力は、2つの金属の電位の差の<b>小数を切り上げた数</b>（亜鉛＋銅は1.10V → 力2、マグネシウム＋銀は3.17V → 力4）。<b>「🔋 電池の表」</b>のボタンで、組の力が全部見られます（合金も）。`,
         final: !0,
       },
     ],
@@ -8761,7 +8776,7 @@ var PhysicsApp = class {
         fluid: `実験台は<b>左（上流）から右（下流）へのパイプ</b>。出すときに<b>置く場所</b>を選ぶ。カードは<b>圧力💧</b>をためられ、<b>ターンの終わりに1つ右へ流れる</b>。右端から出た圧力は<b>出口</b>へ行き、右端のカードの【出口】の効果になる。右端のカードに【出口】がなければ、そこにたまった圧力は次の自分のターンのはじめに消える。どれか1枚の圧力が<b>5以上で乱流</b>：5以上のカードは圧力0、実験台のカードすべての耐久−1、<b>ごみ詰まり</b>1枚（手札にあると出口の圧力−1）。粒子の<b>力＝もとの力＋圧力</b>。`,
         org: `物質に<b>官能基</b>を付けて強くする。研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。付いている官能基は、カードの上の札で見られる。実験台の、官能基が付いた物質を合成の材料にすると、付いていた官能基は、できたカードに付いたまま山札に入る（付けられる数を超えるときは、残すものを選ぶ）。壊されたり片づけたりすると、官能基は消える。`,
         kin: `物質を出すと<b>反応</b>が始まる（進み0の<b>原料</b>、力0）。自分のターンの<b>はじめに1ずつ進み</b>、決まった進みで<b>生成物</b>になる（小さいカードの下のマス。金色が生成物）。種類は4つ：<b>過剰酸化</b>（生成物のあと弱い物になる）・<b>爆発</b>（進み4で爆発。相手の物質・器具すべてにダメージ）・<b>安定</b>（ずっと生成物）・<b>振動</b>（赤→赤→紫→青）。<b>加熱</b>で今すぐ1進め、<b>冷却</b>で止める（次のはじめに1回進まない）。進める・止める効果は、どれも選ばなくてよい。「⏱ 予定表」（反応の予定表）で、全員の反応の5ターン先が見られる。研究市場の5枚のうち2枚は、ちがう種類の物質。`,
-        echem: `金属の板2枚で<b>電池</b>を作る（手札の金属を出すと、組む相手を選ぶ。1枚だけでも置ける：力0・耐久∞）。電池は<b>つなぐまで力0</b>（灰色の数字が、つなぐと出る力）。1ターンに「つなぐ」か「<b>充電</b>」（1Jで負極+1。そのターンは休み）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に<b>負極が1溶ける</b>。溶けきると正極だけが残る（点なし）。`,
+        echem: `金属の板2枚で<b>電池</b>を作る（手札の金属を出すと、組む相手を選ぶ。1枚だけでも置ける：力0・耐久∞）。電池は<b>つなぐまで力0</b>（灰色の数字が、つなぐと出る力）。力は電位の差の<b>小数を切り上げた数</b>（1.10V→力2）。1ターンに「つなぐ」か「<b>充電</b>」（1Jで負極+1。そのターンは休み。<b>1つの電池に1回だけ</b>）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に<b>負極が1溶ける</b>。溶けきると正極だけが残る（点なし）。`,
         inorg: `イオンを<b>ビーカーで混ぜる</b>。手札のイオンは、空いている所に出すと<b>ビーカー</b>になる（実験台の1枚と数える）。1つのビーカーに<b>3つまで</b>（沈殿も1つと数える）。陽イオンと陰イオンが溶けていると<b>水溶液</b>になり、その力・耐久・効果をもつ（水溶液になっていないビーカー＝イオンだけ・同じ符号だけ・沈殿だけは、攻撃もダメージも受けない。水溶液になったら受ける）。混ぜて<b>沈殿・中和・気体</b>になる組は反応する（候補が2つ以上なら、決まった順番）。<b>相手のビーカー</b>にも、1ターンに1回イオンを入れられる（反応するイオンか、水溶液ができる・別の水溶液に変わるイオン。場所をふさぐだけのものは入れられない）。相手のビーカーを水溶液にして、自分の攻撃で壊せば+1点（相手に入れられてできたときは「できたとき」と有名な液の点はない）。気体を作る実験も1ターンに1回使える。イオン3つで<b>有名な液</b>ができると+1点（研究テーマなら+2点・★）。気体を作る実験（亜鉛粒・銅片・酸化マンガン(IV)）の材料は、<b>自分のビーカーに溶けているイオンだけ</b>（手札のイオンは使えない。2枚いるものは同じビーカーに2枚とも）。ビーカーから出たイオンは、カードの持ち主の捨て札へ。沈殿は<b>ろ過</b>（ビーカーをタップ、2J）で取りのぞける。`,
         poly: `単量体を<b>つないで鎖</b>にする。手札の単量体は、新しく出すか、自分の鎖につなぐかを選ぶ（つなぐのは1ターンに<b>2つまで</b>。新しく出すのは数えない。Jはかからない）。研究市場の5枚のうち2枚は単量体。鎖の力と耐久は、つないだカードの合計で、実験台では1枚と数える。長さは6まで、<b>長さ5以上は計測+2点</b>。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に<b>水</b>（いらないカード）が入る（つないだあとの長さ−1枚：長さ2で1枚、3で2枚…）。切られて分かれた鎖（単量体1枚も）は、<b>次の持ち主のターンだけ攻撃が半分</b>（切り捨て。計測はもとの力）。壊れた鎖は、つながったまま捨て札へ行き、引いたら1枚の鎖として出せる。`,
         solid: `${e.p(this.me)?.fac ? `あなたは<b>${factionLabel(e.p(this.me).fac)}</b>。` : ``}<b>場の温度</b>は0〜10（はじめは${e.s.params.solidStart ?? 5}）。自分の実験台の温度＝場の温度＋自分の<b>温度調整</b>（冷凍機・電気炉など）。実験台の温度がN以下で【臨界N】のカードが<b>秩序相</b>、N以上で【高温N】のカードが<b>導通</b>する。秩序相の粒子は<b>力3より小さくても計測</b>できる。状態を失うと、秩序相は<b>次の自分のターンまで耐久−2</b>（クエンチ）、導通は<b>次の相手のターンまで力−1</b>（キャリア凍結）。ダメージはない。${e.s.params.solidReturnEach ? `ターンの終わりごと` : `周の終わり`}に、場の温度が室温（${e.s.params.solidRoom ?? 5}）へ${(e.s.params.solidReturn ?? 1) + +(e.lawKey?.() === `newtoncool`)}まで戻る（この戻りで状態を失っても、ダメージは受けない）。`,
@@ -9484,7 +9499,7 @@ var PhysicsApp = class {
       let others = t.p(n.owner).field.filter((u) => u !== n && t.ecOne(u));
       my &&
         others.forEach((v) => {
-          let pw = EU.ecNowRows(t, { hand: [], field: [n, v] })[0];
+          let pw = { pow: EU.ecPairPow(n.card, v.card), hp: (getCard(n.card).hp ?? 1) + (getCard(v.card).hp ?? 1) };
           btns.push(`<button class="btn sub" data-a="ecj${v.uid}">${escapeHTML(getCard(v.card).name)}と組む：電池 ${pw.pow}/${pw.hp}${pw.pow ? `` : `（力0：つなげない）`}</button>`);
           acts[`ecj${v.uid}`] = () => (this.closeModal(), this.doOrSend({ t: `ecj`, u: n.uid, v: v.uid }, async () => t.ecJoin(n.uid, v.uid)));
         });
@@ -9499,17 +9514,17 @@ var PhysicsApp = class {
     if (my) {
       let w = t.ecConnectWhy(n);
       w ? btns.push(`<p class="small">つなげない：${escapeHTML(w)}</p>`) : (btns.push(`<button class="btn" data-a="ecc">つなぐ（力${pw}）</button>`), (acts.ecc = () => (this.closeModal(), this.ecConnectUI(n.uid))));
+      // 充電は1つの電池に1回だけ（2026-12-25 lab-echem-fix2【3】）。1回で+1（鉛・リチウムイオン★は+2）
       let cw = t.ecChargeWhy(n);
-      if (cw) on || n.ec.chg || btns.push(`<p class="small">充電できない：${escapeHTML(cw)}</p>`);
-      else
-        for (let k = 1; k <= t.ecChargeRoom(n); k++) {
-          let j = t.ecChargeCost(n, k);
-          if (j > t.p(this.me).J) break;
-          btns.push(`<button class="btn sub" data-a="ecg${k}">🔋 充電 +${k}（${j}J）：負極 ${EU.ecDots(left, mx)} → ${EU.ecDots(left + k, mx)}。このターンは休み</button>`);
-          acts[`ecg${k}`] = () => (this.closeModal(), this.doOrSend({ t: `ecg`, u: n.uid, k }, async () => t.ecCharge(n.uid, k)));
-        }
+      if (cw) on || n.ec.chg || n.ec.cd || btns.push(`<p class="small">充電できない：${escapeHTML(cw)}</p>`);
+      else {
+        let k = t.ecChargeGain(n),
+          j = t.ecChargeCost(n, k);
+        btns.push(`<button class="btn sub" data-a="ecg">🔋 ${j}J払って充電する：負極 ${EU.ecDots(left, mx)} → ${EU.ecDots(left + k, mx)}。このターンは休み（充電は1つの電池に1回だけ）</button>`);
+        acts.ecg = () => (this.closeModal(), this.doOrSend({ t: `ecg`, u: n.uid, k }, async () => t.ecCharge(n.uid, k)));
+      }
     }
-    return `<div class="info">🔋 負極の残り <b class="ecdotsb">${EU.ecDots(left, mx)}</b>（${left}/${mx}）　${escapeHTML(getCard(n.card).name)}が負極、${escapeHTML(getCard(n.ec.pos).name)}が正極<br>今：${st}<br>${end}</div>`;
+    return `<div class="info">🔋 負極の残り <b class="ecdotsb">${EU.ecDots(left, mx)}</b>（${left}/${mx}）　${escapeHTML(getCard(n.card).name)}が負極、${escapeHTML(getCard(n.ec.pos).name)}が正極<br>今：${st}<br>${end}<br>${n.ec.cd ? `<b class="eccd">充電ずみ</b>：この電池は、もう1回充電した。負極を新しい金属にすると、また充電できる` : `充電：まだしていない（1つの電池に1回だけ。1Jで負極+${t.ecHas(n, `ec_pb`) ? 2 : 1}、最初の${mx}まで）`}</div>`;
   }
   // 実験で電池を選ぶとき、選ぶ前に結果を出す（正極の交換・急速充電・短絡・接触腐食など）。計算は対戦と同じ
   ecPreview(r, cands, k) {
@@ -9536,28 +9551,57 @@ var PhysicsApp = class {
     let t = this.game;
     this.doOrSend({ t: `ecc`, u: uid }, async () => t.ecConnect(uid));
   }
-  // 電池の表：今できる・表・調べる（対戦中は対戦の研究テーマで★と試作が変わる。図鑑からは表だけの見るもの）
+  // 電池の表：今できる・表・調べる（2026-12-25 lab-echem-fix2【1】：見本のとおり。中身は echem-ui.js の ecTableSheetHTML）
+  //   対戦中は、対戦の研究テーマで★と試作が自動で変わる。図鑑からは「表」「調べる」だけ（合金は★つき）
   ecTableOpen(tab = `now`) {
     let g = this.game && !this.game.s.finished && this.game.ecOn?.() ? this.game : null;
-    this.ect = { ...(this.ect ?? {}), tab: g ? tab : tab === `now` ? `tbl` : tab };
-    let r = this.ect,
-      p = g?.p(this.me),
-      mine = p ? [...new Set([...p.hand, ...p.field.flatMap((u) => (u.ec?.pos ? [u.card, u.ec.pos] : [u.card]))].filter(ecIsMetal))] : [],
-      body =
-        r.tab === `now`
-          ? EU.ecNowHTML(g, p, this.isMyTurn())
-          : r.tab === `tbl`
-            ? EU.ecTableHTML(mine)
-            : EU.ecLookHTML(r.a, r.b, g);
-    this.openModal(
-      `<div class="sheet dexrt ecsheet"><h2>🔋 電池の表</h2><div class="rttabs">${[...(g ? [[`now`, `今できる`]] : []), [`tbl`, `表`], [`look`, `調べる`]].map(([k, t]) => `<button data-a="ect" data-v="tab|${k}" aria-selected="${r.tab === k}">${t}</button>`).join(``)}</div>${body}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
-      {},
-    );
+    this.ect = { sa: [`V01`], sb: [`V07`], ...(this.ect ?? {}), tab: g ? tab : tab === `now` ? `tbl` : tab, view: null };
+    this.ecTableShow();
+  }
+  ecTableShow() {
+    let g = this.game && !this.game.s.finished && this.game.ecOn?.() ? this.game : null,
+      p = g && this.me >= 0 ? g.p(this.me) : null,
+      can = !!(g && p && this.isMyTurn() && !this.pending),
+      y = document.querySelector(`#modal-root .ecsheet`)?.scrollTop ?? 0,
+      keep = this.ectKeep;
+    this.ectKeep = !1;
+    this.openModal(EU.ecTableSheetHTML(g, p, this.ect, can, this.me), {});
+    let s = document.querySelector(`#modal-root .ecsheet`);
+    s && (s.scrollTop = keep ? y : 0);
   }
   ecTableAct(v) {
-    let [k, x] = String(v).split(`|`);
-    k === `tab` ? (this.ect.tab = x) : ((this.ect[k] = x), (this.ect.tab = `look`));
-    this.ecTableOpen(this.ect.tab);
+    let [k, x, y] = String(v).split(`|`),
+      r = this.ect ?? (this.ect = { tab: `tbl`, sa: [], sb: [] });
+    if (k === `tab`) ((r.tab = x), (r.view = null));
+    else if (k === `back`) r.view = null;
+    else if (k === `card`) r.view = { k: `card`, id: x };
+    else if (k === `pair`) r.view = { k: `pair`, a: x, b: y };
+    else if (k === `mk`) {
+      let g = this.game,
+        q = EU.ecNowPairs(g, g.p(this.me))[+x];
+      q && (r.view = { k: `pair`, a: q.x.k, b: q.y.k, mk: +x });
+    } else if (k === `sk`) {
+      // 左右の箱：押すと選ぶ・外す。2つまで（3つ目を押すと、古いほうが外れる）
+      let s = x === `a` ? (r.sa ?? []) : (r.sb ?? []),
+        n = s.includes(y) ? s.filter((m) => m !== y) : [...s.slice(-1), y];
+      x === `a` ? (r.sa = n) : (r.sb = n);
+      this.ectKeep = !0;
+    } else if (k === `do`) return this.ecTableMake(+x);
+    this.ecTableShow();
+  }
+  // 「今できる」から電池を作る：実験台の1枚どうしは「組む」、手札の金属は出して、組む相手を自動で選ぶ
+  async ecTableMake(i) {
+    let g = this.game,
+      p = g?.p(this.me),
+      q = p && EU.ecNowPairs(g, p)[i];
+    if (!q || !this.isMyTurn() || this.pending) return;
+    this.closeModal();
+    let { x, y } = q;
+    if (x.o != null && y.o != null) return this.doOrSend({ t: `ecj`, u: x.o, v: y.o }, async () => g.ecJoin(x.o, y.o));
+    let [h, o] = x.h != null ? [x, y] : [y, x],
+      want = o.o != null ? o.o : `h:${o.k}`;
+    this.inAuto = { kind: `ec_metal`, pick: (l, ids) => ids.indexOf(want) };
+    await this.playCard(h.h);
   }
   // 図鑑：無機の「反応でできるもの」（カードではない。数えない）と、見るだけの反応表
   inDexHTML() {
@@ -10403,7 +10447,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-25 19:37`,
+          build: `2026-12-25 22:51`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -12336,7 +12380,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="spectate"><span class="ico">${iconSVG(`robot`)}</span>CPU同士の観戦</button>
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
-      <p class="small verline">版：2026-12-25 19:37</p></div>`;
+      <p class="small verline">版：2026-12-25 22:51</p></div>`;
   }
   needName() {
     return !this.st.nickname.trim() && (this.toast(`先に設定でユーザー名を決めてください`), !0);
@@ -12986,7 +13030,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し</h2><p class="small">図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-25 19:37（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-25 22:51（新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

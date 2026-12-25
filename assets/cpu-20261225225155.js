@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261225193759.js";
+} from "./fields-20261225225155.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261225193759.js";
+} from "./rules-20261225225155.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -23,10 +23,10 @@ import {
   IN_LIQ,
   IN_SOL,
   IN_ION,
-} from "./view-20261225193759.js";
-import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225193759.js";
-import { ecIsMetal, ecPair, ecOrder } from "./echem-20261225193759.js";
-import { knSpec, knStageAt } from "./kinetics-20261225193759.js";
+} from "./view-20261225225155.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261225225155.js";
+import { ecIsMetal, ecPair, ecOrder } from "./echem-20261225225155.js";
+import { knSpec, knStageAt } from "./kinetics-20261225225155.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1202,15 +1202,39 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     }
     cardValue(e, t, n, r = !0) {
       if (n.fx?.ion && e.inOn?.()) return this.inBuyVal(e, t, n.fx.ion) + this.buyBias(e, n);
-      return this.cardValueBase(e, t, n, r) + this.buyBias(e, n) + this.ecBuyBonus(e, t, n);
+      if (e.ecOn?.() && ecIsMetal(n.id)) return this.ecBuyVal(e, t, n.id) + this.buyBias(e, n);
+      let v = this.cardValueBase(e, t, n, r) + this.buyBias(e, n);
+      // 電気化学：電池を2〜3個作れるだけの金属がそろうまでは、器具を後にする（lab-echem-fix2【5】）
+      e.ecOn?.() && n.type === `device` && n.field === `echem` && this.ecMetalCount(e, t) < 4 && v > 0 && (v *= 0.45);
+      // ポテンショスタット：力2の電池が毎ターン計測できるようになる。1台目は高く見る
+      e.ecOn?.() && hasFlag(n, `ec_pstat`) && this.ecMetalCount(e, t) >= 4 && ![...t.hand, ...t.deck, ...t.discard, ...t.field.map((u) => u.card)].some((c) => hasFlag(getCard(c), `ec_pstat`)) && (v = Math.max(v, 6 * (1 - 0.6 * this.progress(e))));
+      return v;
     }
-    // 電気化学：持っている金属と組んで力3になる金属を高く見る（力3をねらう）
-    ecBuyBonus(e, t, n) {
-      if (!e.ecOn?.() || !ecIsMetal(n.id)) return 0;
-      let own = [...t.hand, ...t.deck, ...t.discard, ...t.field.flatMap((u) => (u.ec?.pos ? [u.card, u.ec.pos] : [u.card]))].filter((x) => ecIsMetal(x));
-      if (!own.length) return [`Mg`, `Au`, `Ag`, `Al`].includes(n.fx?.metal) ? 1.5 : 0.5;
-      let best = Math.max(...own.map((x) => ecPair(n.id, x).pow));
-      return best >= 3 ? 3 : best === 2 ? 1 : -0.5;
+    // 電気化学：持っている金属の数（手札・山札・捨て札・使ったカード・実験台。電池は2枚）
+    ecMetalCount(e, p) {
+      return [...p.hand, ...p.deck, ...p.discard, ...p.played].filter(ecIsMetal).length + p.field.reduce((a, u) => a + (u.ec?.pos ? 2 : u.ec?.one ? 1 : 0), 0);
+    }
+    // 電気化学：金属（合金も）の値うち（2026-12-25 lab-echem-fix2【5】）。
+    //   手札・山札・捨て札・実験台の1枚の金属と組んだときの電池を見る。力3以上になる組はもっと高い。
+    //   組む相手がまだなくても、ほかの金属と組んだときの見こみで少し見る。金属が少ないうちは高く、多くなったら下げる。同じ金属は2枚目から下げる
+    ecBuyVal(e, p, id) {
+      let mine = [...p.hand, ...p.deck, ...p.discard, ...p.played, ...p.field.filter((u) => e.ecOne(u)).map((u) => u.card)].filter(ecIsMetal),
+        k = mine.indexOf(id);
+      k >= 0 && mine.splice(k, 1);
+      let sc = (x) => {
+          let r = ecPair(id, x);
+          if (!r.pow) return 0;
+          let [a, b] = ecOrder(id, x);
+          return 1.2 * r.pow + (r.pow >= 3 ? 2.5 : 0) + 0.15 * ((getCard(a).hp ?? 1) + (getCard(b).hp ?? 1));
+        },
+        best = Math.max(0, ...mine.map(sc)),
+        pot = Math.max(0, ...[`V01`, `V02`, `V03`, `V04`, `V05`, `V06`, `V07`, `V08`].map(sc)),
+        p3 = new Set(mine.filter((x) => ecPair(id, x).pow >= 3)).size,
+        cnt = mine.filter((x) => x === id).length,
+        n = this.ecMetalCount(e, p) - (k >= 0 ? 1 : 0),
+        need = n < 2 ? 2.4 : n < 4 ? 1.8 : n < 6 ? 1.5 : n < 8 ? 1 : 0.5,
+        v = (0.9 * best + 0.4 * pot + 1.2 * Math.min(2, p3) + 1.2) * need * [1, 0.7, 0.5, 0.35][Math.min(3, cnt)];
+      return v * (1 - 0.4 * this.progress(e));
     }
     // 無機：イオンを買う値うち（2026-12-25 lab-inorg-fix【3】）。
     //   持っているイオン（手札・山札・捨て札・出したもの・自分のビーカー）と組んで水溶液になれば高く、力3の水溶液・有名な液（テーマはもっと）はもっと高く。
@@ -2428,9 +2452,12 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     ecOption(e, t, r, n, i) {
       let p = e.p(t);
       if (r === `ec_metal`) {
+        // 力1・2の電池は作らず、1枚だけで置いて待つ：山札・捨て札・手札に、力3以上で組める金属があり、実験台に空きが2つ以上あるとき（lab-echem-fix2【5】）
         let id = e.ecPlayCard ?? null,
+          own = [...p.hand, ...p.deck, ...p.discard].filter(ecIsMetal),
+          hope = id && own.some((x) => ecPair(id, x).pow >= 3) && p.field.length <= e.fieldCap() - 2,
           sc = n.map((l, k) => {
-            if (/^1枚だけで置く/.test(l)) return 0.3;
+            if (/^1枚だけで置く/.test(l)) return hope ? 3.6 : 0.3;
             let m = l.match(/電池 (\d+)\/(\d+)/);
             return m ? this.ecBatScore(e, +m[1], +m[2]) - (/^手札の/.test(l) ? 0.6 : 0) : -9;
           });
@@ -2559,22 +2586,37 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       for (;;) {
         let ones = t.field.filter((u) => e.ecOne(u)),
           best = null;
-        for (let a of ones) for (let b of ones) a !== b && ecPair(a.card, b.card).pow >= 1 && (!best || ecPair(a.card, b.card).pow > best[2]) && (best = [a, b, ecPair(a.card, b.card).pow]);
+        // 力1の組は、実験台がこみあっているときだけ組む。力2の組は、どちらかに力3以上で組める金属（山札・捨て札・手札）があれば待つ（lab-echem-fix2【5】）
+        let full = t.field.length >= e.fieldCap() - 1,
+          own = [...t.hand, ...t.deck, ...t.discard].filter(ecIsMetal),
+          hope = (c) => own.some((x) => ecPair(c, x).pow >= 3),
+          lo = (a, b) => (full ? 1 : hope(a.card) || hope(b.card) ? 3 : 2);
+        for (let a of ones) for (let b of ones) a !== b && ecPair(a.card, b.card).pow >= lo(a, b) && (!best || ecPair(a.card, b.card).pow > best[2]) && (best = [a, b, ecPair(a.card, b.card).pow]);
         if (!best) break;
         await e.ecJoin(best[0].uid, best[1].uid);
       }
-      for (let u of [...t.field]) {
+      // ポテンショスタット：そのターンに最初につないだ電池の力+（台数）。力が足りなくて計測できない電池を先につなぐ（lab-echem-fix2【5】）
+      let pst = e.t.ecPst ? 0 : t.field.filter((x) => hasFlag(getCard(x.card), `ec_pstat`)).length,
+        order = [...t.field];
+      if (pst) {
+        let k = order.findIndex((u) => e.ecBat(u) && !u.ec.on && !u.ec.chg && e.ecGray(u) < 3 && e.ecGray(u) + pst >= 3 && !e.ecConnectWhy(u));
+        k > 0 && order.unshift(...order.splice(k, 1));
+      }
+      for (let u of order) {
         if (!t.field.includes(u) || !e.ecBat(u) || u.ec.on) continue;
-        let g = e.ecGray(u),
+        let g = e.ecGray(u) + (pst && !e.t.ecPst && !u.ec.chg ? pst : 0),
           left = e.ecNegLeft(u),
           canAtk = u.born < e.s.round && e.attackTargets({ ...u, ec: { ...u.ec, on: !0 } }).length > 0,
-          worth = g >= 3 || (canAtk && g >= 1 && left >= 2) || (canAtk && g >= 2);
-        // 溶けきる前に充電する（つないでも計測できないとき）
-        if (!e.ecConnectWhy(u) && worth && !(left <= 1 && g < 3 && !e.ecChargeWhy(u))) {
+          worth = g >= 3 || (canAtk && g >= 1 && left >= 2) || (canAtk && g >= 2),
+          // 充電は1つの電池に1回だけ（lab-echem-fix2【3】）：残り1の、力2以上の電池に使う。
+          //   計測できる電池で、手札に負極の代わりの金属があれば、充電せずにつないで使いきる。鉛（+2）は使う
+          spare = t.hand.some((h) => ecIsMetal(h) && ecPair(h, u.ec.pos).pow >= e.ecBase(u)),
+          chg = !e.ecChargeWhy(u) && left <= 1 && e.ecBase(u) >= 2 && t.J >= e.ecChargeCost(u, 1) + 1 && (g < 3 || !spare || e.ecChargeGain(u) >= 2);
+        if (!e.ecConnectWhy(u) && worth && !chg) {
           await e.ecConnect(u.uid);
           continue;
         }
-        if (!u.ec.on && !e.ecChargeWhy(u) && left <= 1 && t.J >= e.ecChargeCost(u, 1) + 1) await e.ecCharge(u.uid, Math.min(e.ecChargeRoom(u), Math.max(1, t.J - 2)));
+        chg && (await e.ecCharge(u.uid));
       }
     }
     // 無機：出す順番（小さいほど先。99 は出さない）

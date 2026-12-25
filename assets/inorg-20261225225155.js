@@ -1,7 +1,7 @@
 // 無機（2026-12-25）：ビーカー・イオンの反応・水溶液・有名な液・気体・沈殿の片づけ。設計は docs/inorganic-field-final.md
 // ビーカーは、実験台の札（u.bk に中身）。カードの ID は中身で決まる（view.js の beakerCard）。
 // u.bk = { i: 溶けているイオン [{k, o: 持ち主, n: 入れた順}], p: 沈殿 [{k: `Ag+Cl` か `lime`, i: [イオン]}], made: できたことのある水溶液・液, pick: 3つ混ぜで選んだ水溶液, pickSet }
-import { getCard, hasFlag, IN_ION, IN_REACT, IN_ORDER, IN_PPT, IN_GAS, IN_SOL, IN_LIQ_BY_KEY, IN_LIQ_BY_ID } from "./view-20261225193759.js";
+import { getCard, hasFlag, IN_ION, IN_REACT, IN_ORDER, IN_PPT, IN_GAS, IN_SOL, IN_LIQ_BY_KEY, IN_LIQ_BY_ID } from "./view-20261225225155.js";
 
 export const inSign = (k) => (k === `lime` ? 0 : IN_ION[k].sign);
 export const inSym = (k) => (k === `lime` ? `石灰石の粉` : IN_ION[k].sym);

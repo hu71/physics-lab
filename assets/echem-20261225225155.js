@@ -2,9 +2,9 @@
 // 金属の板・電池・つなぐ・充電・溶ける。力や結果の計算はここに1か所にまとめ、対戦・画面・CPU・試験で同じものを使う。
 // 実験台の電池：u.card＝負極のカード、u.ec＝{ pos：正極のカード, lost：溶けた数, on：つないだ, chg：充電した,
 //   atkOk：充電しても攻撃できる（急速充電・鉛蓄電池）, ser：直列で足した力, pst：ポテンショスタットの+1, cutAt：断線（持ち主の何ターン目につなげないか）,
-//   protR：カソード防食（この周まで溶かされない） }
+//   protR：カソード防食（この周まで溶かされない）, cd：Jを払って充電した（1つの電池に1回だけ。2026-12-25 lab-echem-fix2【3】） }
 // 実験台に1枚だけの金属：u.ec＝{ one: true }（力0・耐久∞・攻撃やダメージの対象にならない・「3つ以上」の数に入れない）
-import { getCard, hasFlag } from "./view-20261225193759.js";
+import { getCard, hasFlag } from "./view-20261225225155.js";
 
 // カードの金属（合金は材料2つ）。金属でなければ []
 export function ecMetalsOf(id) {
@@ -19,16 +19,18 @@ export const ecIsMetal = (id) => ecMetalsOf(id).length > 0;
 export const ecIsAlloy = (id) => ecMetalsOf(id).length > 1;
 // 金属の短い名前（「板」をとる。合金はそのまま）
 export const ecShort = (id) => getCard(id).name.replace(/板$/, ``);
-// a と b を組んだとき。起電力は 0.01V 単位の整数で計算する（例：Al＋Cu＝200 → 力2）。
+// a と b を組んだとき。起電力は 0.01V 単位の整数で計算する。力は小数を切り上げる（例：Zn＋Cu＝110 → 力2、Al＋Cu＝200 → 力2）。
+// 2026-12-25 lab-echem-fix2【2】：切り捨て → 切り上げ。同じカード2枚（合金どうしも）は力0（ユーザーの決定）。
 // 合金は、組む相手ごとに、差がいちばん大きくなる材料の金属として数える（極もその金属で決める）
 export function ecPair(a, b) {
   let best = null;
+  if (a === b) return { pow: 0, aNeg: !0, d: 0, negM: null, same: !0 };
   for (let x of ecMetalsOf(a))
     for (let y of ecMetalsOf(b)) {
       let d = Math.abs(x.pot - y.pot);
       (!best || d > best.d) && (best = { d, aNeg: x.pot < y.pot, ma: x.m, mb: y.m });
     }
-  return best ? { pow: Math.floor(best.d / 100), aNeg: best.aNeg, d: best.d, negM: best.aNeg ? best.ma : best.mb } : { pow: 0, aNeg: !0, d: 0, negM: null };
+  return best ? { pow: Math.ceil(best.d / 100), aNeg: best.aNeg, d: best.d, negM: best.aNeg ? best.ma : best.mb } : { pow: 0, aNeg: !0, d: 0, negM: null };
 }
 // 組んだときの負極・正極（[負極, 正極]）
 export function ecOrder(a, b) {
@@ -148,22 +150,32 @@ export const EchemMixin = {
   ecChargeRoom(u) {
     return this.ecBat(u) ? this.ecNegMax(u) - this.ecNegLeft(u) : 0;
   },
+  // 1回の充電でふえる数（鉛板・リチウムイオン電池★は+2。上限は最初の耐久）
+  ecChargeGain(u) {
+    return Math.min(this.ecChargeRoom(u), this.ecHas(u, `ec_pb`) || !!this.t.ecLi?.[u.owner] ? 2 : 1);
+  },
+  // Jを払う充電は、1つの電池につき1回だけ（u.ec.cd）。負極を新しくしたら新しい電池なので、また1回できる。補充と急速充電は数えない
+  ecChargedOnce(u) {
+    return this.ecBat(u) && !!u.ec.cd;
+  },
   ecChargeWhy(u) {
     if (!this.ecBat(u)) return `電池ではない`;
     if (u.owner !== this.cur?.idx) return `自分のターンだけ、充電できる`;
     if (u.ec.on) return `つないだので、このターンは充電できない`;
     if ((this.t.ecNoChg ?? []).includes(u.uid)) return `熱暴走で、このターンは充電できない`;
     if (this.ecNegLeft(u) < 1) return `負極が残っていない`;
+    if (u.ec.cd) return `この電池は、もう1回充電した。負極を新しい金属にすると、また充電できる`;
     if (this.ecChargeRoom(u) <= 0) return `負極は減っていない（上限は最初の耐久）`;
     if (this.cur.J < this.ecChargeCost(u, 1)) return `エネルギーが足りない`;
     return ``;
   },
+  // 充電（1回だけ。1回で+1、鉛・リチウムイオン★は+2。n は前の形の名残で、使わない）
   async ecCharge(uid, n = 1) {
     let u = this.findUnit(uid),
       w = u ? this.ecChargeWhy(u) : `no such unit`;
     if (w) throw Error(w);
     let p = this.cur;
-    n = Math.max(1, Math.min(n, this.ecChargeRoom(u)));
+    n = this.ecChargeGain(u);
     let j = this.ecChargeCost(u, n);
     if (p.J < j) throw Error(`エネルギーが足りない`);
     p.J -= j;
@@ -171,8 +183,9 @@ export const EchemMixin = {
     let a = this.ecNegLeft(u);
     u.ec.lost = Math.max(0, (u.ec.lost ?? 0) - n);
     u.ec.chg = !0;
+    u.ec.cd = !0;
     (this.t.ecChg ??= {})[p.idx] = !0;
-    this.log(p.idx, `${this.uName(u)}を充電した（${j}J、負極${a}→${this.ecNegLeft(u)}）。このターンは休み`, `play`);
+    this.log(p.idx, `${this.uName(u)}を充電した（${j}J、負極${a}→${this.ecNegLeft(u)}）。このターンは休み。この電池の充電は、これで1回`, `play`);
     await this.ecLeadAcid(p, u);
     await this.step([u.card]);
   },

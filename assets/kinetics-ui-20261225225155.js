@@ -1,7 +1,7 @@
 // 反応速度論の画面（lab-next/2-kinetics/kinetics-field-final.md 11節）。カードの形はほかの分野と同じで、足すのは
 // 小さいカードの絵の下の「進みのマス」・右上の種類の印・下の「次：…」・状態で変わる絵・大きいカードの予定・反応の予定表。
-import { getCard, escapeHTML, knArtSVG, knMergedArtSVG } from "./view-20261225193759.js";
-import { knSpec, knStageAt, knPlan, KN_KIND } from "./kinetics-20261225193759.js";
+import { getCard, escapeHTML, knArtSVG, knMergedArtSVG } from "./view-20261225225155.js";
+import { knSpec, knStageAt, knPlan, KN_KIND } from "./kinetics-20261225225155.js";
 
 export const KN_MARK = { ox: [`酸`, `過剰酸化する`], ex: [`爆`, `爆発する`], st: [`安`, `安定`], osc: [`振`, `振動する`] };
 const ST_NAME = { raw: `原料`, prod: `生成物`, ox: `過剰酸化`, boom: `爆発`, red: `赤`, purple: `紫`, blue: `青` };

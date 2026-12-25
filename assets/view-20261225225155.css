@@ -8525,27 +8525,65 @@ button.ectag.go { background: #0e7490; color: #fff; min-height: 24px; cursor: po
 .ecpole.pos { background: #b91c1c; }
 .ecpw { display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; color: #fff; font: 900 13px var(--num); background: radial-gradient(circle at 35% 30%, #ff8a80, #d32f2f); }
 .ecdotsb { color: #1d4ed8; letter-spacing: 0.05em; }
+/* 電池の表（2026-12-25 lab-echem-fix2【1】：見本の並べ方。色はゲームの色の型に合わせる） */
+.ecsheet { max-width: 900px; max-height: 94dvh; }
+.ecth { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ecth h2 { margin: 2px 0 4px; }
+.ecsheet .rttabs { padding: 6px 0 4px; }
+.ecsheet .rttabs button { min-height: 44px; }
+.ecbd { padding-bottom: 8px; }
+.ecn { color: var(--sub); font-size: 14px; margin: 6px 0 10px; line-height: 1.55; }
+.ecm { color: #d39a12; }
+body.theme-A .ecm, body.theme-C .ecm { color: #f7c948; }
+.ecgo { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 10px; padding: 6px 8px; margin-top: 8px; cursor: pointer; color: inherit; font: inherit; }
+.ecgo.th3 { border: 2px solid #f0b429; }
+.ecgo small { display: block; color: color-mix(in srgb, var(--ink) 80%, transparent); font-size: 13px; line-height: 1.4; }
+.ecgo small.ecm { color: #d39a12; }
+body.theme-A .ecgo small.ecm, body.theme-C .ecgo small.ecm { color: #f7c948; }
+.ecpic { display: block; }
+.ecpic svg { width: 100%; height: auto; overflow: visible; }
+.ecsrc { font-size: 11px; border-radius: 4px; background: #0e7490; padding: 0 5px; color: #fff; font-weight: 700; margin-right: 3px; }
+.ecpwc { text-align: center; font-weight: 700; }
+.ecf { display: inline-grid; place-items: center; min-width: 26px; height: 24px; border-radius: 12px; background: #dc3b3b; color: #fff; font-weight: 800; font-size: 13px; padding: 0 6px; }
+.ecf.z { background: #8b8579; }
+.ecf.m { background: #f0b429; color: #2b2118; }
 .ectblw { overflow-x: auto; }
 .ectbl { border-collapse: collapse; width: 100%; min-width: 330px; table-layout: fixed; font-size: 12px; }
-.ectbl th, .ectbl td { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); text-align: center; padding: 2px 0; }
-.ectbl th small { display: block; font-size: 9px; font-weight: 400; white-space: nowrap; overflow: hidden; }
-.ectbl th.me { background: #0e749033; }
-.ectbl td b { display: block; font: 900 15px var(--num); }
-.ectbl td i { font-style: normal; font-size: 11px; }
-.ectbl td.g3 { background: #fde68a; color: #713f12; }
-.ectbl td.z { color: color-mix(in srgb, var(--ink) 40%, transparent); }
-.ectbl td.me { outline: 2px solid #0e7490; outline-offset: -2px; }
-.ectbl td.x { color: color-mix(in srgb, var(--ink) 30%, transparent); }
-.ecsym { font-weight: 900; }
-.ecnow { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: center; text-align: left; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
-.ecnow.g3 { border: 2px solid #f0b429; }
-.ecnow small { display: block; font-size: 12px; line-height: 1.4; }
-.eclook { display: flex; flex-wrap: wrap; gap: 4px; }
-.eclook .on { outline: 3px solid #0e7490; }
-.ecres { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; margin-top: 8px; text-align: left; }
+.ectbl th, .ectbl td { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); padding: 0; text-align: center; }
+.ectbl th { background: color-mix(in srgb, var(--ink) 6%, var(--bg2)); }
+.ectbl th.ecc { font-size: 10px; line-height: 1.2; }
+.ectbl th.ecal { padding: 5px; }
+.ectbl th.me { background: #0e7490; color: #fff; }
+.ectbl th button, .ectbl td button { border: 0; background: none; color: inherit; width: 100%; min-height: 44px; font-weight: 700; line-height: 1.15; padding: 0; cursor: pointer; font-family: inherit; }
+.ectbl .ecsub { font-size: 10px; }
+.ectbl .ecbn { font-size: 18px; }
+.ectbl td small { display: block; font-weight: 400; font-size: 11px; }
+.ectbl td.f0 { background: color-mix(in srgb, var(--ink) 8%, var(--bg2)); color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.ectbl td.f1 { background: color-mix(in srgb, #dc3b3b 28%, var(--bg2)); }
+.ectbl td.f2 { background: color-mix(in srgb, #dc3b3b 55%, var(--bg2)); }
+.ectbl td.f3 { background: #f0b429; color: #2b2118; }
+.ectbl td.x { color: color-mix(in srgb, var(--ink) 40%, transparent); }
+.ectbl td.dim { opacity: 0.35; }
+.ecruler { width: 100%; max-width: 600px; display: block; margin: 10px 0; color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 10px; }
+.ecbx { border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 10px; padding: 8px 10px; font-size: 14px; width: 100%; text-align: left; margin-top: 8px; }
+.ecbx > b:first-child { color: #d39a12; display: block; font-size: 13px; }
+body.theme-A .ecbx > b:first-child, body.theme-C .ecbx > b:first-child { color: #f7c948; }
+.ecgr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.ecgr button { min-height: 44px; border-radius: 9px; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); background: color-mix(in srgb, var(--ink) 6%, transparent); color: inherit; font: 700 12px system-ui; padding: 0 2px; cursor: pointer; }
+.ecgr button[aria-pressed=true] { background: #f0b429; color: #2b2118; border-color: #f0b429; }
+.ecch { display: inline-block; width: 9px; height: 14px; border: 1px solid #111; border-radius: 2px; vertical-align: -2px; margin-right: 3px; }
+.ecwhy { margin: 8px 0 0; font-size: 13px; }
+.ecwhy.g { font-weight: 700; color: #d39a12; }
+body.theme-A .ecwhy.g, body.theme-C .ecwhy.g { color: #f7c948; }
+.ecfull { width: 100%; margin-top: 8px; }
+.ecview { display: grid; gap: 8px; justify-items: center; margin-top: 12px; }
+.ecview > .big.card { max-width: 300px; }
+.ecview .ecbx, .ecview .ecpairs { max-width: 340px; }
+.ecstar { color: #9a3412; }
+.ubadge.eccd { position: absolute; right: -4px; top: 38%; z-index: 4; background: #16a34a; color: #fff; font: 900 10px/1 system-ui; padding: 2px 4px; border-radius: 4px; }
+.eccd { color: #16a34a; }
 .ecfx { margin: 0 0 4px; font-size: 0.92em; line-height: 1.45; }
 .ecfx .ecpole { font-size: 11px; vertical-align: 1px; }
-.ecres svg, .ecnow svg { overflow: visible; }
 .ecser2 { display: flex; align-items: center; justify-content: center; gap: 0; }
 .ecser2 > div { width: 40%; max-width: 150px; text-align: center; font-size: 13px; }
 .ecser2 svg { width: 100%; height: auto; }
