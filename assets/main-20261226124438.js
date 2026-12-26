@@ -3,22 +3,22 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261226102313.js",
-      "./net-20261226102313.js",
-      "./chemistry-20261226102313.css",
-      "./physics-20261226102313.js",
-      "./view-20261226102313.js",
-      "./view-20261226102313.css",
-      "./rules-20261226102313.js",
-      "./cpu-20261226102313.js",
-      "./fields-20261226102313.js",
-      "./sounds-20261226102313.js",
-      "./music-20261226102313.js",
+      "./chemistry-20261226124438.js",
+      "./net-20261226124438.js",
+      "./chemistry-20261226124438.css",
+      "./physics-20261226124438.js",
+      "./view-20261226124438.js",
+      "./view-20261226124438.css",
+      "./rules-20261226124438.js",
+      "./cpu-20261226124438.js",
+      "./fields-20261226124438.js",
+      "./sounds-20261226124438.js",
+      "./music-20261226124438.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261226102313.js";
-import { APP_NAME } from "./fields-20261226102313.js";
-import { LAB, labChosen, markLabChosen, rememberLab, splitMigrate } from "./lab-20261226102313.js";
+import "./preload-20261226124438.js";
+import { APP_NAME } from "./fields-20261226124438.js";
+import { LAB, labChosen, markLabChosen, rememberLab, splitMigrate } from "./lab-20261226124438.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -9977,7 +9977,7 @@ async function Oo() {
   {
     let { startPhysics: t, showLabPicker: p } = await Do(
       async () => {
-        let { startPhysics: e, showLabPicker: p } = await import(`./physics-20261226102313.js`);
+        let { startPhysics: e, showLabPicker: p } = await import(`./physics-20261226124438.js`);
         return { startPhysics: e, showLabPicker: p };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8, 9, 10]),
@@ -10030,7 +10030,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-26 10:23`) return;
+      if (!t.build || t.build === `2026-12-26 12:44`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

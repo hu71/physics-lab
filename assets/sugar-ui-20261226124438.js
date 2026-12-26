@@ -1,7 +1,7 @@
 // 糖質化学（lab-sugar2【3】【4】）の画面：実験台の小さい札、カードの「切ると」、切る・分解するの説明。
 // 対戦の決まりは sugar.js、粒の計算と絵は sugar-core.js。
-import { getCard, escapeHTML, sgSpecOf } from "./view-20261226102313.js";
-import { sgCutOnce, sgFormId, sgFullValue, sgArtSVG, SG_STAGE } from "./sugar-core-20261226102313.js";
+import { getCard, escapeHTML, sgSpecOf } from "./view-20261226124438.js";
+import { sgCutOnce, sgFormId, sgFullValue, sgArtSVG, SG_STAGE } from "./sugar-core-20261226124438.js";
 
 const VB = `viewBox="0 0 200 140"`;
 const pw = (id) => `${getCard(id).power}/${getCard(id).hp}`;
@@ -16,7 +16,7 @@ export function sgCardExtra(id) {
   if (!s) return ``;
   let f = sgFullValue(s),
     full = `全部分解すると：<b>${f.J}J</b>${f.draw ? `と<b>${f.draw}枚</b>引く` : ``}`;
-  if (s.len === 1) return `<div class="sgcut info" data-sgfrom="${id}"><b>分解すると</b>：${id === `S79` ? `+1Jと1枚引く` : `+2J`}（1ターンに全部で3つまで）。実験台から無くなる。</div>`;
+  if (s.len === 1) return `<div class="sgcut info" data-sgfrom="${id}"><b>分解すると</b>：${id === `S79` ? `+1Jと1枚引く` : `+1J`}（1ターンに全部で3つまで）。実験台から無くなる。</div>`;
   if (s.cel)
     return `<div class="sgcut info" data-sgfrom="${id}"><b>切ると</b>：自分では切れない。セルラーゼか酸による加水分解で ${nav(`S78`)}＋${nav(`S78`)}<br>${full}</div>`;
   let r = sgCutOnce(s),
@@ -27,14 +27,14 @@ export function sgCardExtra(id) {
     two ? `<div class="small">最初は2つ外してもよい：</div><div class="sgrow">${[sgFormId(two.rest.g, two.rest.f, two.rest.k, two.rest.br), ...two.out].map(nav).join(`＋`)}</div>` : ``
   }<div class="small">名前・★・効果は最初に切ったときに無くなる。外れたブドウ糖は、元の糖と同じく攻撃できるか・できないかを引きつぐ。</div>${full}</div>`;
 }
-// 実験台の小さいカード：「✂ あと2回」「✂ すみ」「2J になる」「切れない」の札。粒の絵
+// 実験台の小さいカード：「✂ あと2回」「✂ すみ」「1J になる」「切れない」の札。粒の絵
 export function sgMiniUnit(g, u, html) {
   let s = sgSpecOf(u.card);
   if (!s) return html;
   let mine = g.cur?.idx === u.owner,
     tag = ``;
   if (u.sg?.lock) tag = `<span class="sgtag no">🔒 メイラード</span>`;
-  else if (s.len === 1) tag = `<span class="sgtag dec">${u.card === `S79` ? `1J＋1枚` : `2J`} になる</span>`;
+  else if (s.len === 1) tag = `<span class="sgtag dec">${u.card === `S79` ? `1J＋1枚` : `1J`} になる</span>`;
   else if (s.cel) tag = `<span class="sgtag no">切れない</span>`;
   else if (mine) {
     let n = g.sgCutsLeft(u);

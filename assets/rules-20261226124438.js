@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261226102313.js";
+} from "./fields-20261226124438.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -29,11 +29,11 @@ import {
   IN_LIQ,
   IN_LIQ_BY_ID,
   IN_ION,
-} from "./view-20261226102313.js";
-import { installInorg } from "./inorg-20261226102313.js";
-import { installEchem, ecIsMetal } from "./echem-20261226102313.js";
-import { installKinetics, knIsSub } from "./kinetics-20261226102313.js";
-import { installSugar } from "./sugar-20261226102313.js";
+} from "./view-20261226124438.js";
+import { installInorg } from "./inorg-20261226124438.js";
+import { installEchem, ecIsMetal } from "./echem-20261226124438.js";
+import { installKinetics, knIsSub } from "./kinetics-20261226124438.js";
+import { installSugar } from "./sugar-20261226124438.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -336,7 +336,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-29`,
+  RULES_VERSION = `9s-30`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`, ...Array.from({ length: 12 }, (e, t) => `I${String(t + 1).padStart(2, `0`)}`)];
 function isAttackerCard(e) {
@@ -853,6 +853,8 @@ var Game = class r {
     }
     fxEmit(e, t, n, r, i, a = []) {
       if (!this.onFx) return;
+      // 糖質化学：切った糖・分解した糖は「力−」「破壊」と出さず、「✂」「分解」の札にする（sugar.js の sgFxTake）
+      this.sgFxTake?.(e, a);
       let o = this.fxSnap(),
         s = [...a];
       this.s.players.forEach((n, r) => {
@@ -3613,7 +3615,7 @@ var Game = class r {
       let d = isUnitCard(i) ? ([...t.field].sort((e, t) => t.uid - e.uid)[0] ?? null) : null,
         f = d?.uid ?? null;
       (this.s.temp !== void 0 && isUnitCard(i) && (await this.phaseCheck()),
-        this.sgOn() && isUnitCard(i) && (await this.sgAfterPlace(t)),
+        this.sgOn() && isUnitCard(i) && (await this.sgAfterPlace(t), this.sgFxFlush(t, `UL2`, `浸透圧`)),
         (a.plays = (a.plays ?? 0) + 1),
         await this.runFx(t, i.fx.play, i, isUnitCard(i) ? `出したとき` : ``, f),
         c &&

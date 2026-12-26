@@ -2484,6 +2484,14 @@ body.back-solid,
     radial-gradient(circle, #ffffffa6 1.2px, transparent 2px) 0 0/8px 8px,
     linear-gradient(135deg, #6b7f12, #2f3a08);
 }
+/* 糖質化学のカードの裏（2026-12-26） */
+body.back-sugar,
+.back-sw.sw-sugar {
+  --bk:
+    radial-gradient(circle, transparent 2.5px, #ffffff8c 3px, #ffffff8c 4px, transparent 4.5px) 0 0/12px 10px,
+    radial-gradient(circle, transparent 2.5px, #ffffff59 3px, #ffffff59 4px, transparent 4.5px) 6px 5px/12px 10px,
+    linear-gradient(135deg, #7c3aed, #3b0764);
+}
 body.cos-back .pile .back {
   background: var(--bk) !important;
 }
@@ -4150,6 +4158,7 @@ body.theme-C .card.dim {
   --f-inorg: #64748b;
   --f-echem: #0e7490;
   --f-kin: #c2410c;
+  --f-sugar: #7c3aed;
   --f-random: #64748b;
   --f-mix: #a16207;
   --f-hidden: #0f9488;
@@ -4164,6 +4173,7 @@ body.theme-A {
   --f-inorg: #64748b;
   --f-echem: #0e7490;
   --f-kin: #c2410c;
+  --f-sugar: #7c3aed;
 }
 body.theme-B {
   --f-rel: #6366f1;
@@ -8331,6 +8341,14 @@ body.board-inorg,
     radial-gradient(circle, transparent 3px, color-mix(in srgb, var(--f-inorg, #64748b) 30%, transparent) 3.5px, color-mix(in srgb, var(--f-inorg, #64748b) 30%, transparent) 4.5px, transparent 5px) 0 0/24px 24px,
     radial-gradient(circle, color-mix(in srgb, var(--f-inorg, #64748b) 22%, transparent) 2px, transparent 2.5px) 12px 12px/24px 24px;
 }
+/* 糖質化学の盤面の背景：糖の粒（輪）がつながった模様（2026-12-26） */
+body.board-sugar,
+.board-sw.sw-sugar {
+  --bf: var(--f-sugar, #7c3aed);
+  --bpat:
+    radial-gradient(circle, transparent 4px, color-mix(in srgb, var(--f-sugar, #7c3aed) 30%, transparent) 4.5px, color-mix(in srgb, var(--f-sugar, #7c3aed) 30%, transparent) 6px, transparent 6.5px) 0 0/28px 24px,
+    radial-gradient(circle, transparent 4px, color-mix(in srgb, var(--f-sugar, #7c3aed) 22%, transparent) 4.5px, color-mix(in srgb, var(--f-sugar, #7c3aed) 22%, transparent) 6px, transparent 6.5px) 14px 12px/28px 24px;
+}
 /* 無機の画面（2026-12-25 の見本 inorganic-ui-mockup.html にそろえる） */
 .inio { display: inline-grid; place-items: center; min-width: 2.4em; height: 1.9em; padding: 0 .35em; border-radius: 1em; font-weight: 800; color: #fff; border: 1.5px solid #fff; font-size: 12px; line-height: 1; position: relative; white-space: nowrap; }
 .inio.cat { background: #b91c1c; }
@@ -8692,5 +8710,8 @@ body.lab-chem .home .logo { background-image: linear-gradient(135deg, var(--acce
 .sgmini { width: 56px; height: 39px; display: block; }
 .sgmini.big { width: 84px; height: 59px; display: inline-block; vertical-align: middle; margin-right: 6px; }
 .sgdots { letter-spacing: 1px; color: #7c3aed; }
-
-
+/* 糖質化学の演出（2026-12-26）：切る（はさみの線）・分解（上へ消える光） */
+.fxp-sgcut { position: fixed; z-index: 8502; pointer-events: none; }
+.fxp-sgcut i { position: absolute; left: -6%; right: -6%; top: 50%; height: 3px; background: linear-gradient(90deg, transparent, #fff 15%, #c4b5fd 50%, #fff 85%, transparent); box-shadow: 0 0 10px #a78bfa, 0 0 3px #fff; transform: rotate(32deg); transform-origin: center; border-radius: 2px; }
+.fxp-sgcut b { position: absolute; font-size: 22px; transform: translate(-50%, -50%) rotate(32deg); color: #fff; text-shadow: 0 0 6px #7c3aed, 0 0 2px #000; }
+.fxp-sgmelt { position: fixed; z-index: 8502; pointer-events: none; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff, #fde047 45%, #f59e0b00 75%); }

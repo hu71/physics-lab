@@ -109,10 +109,10 @@ export function sgCutOnce(s, opt) {
 export function sgGrains(s) {
   return s.cel ? { g: 2, f: 0 } : { g: s.g, f: s.f };
 }
-// 全部分解したときのJと引く枚数（★の分は入れない）。ブドウ糖+2J、果糖+1Jと1枚
+// 全部分解したときのJと引く枚数（★の分は入れない）。ブドウ糖+1J、果糖+1Jと1枚（2026-12-26 値段の見直し）
 export function sgFullValue(s) {
   let r = sgGrains(s);
-  return { J: r.g * 2 + r.f, draw: r.f };
+  return { J: r.g + r.f, draw: r.f };
 }
 // 「切ると」の欄：1回切ったときにできる物のリスト（[残る形のカード, 外れるカード...]）
 export function sgCutView(s, opt) {

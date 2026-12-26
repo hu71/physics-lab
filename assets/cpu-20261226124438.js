@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261226102313.js";
+} from "./fields-20261226124438.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261226102313.js";
+} from "./rules-20261226124438.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -23,10 +23,11 @@ import {
   IN_LIQ,
   IN_SOL,
   IN_ION,
-} from "./view-20261226102313.js";
-import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261226102313.js";
-import { ecIsMetal, ecPair, ecOrder } from "./echem-20261226102313.js";
-import { knSpec, knStageAt } from "./kinetics-20261226102313.js";
+} from "./view-20261226124438.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261226124438.js";
+import { ecIsMetal, ecPair, ecOrder } from "./echem-20261226124438.js";
+import { knSpec, knStageAt } from "./kinetics-20261226124438.js";
+import { sgFullValue } from "./sugar-core-20261226124438.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -1954,6 +1955,17 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     async chooseTarget(e, t, n, r, i) {
       // 反応速度論（2026-12-25）
       if (typeof r == `string` && r.startsWith(`kn_`)) return this.knTarget(e, t, n, r, i);
+      // 糖質化学（2026-12-26【7】）：酸はセルロース→残さない糖（長いほど得）、メイラードは相手が切ってJにする糖（Jの多いほう）
+      if (r === `sg_acid`) {
+        let ok = this.sgAcidTargets(e, e.p(t)),
+          c = n.filter((u) => ok.includes(u));
+        return (c.find((u) => e.sgSpec(u).cel) ?? c.sort((a, b) => e.sgSpec(b).len - e.sgSpec(a).len)[0]) ?? n.reduce((a, b) => (e.power(b) < e.power(a) ? b : a));
+      }
+      if (r === `sg_lock`) {
+        let ok = this.sgLockTargets(e, e.p(t)),
+          c = n.filter((u) => ok.includes(u));
+        return c.sort((a, b) => sgFullValue(e.sgSpec(b)).J - sgFullValue(e.sgSpec(a)).J || e.sgSpec(b).len - e.sgSpec(a).len)[0] ?? n[0];
+      }
       // 高分子：自分の鎖（架橋・ブロック共重合）は値うちの高いもの、捨てるのは低いもの、相手の鎖は値うちの高いもの、熱分解の1ダメージは壊れやすいもの
       if ([`poly_xl`, `poly_block`, `poly_block2`, `poly_cut`, `poly_stop`, `poly_dexl`, `poly_plast`, `poly_stretch`, `poly_cf`].includes(r))
         return n.reduce((t, n) => (e.unitValue(n) > e.unitValue(t) ? n : t));
@@ -2648,23 +2660,50 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
     // 糖質化学（lab-sugar2【6】）：切って分解してJにする。
     //   序盤（5周目まで）は全部切ってJに。そのあとは力3以上の糖を1〜3つ残して計測し、ほかを切る（液体クロマトグラフがあれば段階のちがう糖を3つ残す）。
     //   切って出たブドウ糖は、相手の物を壊せるなら攻撃に残し、そうでなければ分解する。after：攻撃のあと（残りを分解して次のターンのJに）
-    async sgPhase(e, t, after = !1) {
-      if (!e.sgOn?.()) return;
+    // 計測・攻撃に残す糖（uid の集まり）。序盤（5周目まで）は残さない
+    sgKeepSet(e, t) {
       let sp = (u) => e.sgSpec(u),
-        sugars = () => t.field.filter((u) => sp(u)),
         keepN = e.s.round <= 5 ? 0 : t.field.some((u) => hasFlag(getCard(u.card), `sg_lc`)) ? 3 : 2,
         keep = new Set();
       if (keepN) {
         let lc = keepN === 3,
           seen = new Set();
-        for (let u of sugars()
-          .filter((u) => sp(u).len >= 2 && e.power(u) >= 3)
+        for (let u of t.field
+          .filter((u) => sp(u) && sp(u).len >= 2 && e.power(u) >= 3)
           .sort((a, b) => e.power(b) - e.power(a) || e.hp(b) - e.hp(a))) {
           if (keep.size >= keepN) break;
           let st = sp(u).cel ? `c` : sp(u).len;
           (lc && seen.has(st)) || (keep.add(u.uid), seen.add(st));
         }
       }
+      return keep;
+    }
+    // 酸による加水分解で切ってよい自分の糖：セルロース入り（自分では切れない）か、残さない糖。外したブドウ糖を置く空きがいる
+    sgAcidTargets(e, t) {
+      if (e.sgFree(t) <= 0) return [];
+      let keep = this.sgKeepSet(e, t);
+      return t.field.filter((u) => e.sgSpec(u) && e.sgSpec(u).len >= 2 && !u.sg?.lock && (e.sgSpec(u).cel || !keep.has(u.uid)));
+    }
+    // メイラード反応で止めると得な相手の糖：これから切ってJにする糖（全部分解したときのJが3以上。セルロース入りは除く）
+    sgLockTargets(e, t) {
+      return e
+        .opponents(t)
+        .flatMap((q) => q.field)
+        .filter((u) => e.sgSpec(u) && !u.sg?.lock && !e.sgSpec(u).x.includes(`nored`) && !e.sgSpec(u).cel && e.sgSpec(u).len >= 2 && sgFullValue(e.sgSpec(u)).J >= 3);
+    }
+    // 糖質化学の実験カードを出す順番（99：今は出さない。null：ほかと同じ）。2026-12-26【7】
+    sgPlayPri(e, t, a) {
+      if (!e.sgOn?.() || a.type !== `experiment`) return null;
+      let acts = (a.fx?.play ?? []).map((x) => x[0]);
+      if (acts.includes(`sg_acid`)) return this.sgAcidTargets(e, t).length ? 5.5 : 99;
+      if (acts.includes(`sg_maillard`)) return this.sgLockTargets(e, t).length ? 4 : 99;
+      return null;
+    }
+    async sgPhase(e, t, after = !1) {
+      if (!e.sgOn?.()) return;
+      let sp = (u) => e.sgSpec(u),
+        sugars = () => t.field.filter((u) => sp(u)),
+        keep = this.sgKeepSet(e, t);
       // 切る（攻撃の前だけ）。小さい糖から（実験台がいっぱいになる前に、出たブドウ糖を分解できるように）
       if (!after)
         for (let n = 0; n < 30; n++) {
@@ -2810,6 +2849,10 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
             }
             {
               let n = this.knPlayPri(e, t, a);
+              if (n !== null) return n;
+            }
+            {
+              let n = this.sgPlayPri(e, t, a);
               if (n !== null) return n;
             }
             if (this.ver === 2) {

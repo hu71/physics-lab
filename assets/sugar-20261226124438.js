@@ -5,8 +5,8 @@
 // u.sg：{ inh：酵素の阻害（持ち主の次のターン、切る・分解できない）, lock：メイラード反応（壊れるまで切る・分解・つなぐ不可）,
 //         noDec：イソマルトース（持ち主の turns がこの数より大きくなるまで＝次の自分のターンまで、分解できない）, honey：はちみつ★（分解すると+1J）,
 //         frz：凍結乾燥（持ち主の次のターンのはじめまでダメージ−1）, blood：血糖の調節★（持ち主の turns がこの数のターンは、4回まで切れる） }
-import { getCard, hasFlag, sgSpecOf } from "./view-20261226102313.js";
-import { sgCutOnce, sgFormId, SG_GLU, SG_FRU, SG_MALT, SG_JUNK, SG_STAGE } from "./sugar-core-20261226102313.js";
+import { getCard, hasFlag, sgSpecOf } from "./view-20261226124438.js";
+import { sgCutOnce, sgFormId, SG_GLU, SG_FRU, SG_MALT, SG_JUNK, SG_STAGE } from "./sugar-core-20261226124438.js";
 
 const MONO = new Set([SG_GLU, SG_FRU]);
 export const sgIsSugarId = (id) => !!sgSpecOf(id);
@@ -113,8 +113,9 @@ export const SugarMixin = {
   sgDecGain(p, u, amt) {
     let glu = u.card === SG_GLU,
       first = glu && !(this.t.sgGluDec?.[p.idx] ?? 0),
-      J = glu ? (amt ?? 2) : 1;
-    glu && amt === void 0 && this.lawKey() === `sg_pasteur` && (J = first ? 3 : 1);
+      J = glu ? (amt ?? 1) : 1;
+    // 法則「パスツール効果」：そのターン最初のブドウ糖は+2J、2つ目からは+1J（2026-12-26 値段の見直し）
+    glu && amt === void 0 && this.lawKey() === `sg_pasteur` && (J = first ? 2 : 1);
     glu && first && this.hasFlagP(p, `sg_fermenter`) && (J += 1);
     u.sg?.honey && (J += 1);
     return { J, draw: glu ? 0 : 1 };
@@ -143,9 +144,35 @@ export const SugarMixin = {
     }
     let w = this.sgCutWhy(u, opt);
     if (w) throw Error(w);
+    let snap = this.onFx ? this.fxSnap() : null,
+      src = u.card;
     // 回数：ふつうの回数を使い切ったら、固定化酵素カラムの1回
     this.sgCutUsed(u) >= this.sgCutMax(u) ? (this.sgT(`sgColumn`)[p.idx] = 1) : (this.sgT(`sgCut`)[u.uid] = this.sgCutUsed(u) + 1);
     await this.sgCutCore(p, u, opt, `self`);
+    snap && this.fxEmit(snap, p.idx, src, `切る`, u.uid);
+  },
+  // ---- 演出（画面があるときだけ。状態には入れない） ----
+  // hide：差分の表示から外す糖（切った糖・分解した糖）、item：その糖の位置などに出す札
+  sgFxNote(hide, item) {
+    if (!this.onFx) return;
+    hide !== void 0 && hide >= 0 && (this.sgFxHide ??= new Set()).add(hide);
+    item && (this.sgFxItems ??= []).push(item);
+  },
+  sgFxTake(snap, items) {
+    if (this.sgFxHide) for (let x of this.sgFxHide) snap.units.delete(x);
+    this.sgFxItems && items.push(...this.sgFxItems);
+    this.sgFxHide = this.sgFxItems = null;
+  },
+  // ほかの演出にのらなかった分を出す（ターンのはじめ・カードを置いたあとなど）
+  sgFxFlush(p, src, tag) {
+    if (!this.onFx || !this.sgFxItems?.length) return void (this.sgFxHide = null);
+    let items = this.sgFxItems;
+    this.sgFxHide = this.sgFxItems = null;
+    this.onFx({ player: p.idx, src, tag, srcUid: null, items });
+  },
+  // J を足す：自分のターンならすぐ、相手のターンなら次の自分のターンに
+  sgAddJ(p, n) {
+    p === this.cur ? (p.J += n) : (p.nextJ += n);
   },
   // 切る本体。how：self（自分で）・own（自分のカードで）・opp（相手のカードで）
   async sgCutCore(p, u, opt, how) {
@@ -174,12 +201,14 @@ export const SugarMixin = {
         let v = this.sgNewUnit(p, x, u, p.field.indexOf(u) + 1 + k);
         // アミロース入り：最初に切って出たブドウ糖は、そのターン攻撃できない。イソマルトース入り：次の自分のターンまで分解できない
         k === 0 && firstX.includes(`amy`) && x === SG_GLU && (this.t.acted ??= []).push(v.uid);
-        k === 0 && firstX.includes(`iso`) && x === SG_GLU && (v.sg.noDec = p.turns);
+        // イソマルトース入り：最初に切ってできたブドウ糖は2つとも（外れた1つと、残ったのがブドウ糖ならそれも）次の自分のターンまで分解できない（設計の表。ユーザーの確認 2026-12-26）
+        k === 0 && firstX.includes(`iso`) && x === SG_GLU && ((v.sg.noDec = p.turns), u.card === SG_GLU && ((u.sg ??= {}).noDec = p.turns));
         honey && (v.sg.honey = 1);
         outs.push(v);
       } else gone.push(x);
     }
     this.log(p.idx, `${before}を切った → ${[this.uName(u), ...outs.map((v) => this.uName(v))].join(`＋`)}`, `info`);
+    this.sgFxNote(u.uid, { uid: u.uid, card: c.id, player: p.idx, text: `✂ ${[this.uName(u), ...outs.map((v) => this.uName(v)), ...gone.map((x) => getCard(x).name)].join(`＋`)}`, good: !0, sgCut: 1 });
     // 入らなかった分は、その場で分解する。相手のカードで切られたときは、持ち主が分解する（相手のターンなので、分解の数の上限はない。ユーザーの決定 2026-12-26）
     for (let x of gone) {
       let v = { uid: -1, card: x, owner: p.idx, sg: { honey: honey ? 1 : 0 } };
@@ -196,7 +225,7 @@ export const SugarMixin = {
       let mx = p.field.filter((x) => hasFlag(getCard(x.card), `sg_mixer`)).length;
       mx && (this.draw(p, mx), this.log(p.idx, `ミキサー：切ったので${mx}枚引いた`, `info`));
       // 異性化糖の工業生産★：自分の糖を切ったとき+1J（1ターンに1回）
-      this.hasFlagP(p, `sg_star_isom`) && !this.t.sgIsom?.[p.idx] && ((this.sgT(`sgIsom`)[p.idx] = 1), (p.J += 1), this.log(p.idx, `異性化糖の工業生産★：切ったので+1J`, `info`));
+      this.hasFlagP(p, `sg_star_isom`) && !this.t.sgIsom?.[p.idx] && ((this.sgT(`sgIsom`)[p.idx] = 1), this.sgAddJ(p, 1), this.log(p.idx, `異性化糖の工業生産★：切ったので+1J`, `info`));
     }
     // デンプン★：最初に切ったとき2枚引く
     star(`sg_star_draw2`) && (this.draw(p, 2), this.log(p.idx, `デンプン★：切ったので2枚引いた`, `info`));
@@ -211,7 +240,10 @@ export const SugarMixin = {
     if (!u) throw Error(`no such unit`);
     let w = this.sgDecWhy(u);
     if (w) throw Error(w);
+    let snap = this.onFx ? this.fxSnap() : null,
+      src = u.card;
     await this.sgGain(p, u);
+    snap && this.fxEmit(snap, p.idx, src, `分解`, uid);
   },
   // 分解の本体（u は実験台の糖。uid -1 は実験台に出なかった糖）。カードは破棄
   async sgGain(p, u, amt, why) {
@@ -221,9 +253,14 @@ export const SugarMixin = {
     glu && (this.sgT(`sgGluDec`)[p.idx] = (this.t.sgGluDec?.[p.idx] ?? 0) + 1);
     let i = p.field.indexOf(u);
     i >= 0 && p.field.splice(i, 1);
-    p.J += g.J;
+    // 相手のターンに分解したときの J は、次の自分のターンに入る（ターンのはじめに J は nextJ で置きかわるため。ほかの分野と同じ）
+    let mine = p === this.cur;
+    this.sgAddJ(p, g.J);
     g.draw && this.draw(p, g.draw);
-    this.log(p.idx, `${why ? `${why}：` : ``}${getCard(u.card).name}を分解した（+${g.J}J${g.draw ? `、${g.draw}枚引いた` : ``}。分解 あと${this.sgDecLeft(p)}）`, `info`);
+    this.sgFxNote(u.uid, u.uid >= 0 ? { uid: u.uid, card: u.card, player: p.idx, text: `⚡ 分解`, good: !0, sgDec: 1 } : null);
+    mine || this.sgFxNote(void 0, { player: p.idx, text: `次のターン+${g.J}J`, good: !0 });
+    u.uid < 0 && mine && this.sgFxNote(void 0, { player: p.idx, text: `${getCard(u.card).name}を分解`, good: !0 });
+    this.log(p.idx, `${why ? `${why}：` : ``}${getCard(u.card).name}を分解した（${mine ? `+${g.J}J` : `次のターン+${g.J}J`}${g.draw ? `、${g.draw}枚引いた` : ``}${mine ? `。分解 あと${this.sgDecLeft(p)}` : ``}）`, `info`);
     // 日本酒の並行複発酵★：切ったターンに分解すると1枚引く（1ターンに2回まで）
     if (this.hasFlagP(p, `sg_star_sake`) && this.t.sgCutTurn?.[p.idx] && (this.t.sgSake?.[p.idx] ?? 0) < 2)
       ((this.sgT(`sgSake`)[p.idx] = (this.t.sgSake?.[p.idx] ?? 0) + 1), this.draw(p, 1), this.log(p.idx, `日本酒の並行複発酵★：1枚引いた`, `info`));
@@ -305,7 +342,7 @@ export const SugarMixin = {
     for (let u of p.field) u.sg && (delete u.sg.frz);
     // 法則「光合成」：実験台に物質がない人は、ブドウ糖を1つ出す
     if (this.lawKey() === `sg_photo` && !p.field.some((u) => getCard(u.card).type === `particle`) && this.sgFree(p) > 0)
-      (this.sgNewUnit(p, SG_GLU), this.log(p.idx, `光合成：ブドウ糖を1つ出した`, `law`), await this.sgAfterPlace(p));
+      (this.sgNewUnit(p, SG_GLU), this.log(p.idx, `光合成：ブドウ糖を1つ出した`, `law`), await this.sgAfterPlace(p), this.sgFxFlush(p, `UL2`, `浸透圧`));
   },
   sgEndTurn(p) {
     for (let u of p.field) u.sg && delete u.sg.inh;
@@ -474,6 +511,7 @@ export const SugarMixin = {
     u.card = SG_GLU;
     let m = this.sgFree(p) > 0 ? (this.sgNewUnit(p, SG_GLU, u, p.field.indexOf(u) + 1), 1) : 0;
     this.log(p.idx, `${before}を切った → ブドウ糖＋ブドウ糖`, `info`);
+    this.sgFxNote(u.uid, { uid: u.uid, player: p.idx, text: `✂ ブドウ糖＋ブドウ糖`, good: !0, sgCut: 1 });
     if (!m) {
       let v = { uid: -1, card: SG_GLU, owner: p.idx, sg: {} };
       if (how === `opp` || (this.sgDecLeft(p) > 0 && this.sgGluDecLeft(p) > 0)) await this.sgGain(p, v, void 0, `実験台に空きがないので、その場で分解`);

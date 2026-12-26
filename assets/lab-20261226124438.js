@@ -2,7 +2,7 @@
 // プログラムは1つのまま、「今どちらのラボか」（LAB）で、出す分野・保存の名前・呼び名を切りかえる。
 // 今どちらのラボかは、タブごと（sessionStorage の lab-now）。最後にいたラボだけを端末に残す（lab-last。pl- で始めないので同期しない）。
 // 分野がどちらのラボかは、fields.js の chem の印だけで決まる（分野を足しても、ここは直さなくてよい）。
-import { FIELDS as ALL_UI_FIELDS, DISCOVERIES_PER_FIELD } from "./fields-20261226102313.js";
+import { FIELDS as ALL_UI_FIELDS, DISCOVERIES_PER_FIELD } from "./fields-20261226124438.js";
 
 export const LAB_IDS = [`physics`, `chem`];
 const okLab = (l) => LAB_IDS.includes(l);

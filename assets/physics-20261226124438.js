@@ -6,8 +6,8 @@ import {
   fieldTable,
   fieldsForPlayers as fieldsForPlayersAll,
   OFF_FIELD_IDS,
-} from "./fields-20261226102313.js";
-import * as LB from "./lab-20261226102313.js";
+} from "./fields-20261226124438.js";
+import * as LB from "./lab-20261226124438.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -19,7 +19,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261226102313.js";
+} from "./cpu-20261226124438.js";
 import {
   c as ee,
   currentUserId,
@@ -29,7 +29,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261226102313.js";
+} from "./main-20261226124438.js";
 import {
   clientId,
   createRoom,
@@ -42,7 +42,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261226102313.js";
+} from "./net-20261226124438.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -53,9 +53,9 @@ import {
   starterCardLimits,
   starterDeck,
   deckComboProblem,
-} from "./rules-20261226102313.js";
-import { renderSong } from "./music-20261226102313.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261226102313.js";
+} from "./rules-20261226124438.js";
+import { renderSong } from "./music-20261226124438.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261226124438.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS as ALL_DISCOVERY_IDS,
@@ -87,14 +87,14 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261226102313.js";
-import * as IU from "./inorg-ui-20261226102313.js";
-import * as EU from "./echem-ui-20261226102313.js";
-import { ecIsMetal } from "./echem-20261226102313.js";
-import * as KU from "./kinetics-ui-20261226102313.js";
-import * as SU from "./sugar-ui-20261226102313.js";
-import { knIsSub } from "./kinetics-20261226102313.js";
-import { inCands, inIdOf } from "./inorg-20261226102313.js";
+} from "./view-20261226124438.js";
+import * as IU from "./inorg-ui-20261226124438.js";
+import * as EU from "./echem-ui-20261226124438.js";
+import { ecIsMetal } from "./echem-20261226124438.js";
+import * as KU from "./kinetics-ui-20261226124438.js";
+import * as SU from "./sugar-ui-20261226124438.js";
+import { knIsSub } from "./kinetics-20261226124438.js";
+import { inCands, inIdOf } from "./inorg-20261226124438.js";
 // 2つのラボ（lab-split2【2】【3】）：画面に出す分野・大発見・アプリの名前は、今いるラボの物だけ（fields.js の一覧は全分野のまま。試験と CPU が使う）
 var FIELDS = LB.LAB_FIELDS,
   FIELD_IDS = LB.LAB_FIELD_IDS,
@@ -876,6 +876,37 @@ function fxRing(e, t = `#ffd66b`, n = 1) {
       ],
       { duration: 300, easing: `ease-out` },
     ).onfinish = () => o.remove()));
+}
+// 糖質化学：切ったときの、はさみの線
+function fxSugarCut(e) {
+  let t = addFxLayer(`fxp-sgcut`, `<i></i><b>✂</b>`);
+  ((t.style.left = `${e.left}px`), (t.style.top = `${e.top}px`), (t.style.width = `${e.width}px`), (t.style.height = `${e.height}px`));
+  let n = t.querySelector(`i`),
+    r = t.querySelector(`b`);
+  (n.animate([{ clipPath: `inset(0 100% 0 0)` }, { clipPath: `inset(0 0 0 0)`, offset: 0.55 }, { clipPath: `inset(0 0 0 0)`, opacity: 0 }], { duration: 620, easing: `ease-out` }),
+    (r.animate(
+      [
+        { left: `-10%`, top: `10%`, opacity: 0 },
+        { opacity: 1, offset: 0.15 },
+        { left: `90%`, top: `80%`, opacity: 1, offset: 0.55 },
+        { left: `100%`, top: `90%`, opacity: 0 },
+      ],
+      { duration: 620, easing: `ease-in-out` },
+    ).onfinish = () => t.remove()));
+}
+// 糖質化学：分解したときの、上へ消える光
+function fxSugarMelt(e) {
+  for (let t = 0; t < 6; t++) {
+    let n = addFxLayer(`fxp-sgmelt`);
+    ((n.style.left = `${e.left + e.width * (0.2 + 0.12 * t)}px`), (n.style.top = `${e.top + e.height * 0.6}px`));
+    n.animate(
+      [
+        { transform: `translate(-50%,0) scale(1)`, opacity: 0.95 },
+        { transform: `translate(-50%,${-40 - 12 * (t % 3)}px) scale(.4)`, opacity: 0 },
+      ],
+      { duration: 700 + 60 * t, easing: `ease-out` },
+    ).onfinish = () => n.remove();
+  }
 }
 function fxNumber(e, t, n = `#ff4d4d`) {
   let r = addFxLayer(`fxp-num`, escapeHTML(t));
@@ -2591,10 +2622,10 @@ function sugarPageHTML() {
     <section class="rf-sec"><h2>切る・分解する</h2>
       <div class="rf-tiles">
       ${t(`✂`, `切る`, `自分のターンに、自分の糖の端からブドウ糖を1つ外します（ショ糖は果糖）。外れた糖は別の物質として実験台に出ます。1枚につき1ターンに1回（アミロペクチン入り2回、グリコーゲン入り3回）。最初に切ると、名前・★・効果は無くなります。`)}
-      ${t(`⚡`, `分解する`, `ブドウ糖は+2J、果糖は+1Jと1枚引く。分解したカードは無くなります（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できません。`)}
+      ${t(`⚡`, `分解する`, `ブドウ糖は+1J、果糖は+1Jと1枚引く。分解したカードは無くなります（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できません。`)}
       ${t(`▦`, `実験台がいっぱい`, `切って出たブドウ糖が入らないときは、その場で分解します。分解ももうできないときは、切れません。`)}
       ${t(`✖`, `壊されたら`, `その時の形のまま、持ち主の捨て札へ（Jにはならない）。ブドウ糖と果糖は、壊されても点が入りません。`)}</div>
-      <p>カードを押すと「切ると」が出て、次にできる糖をたどれます。「全部分解すると：8J」のように、全部Jにしたときの数も出ます。</p></section>
+      <p>カードを押すと「切ると」が出て、次にできる糖をたどれます。「全部分解すると：4J」のように、全部Jにしたときの数も出ます。</p></section>
     <section class="rf-sec"><h2>研究（合成）</h2>
       <p>糖どうしを研究すると、粒がつながった大きな糖ができます（8つまで）。効果は両方の材料のもの。<b>ブドウ糖と果糖は、常設でも研究に使えます</b>（切ってできた糖は使えません）。研究の前に、できる糖の粒と力・耐久が出ます。闇市の糖は+3J高くなります。</p></section>
     <section class="rf-sec"><h2>大合成の例</h2><p>糖質化学の大合成は、デンプン・はちみつ・血糖の調節・クエン酸回路の発見など、生き物と工業の糖から生まれます。</p>${reformCardsHTML(discoveriesOfField(`sugar`).slice(0, 6))}
@@ -3251,6 +3282,29 @@ function profileById(e) {
 }
 var NEWS = [
     // 糖質化学（2026-12-26、lab-sugar2【8】）
+    {
+      id: `2026-12-26-sugar-j`,
+      lab: `chem`,
+      date: `2026-12-26`,
+      page: `sugar`,
+      title: `糖の値段と分解のJを見直しました`,
+      items: [
+        `ブドウ糖を分解すると+1J（果糖は+1Jと1枚引く のまま）。糖だけで分解して出るJは、その糖の値段をこえません。`,
+        `値段：ブドウ糖1J・果糖2J、麦芽糖・ショ糖・イソマルトース3J、トレハロース4J、マルトトリオース・デキストリン・シクロデキストリン5J、アミロペクチン6J、アミロース・グリコーゲン7J、セルロース3J（闇市は+3J）。`,
+        `呼吸は+3J、アルコール発酵は+2Jと2枚引く、パスツール効果は最初のブドウ糖が+2J。遠心分離機5J、発酵槽4J、セルラーゼ3J。`,
+      ],
+    },
+    {
+      id: `2026-12-26-sugar-fix`,
+      lab: `chem`,
+      date: `2026-12-26`,
+      title: `糖質化学の不具合を直しました`,
+      items: [
+        `相手のカードで切られて、その場で分解したときのJが、自分のターンのはじめに消えていました。次の自分のターンに入ります（記録は「次のターン+1J」）。`,
+        `イソマルトースを切ってできたブドウ糖は、2つとも次の自分のターンまで分解できません（前は1つだけでした）。`,
+        `糖質化学の色、切る・分解するときの演出、最初のデッキの「ブドウ糖と果糖は合わせて1枚まで」の表示を足しました。CPU が酸による加水分解とメイラード反応を、うまく使うようにしました。`,
+      ],
+    },
     {
       id: `2026-12-26-sugar`,
       lab: `chem`,
@@ -4987,7 +5041,7 @@ var KEYWORD_HELP = {
     // 糖質化学（lab-sugar2）
     [`糖・粒`, `糖質化学の物質。ブドウ糖（六角形）と果糖（五角形）の粒がつながっている。粒1つが単糖、2つが二糖…8つが八糖。力と耐久は粒の数で決まる（二糖2/3・三糖3/4・四糖4/6・五糖4/7・六糖4/8・七糖4/9・八糖4/10）。五糖〜八糖は研究（合成）でだけできる。`],
     [`切る`, `糖質化学で、自分のターンに自分の糖の端からブドウ糖を1つ外すこと。外れたブドウ糖は実験台に出る。1ターンに1枚につき1回（アミロペクチン入りは2回、グリコーゲン入りは3回）。最初に切ると、名前・★・効果は無くなる。実験台がいっぱいのときは、出たブドウ糖をその場で分解する。`],
-    [`分解する`, `糖質化学で、自分のブドウ糖を+2J、果糖を+1Jと1枚引くに変えること。分解したカードは無くなる（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できない。`],
+    [`分解する`, `糖質化学で、自分のブドウ糖を+1J、果糖を+1Jと1枚引くに変えること。分解したカードは無くなる（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できない。`],
     [`ビーカー`, `無機の分野で、イオンを出すとできる実験台の札（1枚と数える）。3つまで入る。中身で名前・力・耐久・効果が決まる。無機のカードの文の「物質」は、ビーカーのこと。`],
     [`水溶液`, `無機の分野で、陽イオンと陰イオンが溶けているビーカー。塩酸・硫酸銅など23種類。3つ混ぜたもの（有名な液でない）は、中の水溶液1つを選んで耐久+1。`],
     [`沈殿・中和・気体`, `無機の分野で、混ぜると反応する組。沈殿は底にたまって場所を1つとる。中和は2枚とも消えてJをもらう。気体は2枚とも消えて効果が起きる（相手のビーカーなら逃げて1枚引く）。`],
@@ -6688,7 +6742,7 @@ var typeOf = (e) => getCard(e).type,
         done: () => e.p.field.some((t) => t.card === `U01`),
       },
       {
-        text: `マルトトリオースが<b>麦芽糖</b>（二糖）になり、ブドウ糖が出ました。出たブドウ糖を押して<b>「⚡ 分解する」</b>を押そう。ブドウ糖は<b>+2J</b>、果糖は<b>+1Jと1枚引く</b>です。`,
+        text: `マルトトリオースが<b>麦芽糖</b>（二糖）になり、ブドウ糖が出ました。出たブドウ糖を押して<b>「⚡ 分解する」</b>を押そう。ブドウ糖は<b>+1J</b>、果糖は<b>+1Jと1枚引く</b>です。`,
         done: () => e.g.sgDecUsed?.(e.p) >= 1,
       },
       {
@@ -7854,7 +7908,7 @@ var PhysicsApp = class {
       o = n
         .map(
           (n) =>
-            `<div class="deckcard">${miniCardHTML(n, { cls: `peekable`, style: `--w:58px` })}<div class="dcnt"><button class="btn sub" data-a="dk-${n}-m" ${i(n) ? `` : `disabled`}>−</button><b>${i(n)}</b><button class="btn sub" data-a="dk-${n}-p" ${i(n) < t[n] && e.cards.length < 10 ? `` : `disabled`}>＋</button></div><small>上限${t[n]}</small></div>`,
+            `<div class="deckcard">${miniCardHTML(n, { cls: `peekable`, style: `--w:58px` })}<div class="dcnt"><button class="btn sub" data-a="dk-${n}-m" ${i(n) ? `` : `disabled`}>−</button><b>${i(n)}</b><button class="btn sub" data-a="dk-${n}-p" ${i(n) < t[n] && e.cards.length < 10 && !deckComboProblem(e.field, [...e.cards, n]) ? `` : `disabled`}>＋</button></div><small>上限${t[n]}${e.field === `sugar` && (n === `S78` || n === `S79`) ? `<br>（${n === `S78` ? `果糖` : `ブドウ糖`}と合わせて）` : ``}</small></div>`,
         )
         .join(``),
       s = {
@@ -7876,6 +7930,8 @@ var PhysicsApp = class {
     for (let t of n)
       ((s[`dk-${t}-p`] = () => {
         let n = document.getElementById(`deckname`)?.value;
+        // 糖質化学：ブドウ糖と果糖は合わせて1枚まで（入れられないときは何もしない）
+        if (deckComboProblem(e.field, [...e.cards, t])) return;
         (n !== void 0 && (e.name = n), e.cards.push(t), this.openDeckEditor());
       }),
         (s[`dk-${t}-m`] = () => {
@@ -9386,6 +9442,12 @@ var PhysicsApp = class {
       }
     }
     n.length && this.buzz(e.items.some((e) => e.text === `破壊`) ? [40, 30, 60] : 30);
+    // 糖質化学：切る（はさみの線が走る）・分解（金色に光って溶ける）
+    for (let n of e.items) {
+      if (!this.st.motion || n.uid === void 0 || !(n.sgCut || n.sgDec)) continue;
+      let r = t(n.uid)?.getBoundingClientRect() ?? this.curRects.get(n.uid);
+      r && (n.sgCut ? (fxSugarCut(r), this.buzz(20)) : (fxRing(r, `#facc15`, 0.8), fxSugarMelt(r)));
+    }
     for (let n of e.items) {
       if (!this.st.motion || n.uid === void 0) continue;
       let e = t(n.uid);
@@ -10881,7 +10943,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-26 10:23`,
+          build: `2026-12-26 12:44`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -12843,7 +12905,7 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
       ${this.labSwitchHTML()}
-      <p class="small verline">版：2026-12-26 10:23</p></div>`;
+      <p class="small verline">版：2026-12-26 12:44</p></div>`;
   }
   // もう片方のラボへ移る。練習の途中なら保存し、オンラインの途中なら、番を見守るための情報を端末に残す
   //   resume：対戦画面の「あなたの番」の印から移ったときだけ、すぐ続きの対戦へ（ほかは、いつも移った先のメニュー。lab-sugar2【0】）
@@ -13564,7 +13626,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し<span class="labshared">2つのラボで共通</span></h2><p class="small">2つのラボの図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-26 10:23（2つのラボで共通。新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-26 12:44（2つのラボで共通。新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {

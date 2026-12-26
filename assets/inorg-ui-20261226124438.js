@@ -18,8 +18,8 @@ import {
   inLiqColor,
   inResult,
   inPic,
-} from "./view-20261226102313.js";
-import { inMixPure, inIdOf } from "./inorg-20261226102313.js";
+} from "./view-20261226124438.js";
+import { inMixPure, inIdOf } from "./inorg-20261226124438.js";
 
 const S = (k) => (k === `lime` ? `石灰石` : IN_ION[k].sym),
   cl = (k) => (IN_ION[k].sign > 0 ? `cat` : `an`),
