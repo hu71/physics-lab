@@ -2,7 +2,7 @@ import {
   CHEM_FIELD_IDS,
   fieldTable,
   fieldsForPlayers,
-} from "./fields-20261226004527.js";
+} from "./fields-20261226102313.js";
 import {
   ATOM_PARTICLE_IDS,
   CARD_FIELD_IDS,
@@ -29,10 +29,11 @@ import {
   IN_LIQ,
   IN_LIQ_BY_ID,
   IN_ION,
-} from "./view-20261226004527.js";
-import { installInorg } from "./inorg-20261226004527.js";
-import { installEchem, ecIsMetal } from "./echem-20261226004527.js";
-import { installKinetics, knIsSub } from "./kinetics-20261226004527.js";
+} from "./view-20261226102313.js";
+import { installInorg } from "./inorg-20261226102313.js";
+import { installEchem, ecIsMetal } from "./echem-20261226102313.js";
+import { installKinetics, knIsSub } from "./kinetics-20261226102313.js";
+import { installSugar } from "./sugar-20261226102313.js";
 var WIN_DATA = {
   mech: {
     top: [
@@ -219,17 +220,25 @@ function shuffleInPlace(e, t) {
   }
 }
 var MARKET_S_IDS = new Set([`S39`, `S40`]),
+  // 研究に使える常設（糖質化学のブドウ糖・果糖だけ）
+  SG_RES_IDS = new Set([`S78`, `S79`]),
   // 常設の「最初のデッキに入れられない」と「1人2枚まで」を別々に決める（2026-12-25）
   //   物理と物性はどちらも付く。有機・高分子・無機の条件つきダメージの6枚は、デッキに入れられないだけ（買う枚数は自由）
   BUY_LIMITED_BASIC_IDS = new Set([...Array.from({ length: 16 }, (e, t) => `S${16 + t}`), `S35`, `S36`, `S56`, `S57`]),
-  NO_DECK_BASIC_IDS = new Set([...BUY_LIMITED_BASIC_IDS, `S53`, `S54`, `S60`, `S61`, `S65`, `S66`, `S70`, `S71`, `S75`, `S76`]),
+  NO_DECK_BASIC_IDS = new Set([...BUY_LIMITED_BASIC_IDS, `S53`, `S54`, `S60`, `S61`, `S65`, `S66`, `S70`, `S71`, `S75`, `S76`, `S80`, `S81`]),
   BUY_LIMITS = { N02: 1, N10: 2, N04: 1, ...Object.fromEntries([...BUY_LIMITED_BASIC_IDS].map((e) => [e, 2])) };
 function starterCardLimits(e) {
   let t = { N01: 6, N02: 1, N03: 2, N09: 2 };
   for (let n of FIELD_BASICS[e] ?? []) NO_DECK_BASIC_IDS.has(n) || (t[n] = 2);
   // 無機：最初のデッキの H⁺・Cl⁻ は1枚ずつまで（常設のカードは、ほかの常設と同じ2枚まで。電気化学）
   for (let n of FIELD_DECK[e] ?? []) (FIELD_BASICS[e] ?? []).includes(n) || (t[n] = 1);
+  // 糖質化学：ブドウ糖と果糖は、合わせて1枚まで（2枚目は deckComboProblem で止める。lab-sugar2【1】）
+  e === `sugar` && ((t.S78 = 1), (t.S79 = 1));
   return t;
+}
+// 1枚ずつの上限のほかの決まり（糖質化学：ブドウ糖と果糖は合わせて1枚まで）。問題がなければ null
+function deckComboProblem(e, t) {
+  return e === `sugar` && t.filter((x) => x === `S78` || x === `S79`).length > 1 ? `ブドウ糖と果糖は、合わせて1枚までです` : null;
 }
 var FIELD_BASICS = fieldTable(`basics`),
   FIELD_DECK = fieldTable(`deck`),
@@ -239,6 +248,7 @@ function recommendedDeck(e) {
   if (!t || t.length !== 10) return null;
   let n = starterCardLimits(e);
   for (let e of new Set(t)) if (t.filter((t) => t === e).length > (n[e] ?? 0)) return null;
+  if (deckComboProblem(e, t)) return null;
   return [...t];
 }
 function starterDeck(e) {
@@ -326,7 +336,7 @@ var DEFAULT_PARAMS = {
     fieldBlack: fieldTable(`black`),
     seatJByField: fieldTable(`seatJ`),
   },
-  RULES_VERSION = `9s-28`,
+  RULES_VERSION = `9s-29`,
   JUNK_BY_FIELD = fieldTable(`junk`),
   NOT_RESEARCHABLE_IDS = [`N01`, `N02`, ...Array.from({ length: 12 }, (e, t) => `I${String(t + 1).padStart(2, `0`)}`)];
 function isAttackerCard(e) {
@@ -743,6 +753,9 @@ var Game = class r {
         ? [[(e) => !!getCard(e).fx?.metal, 2, !0], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
         : e.fields?.length === 1 && e.fields[0] === `kin`
         ? [[(e) => !!getCard(e).fx?.kin, 2, !0], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
+        : // 糖質化学：物質2（ちがう種類）・実験2・器具1（エネルギー源のカードはない。lab-sugar2【2】）
+          e.fields?.length === 1 && e.fields[0] === `sugar`
+        ? [[(e) => !!getCard(e).fx?.sugar, 2, !0], [t(`experiment`), 2], [t(`device`), 1]]
         : e.polySlot
         ? [[n, 2], [t(`device`), 1], [t(`experiment`), 1], [t(`energy`), 1]]
         : e.grpSlot
@@ -1113,7 +1126,7 @@ var Game = class r {
     }
     hp(e) {
       let t = getCard(e.card),
-        n = (e.kn ? this.knHp(e) : e.ec ? this.ecHp(e) : e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e) + (e.bk || e.inHp ? this.inHpExtra(e) : 0);
+        n = (e.kn ? this.knHp(e) : e.ec ? this.ecHp(e) : e.chain ? polyStatOf(e.chain, `hp`) : (t.hp ?? 1)) + this.polyExtra(e, `hp`) + this.sgExtraHp(e) + (e.shield ?? 0) + (e.penHp ?? 0) + this.grpHp(e) + (e.bk || e.inHp ? this.inHpExtra(e) : 0);
       if (
         (e.sp && this.lawKey() === `wavefn` && (n += 2),
         t.base.includes(`E06`) &&
@@ -1205,7 +1218,7 @@ var Game = class r {
         let n = this.s.params,
           r = this.t,
           i = this.fieldRule() === `atom` ? 99 : (n.destroyCap ?? 99),
-          a = e.bk && !(this.inIsSol(e) || e.inWasSol) ? 0 : Math.max(0, Math.min(n.destroyDp ?? 1, i - (r.dPts ?? 0)));
+          a = (e.bk && !(this.inIsSol(e) || e.inWasSol)) || this.sgNoPoint(e) ? 0 : Math.max(0, Math.min(n.destroyDp ?? 1, i - (r.dPts ?? 0)));
         ((r.dPts = (r.dPts ?? 0) + a),
           (this.cur.dp += a),
           (this.cur.destroyDp = (this.cur.destroyDp ?? 0) + a),
@@ -1244,6 +1257,8 @@ var Game = class r {
       // 電気化学：1枚だけの金属は壊れない（ダメージを受けない）
       if (e.ec?.one) return;
       e.ec && (t -= this.ecDmgRed(e, n));
+      // 糖質化学：トレハロース・凍結乾燥
+      this.sgOn() && t > 0 && (t -= this.sgDmgRed(e));
       if ((e.shieldT ?? 0) > 0 || ((i.shieldT ?? 0) > 0 && getCard(e.card).type !== `law`)) {
         this.log(i.idx, `${this.uName(e)}はダメージを受けない（守られている）`, `info`);
         return;
@@ -3336,6 +3351,10 @@ var Game = class r {
             await this.knAct(e, t, n);
             break;
           }
+          if (typeof r == `string` && r.startsWith(`sg_`)) {
+            await this.sgAct(e, t, n);
+            break;
+          }
           console.warn(`unknown action`, r, o);
       }
     }
@@ -3594,6 +3613,7 @@ var Game = class r {
       let d = isUnitCard(i) ? ([...t.field].sort((e, t) => t.uid - e.uid)[0] ?? null) : null,
         f = d?.uid ?? null;
       (this.s.temp !== void 0 && isUnitCard(i) && (await this.phaseCheck()),
+        this.sgOn() && isUnitCard(i) && (await this.sgAfterPlace(t)),
         (a.plays = (a.plays ?? 0) + 1),
         await this.runFx(t, i.fx.play, i, isUnitCard(i) ? `出したとき` : ``, f),
         c &&
@@ -3881,6 +3901,8 @@ var Game = class r {
               ? Math.max(1, t - 1)
               : e.fx?.kin && this.knBuyLeft() > 0
               ? Math.max(1, t - 1)
+              : e.fx?.sugar && this.sgCentriLeft() > 0
+              ? Math.max(1, t - 1)
               : e.type === `device` && (this.t?.inDevDisc ?? 0) > 0 && this.inOn()
                 ? Math.max(1, t - this.t.inDevDisc)
                 : Math.max(1, t)
@@ -3902,6 +3924,8 @@ var Game = class r {
       let t = this.price(e);
       // 闇市だけで売るカード（100J）は、割増しなし
       if (Object.values(this.s.params.fieldBlack ?? {}).includes(e.id)) return t;
+      // 糖質化学：闇市の糖は+3J（分解して得るJより必ず高い。lab-sugar2【2】）
+      if (e.fx?.sugar) return t + 3;
       return t + Math.max(2, Math.ceil(t / 2));
     }
     papersLeft() {
@@ -4399,6 +4423,7 @@ var Game = class r {
       getCard(a).fx?.ion && this.inBuyLeft() > 0 && (this.t.inShelfBuy = (this.t.inShelfBuy ?? 0) + 1);
       getCard(a).fx?.metal && this.ecBuyLeft() > 0 && (this.t.ecShelfBuy = (this.t.ecShelfBuy ?? 0) + 1);
       getCard(a).fx?.kin && this.knBuyLeft() > 0 && (this.t.knShelfBuy = (this.t.knShelfBuy ?? 0) + 1);
+      getCard(a).fx?.sugar && this.sgCentriLeft() > 0 && (this.t.sgCentri = 1);
       getCard(a).type === `device` && this.inOn() && (this.t.inDevDisc = 0);
       if (
         ((i.J -= d),
@@ -4478,7 +4503,8 @@ var Game = class r {
     researchCandidates(t) {
       let n = (t) => {
           let n = getCard(t);
-          return n.type in TYPE_RANK && !n.gen && !NOT_RESEARCHABLE_IDS.includes(t) && n.field !== `neutral` && !t.startsWith(`S`);
+          // 糖質化学：ブドウ糖と果糖だけは、常設でも研究に使える（lab-sugar2 の追加の指示）
+          return n.type in TYPE_RANK && !n.gen && !NOT_RESEARCHABLE_IDS.includes(t) && n.field !== `neutral` && (!t.startsWith(`S`) || SG_RES_IDS.has(t));
         },
         r = [];
       return (
@@ -4512,10 +4538,11 @@ var Game = class r {
       let c = this.researchCostFor(i, a);
       if (n.J < c) throw Error(`エネルギーが足りない`);
       if (getCard(i).name === getCard(a).name) throw Error(`同じ名前のカードは組み合わせられない`);
+      if (getCard(i).sgForm || getCard(a).sgForm) throw Error(`切ってできた糖（買えない糖）は研究に使えない`);
       if (getCard(i).gen || getCard(a).gen) throw Error(`研究で生まれたカードは研究に使えない`);
       if (NOT_RESEARCHABLE_IDS.includes(i) || NOT_RESEARCHABLE_IDS.includes(a)) throw Error(getCard(i).fx.ion || getCard(a).fx.ion ? `イオンは研究に使えない（ビーカーで混ぜる）` : `電池と観察は研究に使えない`);
       if (getCard(i).type !== getCard(a).type) throw Error(`研究は同じ種類のカードどうしでしかできない`);
-      if (getCard(i).field === `neutral` || getCard(a).field === `neutral` || i.startsWith(`S`) || a.startsWith(`S`))
+      if (getCard(i).field === `neutral` || getCard(a).field === `neutral` || (i.startsWith(`S`) && !SG_RES_IDS.has(i)) || (a.startsWith(`S`) && !SG_RES_IDS.has(a)))
         throw Error(`常設のカードは研究に使えない`);
       n.J -= c;
       // 有機：実験台の材料に付いていた官能基（できたカードに引きつぐ。希塩酸・保護基の状態は引きつがない）
@@ -5279,6 +5306,7 @@ var Game = class r {
       this.lawKey() === `in_faraday` && this.inSols(e).length >= 2 && ((e.J += 1), this.log(e.idx, `質量作用の法則：水溶液が2つ以上あるので+1J`, `law`));
       // 反応速度論：自動で進む → 生成物の【毎ターン】（器具などの【毎ターン】より先）
       this.knOn() && (await this.knTurnStart(e));
+      this.sgOn() && (await this.sgTurnStart(e));
       let n = this.lawMod()?.turnAll;
       n?.length && this.s.law && (await this.runFx(e, n, getCard(this.s.law), `法則`, null));
       for (let t of [...e.field]) {
@@ -5449,6 +5477,7 @@ var Game = class r {
         }
       // 電気化学：計測のあと、つないだ電池の負極が1溶ける
       this.ecOn() && (await this.ecEndTurn(e, ecMeas));
+      this.sgOn() && this.sgEndTurn(e);
       this.fieldRule() === `fluid` &&
         e.field.some((e) => (e.pr ?? 0) > 0) &&
         (await this.fluidFlow(e, 1, !0));
@@ -5527,11 +5556,13 @@ var Game = class r {
       if (this.s.params.keepOne) {
         let t = e.hand.map((e, t) => (e === `ENT` || getCard(e).type === `junk` ? -1 : t)).filter((e) => e >= 0),
           n = this.deciders[e.idx];
-        if (t.length && n.chooseKeep) {
-          let r = await n.chooseKeep(this, e.idx, t);
-          r !== null &&
-            t.includes(r) &&
-            ((c = e.hand.splice(r, 1)), this.log(e.idx, `手札を1枚、次のターンに残した`, `info`));
+        // 糖質化学：シクロデキストリン1つにつき、もう1枚残せる
+        let km = this.sgOn() ? this.sgKeepMax(e) : 1;
+        for (let k = 0; k < km && t.length && n.chooseKeep; k++) {
+          let r = await n.chooseKeep(this, e.idx, t, k);
+          if (r === null || !t.includes(r)) break;
+          (c.push(...e.hand.splice(r, 1)), this.log(e.idx, `手札を1枚、次のターンに残した`, `info`));
+          t = e.hand.map((e, t) => (e === `ENT` || getCard(e).type === `junk` ? -1 : t)).filter((e) => e >= 0);
         }
       }
       (this.toDiscard(e, ...e.hand, ...e.played), (e.hand = c), (e.played = []));
@@ -5639,6 +5670,7 @@ var Game = class r {
 installInorg(Game);
 installEchem(Game);
 installKinetics(Game);
+installSugar(Game);
 export {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -5647,5 +5679,6 @@ export {
   recommendedDeck,
   seatStartJ,
   starterCardLimits,
+  deckComboProblem,
   starterDeck,
 };

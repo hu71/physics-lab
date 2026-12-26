@@ -20,6 +20,8 @@ const ALL_FIELDS = [
   // 電気化学（lab-next/1-electrochem。2026-12-25 から作っている。できるまで off）
   { id: `echem`, name: `電気化学`, short: `電気化学`, icon: `🔋`, color: `#0e7490`, winTitle: `電気化学の使い手`, junk: `JV`, starter: `S68`, deck: [`S68`, `S69`], basics: [`S68`, `S69`, `S70`, `S71`], black: `S72`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
   { id: `kin`, name: `反応速度論`, short: `反応速度論`, icon: `⏱`, color: `#c2410c`, winTitle: `反応速度論の使い手`, junk: `JK`, starter: `S73`, deck: [`S73`, `S74`], basics: [`S73`, `S74`, `S75`, `S76`], black: `S77`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
+  // 糖質化学（lab-sugar2。2026-12-26）：エネルギー源は電池だけ。糖を切って、分解してJにする。決まりの中心は sugar-core.js・sugar.js
+  { id: `sugar`, name: `糖質化学`, short: `糖質化学`, icon: `⬡`, color: `#7c3aed`, winTitle: `糖質化学の使い手`, junk: `JU`, starter: `S78`, basics: [`S78`, `S79`, `S80`, `S81`], black: `S82`, seatJ: [0, 0], inWinGuide: !1, chem: !0 },
 ];
 // off：お休み中の分野（作り直すまで遊べない）。印を外すと、対戦・図鑑・遊び方・実績などのすべてに戻る
 // 試験の道具だけが使う：アドレスに ?allfields を付けると、お休みの分野も入れる（tools/sim・tools/test）

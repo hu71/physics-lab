@@ -1,11 +1,11 @@
 import {
   CHEM_FIELD_IDS,
   FIELD_IDS,
-} from "./fields-20261226004527.js";
+} from "./fields-20261226102313.js";
 import {
   FIELD_WIN_DATA,
   Game,
-} from "./rules-20261226004527.js";
+} from "./rules-20261226102313.js";
 import {
   TYPE_RANK,
   activeCardIds,
@@ -23,10 +23,10 @@ import {
   IN_LIQ,
   IN_SOL,
   IN_ION,
-} from "./view-20261226004527.js";
-import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261226004527.js";
-import { ecIsMetal, ecPair, ecOrder } from "./echem-20261226004527.js";
-import { knSpec, knStageAt } from "./kinetics-20261226004527.js";
+} from "./view-20261226102313.js";
+import { inMixPure, inIdOf, inIsSolCard } from "./inorg-20261226102313.js";
+import { ecIsMetal, ecPair, ecOrder } from "./echem-20261226102313.js";
+import { knSpec, knStageAt } from "./kinetics-20261226102313.js";
 var COMMON_FEATURE_NAMES = [
     `点差`,
     `自分の点`,
@@ -2645,11 +2645,56 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       for (let u of [...t.field]) u.inJar && t.field.includes(u) && (await e.inJarRelease(u.uid));
       for (let u of [...t.field]) t.field.includes(u) && u.bk && (u.bk.p.length >= 2 || (u.bk.p.length && !inIsSolCard(getCard(u.card)))) && t.J >= 2 && e.inCanFilter(u) && (await e.inFilter(u.uid));
     }
+    // 糖質化学（lab-sugar2【6】）：切って分解してJにする。
+    //   序盤（5周目まで）は全部切ってJに。そのあとは力3以上の糖を1〜3つ残して計測し、ほかを切る（液体クロマトグラフがあれば段階のちがう糖を3つ残す）。
+    //   切って出たブドウ糖は、相手の物を壊せるなら攻撃に残し、そうでなければ分解する。after：攻撃のあと（残りを分解して次のターンのJに）
+    async sgPhase(e, t, after = !1) {
+      if (!e.sgOn?.()) return;
+      let sp = (u) => e.sgSpec(u),
+        sugars = () => t.field.filter((u) => sp(u)),
+        keepN = e.s.round <= 5 ? 0 : t.field.some((u) => hasFlag(getCard(u.card), `sg_lc`)) ? 3 : 2,
+        keep = new Set();
+      if (keepN) {
+        let lc = keepN === 3,
+          seen = new Set();
+        for (let u of sugars()
+          .filter((u) => sp(u).len >= 2 && e.power(u) >= 3)
+          .sort((a, b) => e.power(b) - e.power(a) || e.hp(b) - e.hp(a))) {
+          if (keep.size >= keepN) break;
+          let st = sp(u).cel ? `c` : sp(u).len;
+          (lc && seen.has(st)) || (keep.add(u.uid), seen.add(st));
+        }
+      }
+      // 切る（攻撃の前だけ）。小さい糖から（実験台がいっぱいになる前に、出たブドウ糖を分解できるように）
+      if (!after)
+        for (let n = 0; n < 30; n++) {
+          let c = sugars()
+            .filter((u) => sp(u).len >= 2 && !keep.has(u.uid) && !e.sgCutWhy(u))
+            .sort((a, b) => sp(a).len - sp(b).len);
+          if (!c.length) break;
+          let u = c[0],
+            o = sp(u).x?.includes(`dex`) && !e.sgCutWhy(u, `two`) ? `two` : void 0;
+          await e.sgCut(u.uid, o);
+          await this.sgDecPhase(e, t, after);
+        }
+      await this.sgDecPhase(e, t, after);
+    }
+    async sgDecPhase(e, t, after) {
+      for (let n = 0; n < 10; n++) {
+        let mono = t.field.filter((u) => e.sgMono(u) && !e.sgDecWhy(u)),
+          // 攻撃の前：相手の物を壊せるブドウ糖・果糖は、攻撃に残す
+          atk = (u) => !after && e.canAct(u) && e.attackTargets(u).some((v) => e.hp(v) - v.dmg <= e.power(u)),
+          c = mono.filter((u) => !atk(u)).sort((a, b) => (a.card === `S79`) - (b.card === `S79`));
+        if (!c.length) break;
+        await e.sgDecompose(c[0].uid);
+      }
+    }
     async takeTurn(e) {
       let t = e.cur;
       if (
         ((this.gRef = e),
         await this.ecPhase(e, t),
+        await this.sgPhase(e, t),
         await this.playPhase(e, t),
         e.canHasten?.() && (t.pend.some((e) => e.left === 1) || this.avail(t) >= 4))
       ) {
@@ -2659,8 +2704,10 @@ var GENERAL_LEVEL_TITLES = levelTitles(GENERAL_LEVELS.length),
       (await this.exciteForMeasure(e, t),
         await this.inPhase(e, t),
         await this.ecPhase(e, t),
+        await this.sgPhase(e, t),
         await this.spendPhase(e, t),
         await this.attackPhase(e, t),
+        await this.sgPhase(e, t, !0),
         await this.chargeForMeasure(e, t),
         await this.resForEnd(e, t),
         await this.emitPhase(e, t));

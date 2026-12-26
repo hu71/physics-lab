@@ -2,7 +2,7 @@
 // プログラムは1つのまま、「今どちらのラボか」（LAB）で、出す分野・保存の名前・呼び名を切りかえる。
 // 今どちらのラボかは、タブごと（sessionStorage の lab-now）。最後にいたラボだけを端末に残す（lab-last。pl- で始めないので同期しない）。
 // 分野がどちらのラボかは、fields.js の chem の印だけで決まる（分野を足しても、ここは直さなくてよい）。
-import { FIELDS as ALL_UI_FIELDS, DISCOVERIES_PER_FIELD } from "./fields-20261226004527.js";
+import { FIELDS as ALL_UI_FIELDS, DISCOVERIES_PER_FIELD } from "./fields-20261226102313.js";
 
 export const LAB_IDS = [`physics`, `chem`];
 const okLab = (l) => LAB_IDS.includes(l);
@@ -43,7 +43,7 @@ export const LAB_INFO = {
     name: `ケミストリー・ラボ`,
     icon: `⚗`,
     tag: `化学反応で競う、研究者たちのカードゲーム`,
-    fan: [`尿素の合成`, `ナイロンの発明`, `ハーバー・ボッシュ法`, `リチウムイオン電池`, `ブリッグス・ラウシャー反応`],
+    fan: [`尿素の合成`, `ナイロンの発明`, `ハーバー・ボッシュ法`, `リチウムイオン電池`, `ブリッグス・ラウシャー反応`, `クエン酸回路の発見`], // 分野を足すたびに、その分野の大合成を1枚足す（糖質化学：lab-sugar2）
   },
 };
 export const THIS_LAB = LAB_INFO[LAB];
@@ -106,8 +106,24 @@ export function addChemKeep(list) {
   CHEM_KEEP = [...new Set([...CHEM_KEEP, ...list])].sort((a, b) => b.length - a.length);
 }
 export const chemKeepList = () => [...CHEM_KEEP];
+// 言いかえない言葉か（カードの名前に改行の印 <wbr> が入ると、言葉の表と合わなくなるので、名前の時点で見る。lab-sugar2）
+export const isChemKeep = (s) => IS_CHEM && CHEM_KEEP.includes(s);
+// 言いかえない所の印（lab-sugar2【0】）：過去のお知らせの文・人が入れた名前（ユーザー名・部屋の名前）は、keepWords で包む。
+// 包んだ所はそのまま出し、印は消える。フィジクス・ラボでは包まない（何も変わらない）
+const KW_OPEN = `\uE000`,
+  KW_CLOSE = `\uE001`;
+export const keepWords = (s) => (IS_CHEM && s != null ? KW_OPEN + String(s).replaceAll(KW_OPEN, ``).replaceAll(KW_CLOSE, ``) + KW_CLOSE : s);
 export function chemWords(s) {
-  if (!IS_CHEM || typeof s !== `string` || !/[発粒装物]/.test(s)) return s;
+  if (!IS_CHEM || typeof s !== `string`) return s;
+  if (s.includes(KW_OPEN))
+    return s
+      .split(/(\uE000[^\uE001]*\uE001)/)
+      .map((p) => (p.startsWith(KW_OPEN) ? p.slice(1, -1) : chemWords1(p)))
+      .join(``);
+  return chemWords1(s);
+}
+function chemWords1(s) {
+  if (!/[発粒装物]/.test(s)) return s;
   let keep = [];
   for (let k of CHEM_KEEP) s.includes(k) && (s = s.split(k).join(`\u0000${keep.push(k) - 1}\u0000`));
   for (let [a, b] of CHEM_TERMS) s = s.split(a).join(b);
@@ -127,7 +143,7 @@ export const T = (s) => chemWords(s);
 // ・何度動いても同じ結果になる（どれも「なければ写す」「足し合わせる」だけ）。途中で止まっても、元の記録は消していないので、そのまま使える
 export const SPLIT_FLAG = `pl-chem-split`;
 // 化学の研究者（相手の研究者の ID。README【3】：ケクレ、シュタウディンガー、デービー、ネルンスト、アレニウス）
-export const CHEM_RIVAL_IDS = [`kekule`, `staudinger`, `davy`, `nernst`, `arrhenius`];
+export const CHEM_RIVAL_IDS = [`kekule`, `staudinger`, `davy`, `nernst`, `arrhenius`, `fischer`]; // フィッシャー：糖質化学（lab-sugar2【1】）
 const CHEM_IDS = () => fieldsOfLab(`chem`).map((f) => f.id);
 // 分野ごとの実績の ID → その分野（分野に関係ない実績は null）
 export function achField(id) {

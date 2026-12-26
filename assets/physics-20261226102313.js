@@ -6,8 +6,8 @@ import {
   fieldTable,
   fieldsForPlayers as fieldsForPlayersAll,
   OFF_FIELD_IDS,
-} from "./fields-20261226004527.js";
-import * as LB from "./lab-20261226004527.js";
+} from "./fields-20261226102313.js";
+import * as LB from "./lab-20261226102313.js";
 import {
   CpuPlayer,
   DIFFICULTY_TO_LEVEL,
@@ -19,7 +19,7 @@ import {
   levelCount,
   levelTitles,
   predictWinChance,
-} from "./cpu-20261226004527.js";
+} from "./cpu-20261226102313.js";
 import {
   c as ee,
   currentUserId,
@@ -29,7 +29,7 @@ import {
   r as re,
   supabase,
   t as ie,
-} from "./main-20261226004527.js";
+} from "./main-20261226102313.js";
 import {
   clientId,
   createRoom,
@@ -42,7 +42,7 @@ import {
   startRoom,
   subscribeRoom,
   voidRoom,
-} from "./net-20261226004527.js";
+} from "./net-20261226102313.js";
 import {
   BUY_LIMITS,
   FIELD_WIN_DATA,
@@ -52,9 +52,10 @@ import {
   seatStartJ,
   starterCardLimits,
   starterDeck,
-} from "./rules-20261226004527.js";
-import { renderSong } from "./music-20261226004527.js";
-import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261226004527.js";
+  deckComboProblem,
+} from "./rules-20261226102313.js";
+import { renderSong } from "./music-20261226102313.js";
+import { DEFAULT_SOUND_STYLE, SOUND_STYLES, renderSound, soundNames } from "./sounds-20261226102313.js";
 import {
   CARD_FIELD_IDS,
   DISCOVERY_IDS as ALL_DISCOVERY_IDS,
@@ -86,13 +87,14 @@ import {
   namedFindPairs,
   pairKey,
   pileHTML,
-} from "./view-20261226004527.js";
-import * as IU from "./inorg-ui-20261226004527.js";
-import * as EU from "./echem-ui-20261226004527.js";
-import { ecIsMetal } from "./echem-20261226004527.js";
-import * as KU from "./kinetics-ui-20261226004527.js";
-import { knIsSub } from "./kinetics-20261226004527.js";
-import { inCands, inIdOf } from "./inorg-20261226004527.js";
+} from "./view-20261226102313.js";
+import * as IU from "./inorg-ui-20261226102313.js";
+import * as EU from "./echem-ui-20261226102313.js";
+import { ecIsMetal } from "./echem-20261226102313.js";
+import * as KU from "./kinetics-ui-20261226102313.js";
+import * as SU from "./sugar-ui-20261226102313.js";
+import { knIsSub } from "./kinetics-20261226102313.js";
+import { inCands, inIdOf } from "./inorg-20261226102313.js";
 // 2つのラボ（lab-split2【2】【3】）：画面に出す分野・大発見・アプリの名前は、今いるラボの物だけ（fields.js の一覧は全分野のまま。試験と CPU が使う）
 var FIELDS = LB.LAB_FIELDS,
   FIELD_IDS = LB.LAB_FIELD_IDS,
@@ -141,10 +143,17 @@ var NETWORK_ERROR_TEXT = `通信できませんでした。電波のよいとこ
 // 世界ランキング。ラボごとに、サーバーで1日1回集計（docs/ranking-labs.sql。lab-split2【10】）。同じ日は、一度読んだものを使う。
 // サーバーにまだ関数がなければ「ランキングは準備中です」
 var tokyoDay = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+// 人が入れた名前（ユーザー名・相手の名前）は、ケミストリー・ラボの呼び名に言いかえない（lab-sugar2【0】）。
+// 名前を読みこんだ所で、言いかえない言葉の表に足す（物理のラボでは何もしない）
+function keepNames(list) {
+  let l = (list ?? []).filter((s) => typeof s === `string` && s.length > 1 && /[発粒装物]/.test(s));
+  LB.IS_CHEM && l.length && LB.addChemKeep(l);
+}
 async function fetchRanking() {
   if (!(await currentUserId())) return { error: `ログインすると見られます` };
   let { data, error } = await supabase.rpc(`player_ranking_lab_get`, { p_lab: LB.LAB });
   if (error) return { error: isMissingServerFeature(error) ? `ランキングは準備中です` : NETWORK_ERROR_TEXT };
+  keepNames([data?.me?.name, ...(data?.top100 ?? []).map((r) => r?.name)]);
   return data;
 }
 async function fetchFriends() {
@@ -154,6 +163,7 @@ async function fetchFriends() {
     if (isMissingServerFeature(t)) return [];
     throw Error(NETWORK_ERROR_TEXT);
   }
+  keepNames((e ?? []).map((x) => x.name));
   return (e ?? []).map((e) => ({
     uid: e.uid,
     name: e.name,
@@ -199,6 +209,7 @@ async function fetchInvites() {
       .gte(`created_at`, t)
       .order(`created_at`, { ascending: !1 })
       .limit(10);
+  keepNames((n ?? []).map((x) => x.from_name));
   return r
     ? []
     : (n ?? []).map((e) => ({ code: e.code, fromUid: e.from_uid, fromName: e.from_name, at: e.created_at }));
@@ -1519,6 +1530,25 @@ var SKIN_COLOR = `#f2c9a0`,
           `<path d="M28 41 q4 2 8 0" stroke="${INK_COLOR}" stroke-width="1.5" fill="none"/>`,
       ),
     },
+    // 糖質化学（lab-sugar2【1】）
+    {
+      id: `fischer`,
+      name: `フィッシャー`,
+      full: `エミール・フィッシャー`,
+      field: `sugar`,
+      years: `1852–1919`,
+      bio: `ブドウ糖など糖の立体的な形を決め、それを紙の上に書き表す方法（フィッシャー投影式）を作った。酵素と相手の物は「鍵と鍵穴」のように合うと考えた。1902年にノーベル化学賞。`,
+      style: { unit: 1.2, econ: 1.2 },
+      face: faceSVG(
+        `#ede9fe`,
+        faceBody(`#1f2937`, `#f8fafc`) +
+          faceShape(14, 16, 31) +
+          `<path d="M19 24 Q20 14 32 13 Q44 14 45 24 Q41 18 32 18 Q23 18 19 24Z" fill="#78716c" stroke="${INK_COLOR}" stroke-width="1.1"/>` +
+          faceEyes(29) +
+          `<path d="M20 36 Q22 50 32 52 Q42 50 44 36 Q40 42 32 41 Q24 42 20 36Z" fill="#57534e" stroke="${INK_COLOR}" stroke-width="1.2"/>` +
+          `<path d="M23 37 Q28 33 32 36 Q36 33 41 37 Q37 40 32 38 Q27 40 23 37Z" fill="#44403c" stroke="${INK_COLOR}" stroke-width="1.1"/>`,
+      ),
+    },
   ].filter((e) => !OFF_FIELD_IDS.includes(e.field));
 // 今いるラボの研究者（「おまかせ」もラボの中から選ぶ。lab-split2【3】）
 function labResearchers() {
@@ -2409,7 +2439,7 @@ function solidGaugeSVG() {
     }).join(``);
   return `<svg class="solid-fig" viewBox="0 0 660 190" role="img" aria-label="温度の目盛り。0から10まで。5が室温"><text x="${e(0)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">❄ 【臨界4】のカード：4以下で秩序相</text><path d="M${e(0)} 60 V44 H${e(4) + 50} V60" fill="none" stroke="#0284c7" stroke-width="5"/><text x="${e(6)}" y="22" font-size="17" font-weight="800" fill="var(--ink)">♨ 【高温6】：6以上で導通</text><path d="M${e(6)} 60 V44 H${e(10) + 50} V60" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="12 5"/>${t}<path d="M${e(5) + 25} 70 l-9 -14 h18z" fill="var(--ink)"/><text x="${e(5) + 25}" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">場5（室温）</text><path d="M${e(5) + 40} 146 H${e(7) + 16}" stroke="#dc2626" stroke-width="4" fill="none"/><path d="M${e(7) + 28} 146 l-14 -8 v16z" fill="#dc2626"/><text x="${e(7) + 25}" y="176" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">電気炉で+2 → 実験台の温度7</text></svg>`;
 }
-// 有機の説明のページ（お知らせの「有機の説明を見る」から開く）
+// 有機の説明のページ（お知らせの「有機の説明を見る」から開く）。「物理と化学」の節は、ケミストリー・ラボでは出さない（古い分野選びのタブと、呼び名の言いかえの説明。lab-sugar2【0】）
 function orgPageHTML() {
   let e = researcherOfField(`org`),
     t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
@@ -2418,9 +2448,9 @@ function orgPageHTML() {
       <p class="rf-lead">物質に官能基を付けて、性質を変える。<br>名前も、エタンからエタノールへ。</p>
       <div class="rf-cta"><button class="btn gold" data-a="goto" data-v="home">さっそく遊ぶ</button></div>
       <div class="rf-herocards">${[`O06`, `O13`, `D176`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
-    <section class="rf-sec"><h2>物理と化学</h2>
+    ${LB.IS_CHEM ? `` : `<section class="rf-sec"><h2>物理と化学</h2>
       <p>ゲームの名前が<b>「ラボ」</b>になりました。対戦の分野を選ぶ画面は<b>⚛物理</b>と<b>⚗化学</b>のタブに分かれます。有機は、化学の最初の分野です。おまかせでは、有機も選ばれることがあります。</p>
-      <p>化学のカードは、呼び名がちがいます：粒子→<b>物質</b>、装置→<b>器具</b>、発見→<b>合成</b>、大発見→<b>大合成</b>。</p></section>
+      <p>${LB.keepWords(`化学のカードは、呼び名がちがいます：粒子→<b>物質</b>、装置→<b>器具</b>、発見→<b>合成</b>、大発見→<b>大合成</b>。`)}</p></section>`}
     <section class="rf-sec"><h2>官能基を付ける</h2>
       <p>物質のカードには「官能基を1つまで（または2つまで）付けられる」と書いてあります。官能基のカードを使うと、自分の物質1つに付きます（官能基のカードは廃棄されます）。</p>
       <p class="rf-rule">同じ物質に、同じ官能基は2つ付けられない。いっぱいのときは、どれか1つと入れかえる。</p>
@@ -2543,6 +2573,31 @@ function echemPageHTML() {
       <li>最初のデッキには、電解液の補充と紙やすりが1枚ずつ入ります。研究市場の5枚のうち2枚は、いつもちがう種類の金属です。</li>
       <li>常設の山：電解液の補充・紙やすり・液もれ・水素への引火。</li></ul></section>
     <section class="rf-sec"><h2>大合成の例</h2><p>電気化学の大合成は、ダニエル電池や鉛蓄電池、イオン交換膜法など、実際の電池と工業から生まれます。</p>${reformCardsHTML(d.slice(0, 4))}
+      <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
+  </div>`;
+}
+// 糖質化学の説明のページ（lab-sugar2【1】。お知らせの「説明を見る」から開く）
+function sugarPageHTML() {
+  let e = researcherOfField(`sugar`),
+    t = (e, t, n) => `<div class="rf-tile"><div class="rf-ti">${e}</div><b>${t}</b><p>${n}</p></div>`;
+  return `<div class="page reform sugar" style="--fc:var(--f-sugar)">
+    <header class="rf-hero"><div class="rf-kicker">化学の6つ目の分野</div><h1>⬡ 糖質化学</h1>
+      <p class="rf-lead">糖を切って、分解して、エネルギーにする。<br>大きな糖は、計測で点にする。</p>
+      <div class="rf-cta"><button class="btn gold" data-a="goto" data-v="home">さっそく遊ぶ</button></div>
+      <div class="rf-herocards">${[`U10`, `S78`, `D239`].map((e) => miniCardHTML(e, {})).join(``)}</div></header>
+    <section class="rf-sec"><h2>糖のカード</h2>
+      <p>糖は、<b>ブドウ糖（六角形）</b>と<b>果糖（五角形）</b>の粒がつながったカードです。粒1つが単糖、2つが二糖…8つが八糖。力と耐久は粒の数で決まります（二糖2/3・三糖3/4・四糖4/6・五糖4/7・六糖4/8・七糖4/9・八糖4/10）。五糖〜八糖は、研究（合成）でだけできます。</p>
+      <p class="rf-rule">エネルギー源のカードは電池だけ。Jは、糖を切って分解して作ります。市場には、物質2（ちがう種類）・実験2・器具1が並びます。</p></section>
+    <section class="rf-sec"><h2>切る・分解する</h2>
+      <div class="rf-tiles">
+      ${t(`✂`, `切る`, `自分のターンに、自分の糖の端からブドウ糖を1つ外します（ショ糖は果糖）。外れた糖は別の物質として実験台に出ます。1枚につき1ターンに1回（アミロペクチン入り2回、グリコーゲン入り3回）。最初に切ると、名前・★・効果は無くなります。`)}
+      ${t(`⚡`, `分解する`, `ブドウ糖は+2J、果糖は+1Jと1枚引く。分解したカードは無くなります（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できません。`)}
+      ${t(`▦`, `実験台がいっぱい`, `切って出たブドウ糖が入らないときは、その場で分解します。分解ももうできないときは、切れません。`)}
+      ${t(`✖`, `壊されたら`, `その時の形のまま、持ち主の捨て札へ（Jにはならない）。ブドウ糖と果糖は、壊されても点が入りません。`)}</div>
+      <p>カードを押すと「切ると」が出て、次にできる糖をたどれます。「全部分解すると：8J」のように、全部Jにしたときの数も出ます。</p></section>
+    <section class="rf-sec"><h2>研究（合成）</h2>
+      <p>糖どうしを研究すると、粒がつながった大きな糖ができます（8つまで）。効果は両方の材料のもの。<b>ブドウ糖と果糖は、常設でも研究に使えます</b>（切ってできた糖は使えません）。研究の前に、できる糖の粒と力・耐久が出ます。闇市の糖は+3J高くなります。</p></section>
+    <section class="rf-sec"><h2>大合成の例</h2><p>糖質化学の大合成は、デンプン・はちみつ・血糖の調節・クエン酸回路の発見など、生き物と工業の糖から生まれます。</p>${reformCardsHTML(discoveriesOfField(`sugar`).slice(0, 6))}
       <div class="rf-res"><span class="rface sm">${e.face}</span><span>この分野の研究者：<b>${escapeText(e.name)}</b>（${escapeText(e.years)}）</span></div></section>
   </div>`;
 }
@@ -2731,6 +2786,8 @@ var inThisLab = (id) => {
   },
   labFindPairs = () => namedFindPairs().filter((k) => LB.inLab(getCard(k.split(`|`)[0])?.field)),
   labMergeCount = (dex) => Object.keys(dex.merge).filter((k) => inThisLab(k.split(`|`)[0])).length;
+// 図鑑の「切ってできる糖」（lab-sugar2【3】：限界デキストリンを図鑑から見られるように）。数には入れない
+var SG_DEX_FORMS = [`SG:3.0.2.1`, `SG:4.0.1.0`, `SG:5.0.1.0`, `SG:6.0.1.0`, `SG:7.0.1.0`, `SG:2.1.1.0`, `SG:3.1.1.0`, `SG:4.1.1.0`];
 function labDexCardCount() {
   let n = [...activeCardIds(), `ENT`].filter((id) => id === `ENT` ? !LB.IS_CHEM : /^S\d/.test(id) && getCard(id).cost !== 100 ? !getCard(id).field || getCard(id).field === `neutral` || LB.inLab(getCard(id).field) : inThisLab(id)).length;
   return n + (LB.IS_CHEM ? 0 : hiddenCardIds().length);
@@ -2800,6 +2857,7 @@ var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
     inorg: { re: /有名な液「/, n: 2, name: `液の名人`, title: `無機の匠`, what: `有名な液を作る` },
     echem: { re: /で電池を作った（力3/, n: 3, name: `電池の名手`, title: `電池の匠`, what: `力3の電池を作る` },
     kin: { re: /が生成物になった（/, n: 5, name: `反応の名手`, title: `速度論の匠`, what: `物質を生成物にする` },
+    sugar: { re: /を分解した（\+/, n: 8, name: `分解の名手`, title: `糖の匠`, what: `糖を分解する` },
     elec: { re: /放電！/, n: 3, name: `雷を落とす`, title: `雷使い`, what: `電荷を放電する` },
     mag: { re: /【誘導】/, n: 8, name: `誘導の名手`, title: `誘導の名手`, what: `【誘導】を起こす` },
     atom: { re: /【連鎖】/, n: 5, name: `連鎖反応`, title: `連鎖の支配者`, what: `【連鎖】を起こす` },
@@ -2851,7 +2909,12 @@ var FIELD_TITLES = FIELDS.map((e) => [e.id, e.name, e.winTitle]),
     [`davy`, `デービー`],
     [`nernst`, `ネルンスト`],
     [`arrhenius`, `アレニウス`],
+    [`fischer`, `フィッシャー`],
   ].filter(([e]) => researcherById(e) && LB.inLab(researcherById(e).field));
+// 試験の道具（tools/test/split_mix.py）が読む表。画面と動きは変えない
+globalThis.__labDebug = () => ({ FIELD_TUTORIALS, RESEARCHERS, KEYWORD_HELP, TERM_HELP, cardGlossaryHTML });
+// 試験の道具（tools/test/sugar_online.py）が、オンラインで送られた操作の処理（OnlineRoom の apply）を使う。画面と動きは変えない
+Object.defineProperty(globalThis, `__OnlineRoomProto`, { get: () => OnlineRoom?.prototype, configurable: !0 });
 function discoveriesOfField(e) {
   return DISCOVERY_IDS.filter((t) => getCard(t).field.split(`+`)[0] === e);
 }
@@ -2879,7 +2942,7 @@ var ACHIEVEMENTS = [
     })),
     {
       id: `rival_all`,
-      // 人数は、そのラボの研究者の数（物理10人・化学5人。lab-split2【4】）
+      // 人数は、そのラボの研究者の数（物理10人・化学6人。lab-split2【4】・lab-sugar2【1】。前に5人で取った人は、取ったまま）
       name: `${RIVALS.length}人の巨人`,
       title: `巨人の肩の上`,
       how: `${RIVALS.length}人の研究者すべてに勝つ`,
@@ -2921,7 +2984,7 @@ var ACHIEVEMENTS = [
       [1, `はじめての大発見`, `発見者`],
       [10, `大発見10種`, `探究者`],
       [30, `大発見30種`, `博識`],
-      // 化学の大合成は全部で64種なので、段階は 1・10・30・45・全部（lab-split2【4】）
+      // 化学の大合成は全部で76種（糖質化学を足した。lab-sugar2【1】）。段階は 1・10・30・45・全部（lab-split2【4】）
       LB.IS_CHEM ? [45, `大発見45種`, `大博士`] : [60, `大発見60種`, `大博士`],
       [DISCOVERY_IDS.length, `図鑑の完成`, `すべてを知る者`],
     ].map(([e, t, n]) => ({
@@ -3031,7 +3094,10 @@ function loadAchievements() {
 function keepDexComplete(e) {
   let t = `disc_${DISCOVERY_IDS.length}`,
     n = LB.IS_CHEM
-      ? e.got[`disc_${ALL_DISCOVERY_IDS.length}`] ? `disc_${ALL_DISCOVERY_IDS.length}` : null
+      ? e.got[`disc_${ALL_DISCOVERY_IDS.length}`]
+        ? `disc_${ALL_DISCOVERY_IDS.length}`
+        : // 糖質化学を足す前の化学の完成（64種）も、取ったまま（lab-sugar2【1】）
+          (Object.keys(e.got).find((e) => /^disc_\d+$/.test(e) && +e.slice(5) > 45 && e !== t && +e.slice(5) < ALL_DISCOVERY_IDS.length) ?? null)
       : Object.keys(e.got).find((e) => /^disc_\d+$/.test(e) && +e.slice(5) > 60 && e !== t);
   return (n && !e.got[t] && (e.got = { ...e.got, [t]: e.got[n] }), e);
 }
@@ -3161,6 +3227,7 @@ var RESEARCHER_FAVORITES = {
     davy: { fav: [`I11`, `I05`, `I01`, `I07`, `I15`, `I28`, `I30`], sig: `I15` },
     nernst: { fav: [`V01`, `V07`, `V08`, `V19`, `V30`, `V29`, `V22`], sig: `V22` },
     arrhenius: { fav: [`K04`, `K01`, `K05`, `K24`, `K29`, `K21`, `K28`], sig: `K28` },
+    fischer: { fav: [`U09`, `U10`, `U08`, `U22`, `U16`, `U19`, `U28`], sig: `U10` },
     onnes: { fav: [`C04`, `C20`, `C02`, `C01`, `C09`, `C03`, `C19`], sig: `C04` },
     bernoulli: { fav: [`F01`, `F03`, `F07`, `F04`, `F08`, `F23`, `F19`], sig: `F07` },
     schrodinger: {
@@ -3183,6 +3250,40 @@ function profileById(e) {
   return PROFILES.find((t) => t.id === e);
 }
 var NEWS = [
+    // 糖質化学（2026-12-26、lab-sugar2【8】）
+    {
+      id: `2026-12-26-sugar`,
+      lab: `chem`,
+      date: `2026-12-26`,
+      title: `新しい分野「糖質化学」`,
+      page: `sugar`,
+      items: [
+        `ケミストリー・ラボに6つ目の分野「糖質化学」ができました。研究者はフィッシャー。糖は、ブドウ糖（六角形）と果糖（五角形）の粒がつながったカードです。`,
+        `切る：自分のターンに、自分の糖の端からブドウ糖を1つ外せます（1枚につき1ターンに1回。アミロペクチン入りは2回、グリコーゲン入りは3回）。`,
+        `分解する：ブドウ糖は+2J、果糖は+1Jと1枚引く。分解したカードは無くなります。1ターンに全部で3つまで。`,
+        `エネルギー源のカードは電池だけです。Jは糖を切って分解して作ります。ブドウ糖と果糖は、常設でも研究（合成）に使えます。`,
+        `大合成は12種。ケミストリー・ラボの大合成は全部で76種になりました（「6人の巨人」も、前に5人で取った人は取ったままです）。`,
+      ],
+    },
+    {
+      id: `2026-12-26-chemfix`,
+      lab: `chem`,
+      date: `2026-12-26`,
+      title: `ケミストリー・ラボの設定・遊び方・お知らせを化学用に直しました`,
+      items: [
+        `設定のカードの見本、遊び方の説明と例、チュートリアル、お知らせから、物理の分野の話を外しました。`,
+        `図鑑とカード一覧の「常設」の数を、今のラボの分の数にしました。ロゴの色も、テーマを変えてもラボの色のままになります。`,
+      ],
+    },
+    {
+      id: `2026-12-26-loginbar`,
+      lab: `both`,
+      date: `2026-12-26`,
+      title: `ログインが切れたときに知らせます`,
+      items: [
+        `ログインの期限が切れて、友達やランキングが読めなくなっているとき、画面の上に「ログインが切れました」と出ます。押すと、ログインし直せます。`,
+      ],
+    },
     // 2つのラボに分かれた（2026-12-25、lab-split2【8】）。lab：both は両方のラボ、physics・chem はそのラボだけ
     {
       id: `2026-12-25-labsplit`,
@@ -3215,7 +3316,9 @@ var NEWS = [
       title: `法則のカードの絵を変えました`,
       items: [
         `法則のカードのうち、名前が「〜の法則」「〜方程式」（と「〜の式」「〜の定理」）のカードは、今まで通り式の書かれた紙の絵です。`,
-        `それ以外の法則（ローレンツ力・回折・不確定性原理・水素結合・ゴム弾性・ルシャトリエの原理など）は、そのものを表す絵になりました。効果は変わりません。`,
+        // 物理と化学の例を1行ずつに分ける（lab-sugar2【0】。そのラボの行だけが出る）
+        `それ以外の法則（ローレンツ力・回折・不確定性原理など）は、そのものを表す絵になりました。効果は変わりません。`,
+        `それ以外の法則（水素結合・ゴム弾性・ルシャトリエの原理など）は、そのものを表す絵になりました。効果は変わりません。`,
       ],
     },
     {
@@ -4764,7 +4867,61 @@ function newsLab(n) {
   if (/力学|熱|電気|磁気|波動|原子|相対論|量子|流体|物性/.test(t)) return `physics`;
   return `both`;
 }
-var LAB_NEWS = NEWS.filter((n) => [`both`, LB.LAB].includes(newsLab(n)));
+// お知らせの1行ずつのラボ（lab-sugar2【0】）。物理と化学の話が1つのお知らせにあるときは、1行ずつ分けて、そのラボの行だけを出す。
+// 決め方：行の頭の分野の名前（「有機：」「【量子論】」など）→ 行の中の、化学の分野の名前・片方のラボにしかないカードの名前・
+// 物理学の旅・詰めパズル → どれもなければ、そのお知らせのラボ（題と page から。newsLab）
+var NEWS_NAME_LAB = null;
+function newsNameLab() {
+  if (NEWS_NAME_LAB) return NEWS_NAME_LAB;
+  let m = new Map();
+  for (let id of [...activeCardIds(), ...DISCOVERY_IDS_ALL()]) {
+    let c = getCard(id),
+      f = String(c.field ?? ``).split(`+`)[0];
+    if (!c.name || c.name.length < 2 || !FIELD_NAMES_ALL[f]) continue;
+    let l = LB.labOfField(f);
+    m.set(c.name, m.has(c.name) && m.get(c.name) !== l ? `both` : l);
+  }
+  // 研究者の名前（物理学の旅の話にも出てくる）
+  for (let r of RESEARCHERS) for (let n of [r.name, r.full]) n && !m.has(n) && m.set(n, LB.labOfField(r.field));
+  return (NEWS_NAME_LAB = [...m].filter(([, l]) => l !== `both`).sort((a, b) => b[0].length - a[0].length));
+}
+// 名前が、ほかの言葉の一部でないか（「恒星」は「恒星を」ならよい、「恒星系」はだめ）。2文字の名前だけ、前後を見る
+var nameAt = (s, n) => {
+  if (n.length > 2) return s.includes(n);
+  for (let i = s.indexOf(n); i >= 0; i = s.indexOf(n, i + 1)) {
+    let a = s[i - 1] ?? ``,
+      b = s[i + n.length] ?? ``;
+    if (!/[一-龠ァ-ヶー]/.test(a) && !/[一-龠ァ-ヶー]/.test(b)) return !0;
+  }
+  return !1;
+};
+//   def：お知らせのラボ。物理か化学に決まっているお知らせは、行の頭に分野の名前がある行だけ分ける（化学のお知らせの「物性と同じように」などは化学のまま）
+function newsLineLab(s, def) {
+  let h = /^\s*【?(力学|熱|電気|磁気|波動?|原子|相対論・宇宙|相対論|宇宙|量子論|量子|流体|物性|有機|高分子|無機|電気化学|反応速度論|糖質化学)】?\s*[：:]/.exec(s);
+  if (h) return LB.labOfField(FIELD_ID_OF_NAME[h[1]] ?? ``) ?? def;
+  if (def !== `both`) return def;
+  let ch = /有機|高分子|無機|電気化学|反応速度論|糖質化学|ケミストリー・ラボ/.test(s),
+    ph = /物理学の旅|詰めパズル|力学|磁気|相対論|量子|流体|物性/.test(s.replace(/電気化学|量子化学/g, ``));
+  if (!ch && !ph)
+    for (let [n, l] of newsNameLab())
+      if (nameAt(s, n)) {
+        l === `chem` ? (ch = !0) : (ph = !0);
+        if (ch && ph) break;
+      }
+  return ch && ph ? `both` : ch ? `chem` : ph ? `physics` : def;
+}
+// 今のラボで見せる行だけにしたお知らせ（行が残らないお知らせは出さない）
+function labNewsItem(n) {
+  let d = newsLab(n);
+  d === `both` && !n.lab && (d = newsLineLab(n.title ?? ``, `both`));
+  let
+    items = n.items.filter((s) => [`both`, LB.LAB].includes(newsLineLab(s, d)));
+  return items.length ? { ...n, items } : null;
+}
+var FIELD_NAMES_ALL = FIELD_NAMES,
+  FIELD_ID_OF_NAME = { ...Object.fromEntries(Object.entries(FIELD_NAMES).map(([k, v]) => [v, k])), 波動: `wave`, 相対論: `rel`, 宇宙: `rel`, 量子論: `qnt` },
+  DISCOVERY_IDS_ALL = () => ALL_DISCOVERY_IDS,
+  LAB_NEWS = NEWS.map(labNewsItem).filter(Boolean);
 function hasUnreadNews() {
   try {
     return localStorage.getItem(NEWS_SEEN_KEY) !== LAB_NEWS[0].id;
@@ -4817,8 +4974,8 @@ var KEYWORD_HELP = {
     [`DP`, `点（発見ポイント）。24点を先にめざす。`],
     [`コインを投げ`, `2回投げて、どちらかが表なら表（表になる確率は3/4）。`],
     [`官能基`, `物質に付けて性質を変える原子のまとまり（ヒドロキシ基・ニトロ基など）。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。付いている間だけはたらく。`],
-    [`物質`, `化学の分野の「粒子」。実験台に残り、力と耐久をもつ。官能基を付けられる。`],
-    [`器具`, `化学の分野の「装置」。実験台に残り、効果を出し続ける。`],
+    [`物質`, `化学の分野の、実験台に残って力と耐久をもつカード。有機では官能基を付けられる。`],
+    [`器具`, `化学の分野の、実験台に残って効果を出し続けるカード。`],
     [`タール`, `有機の分野のいらないカード。ニトロ基が付いた物質の持ち主に、毎ターン1枚入る。`],
     [`イオン`, `無機の分野の物質。ビーカーに入れて混ぜる。陽イオン（H⁺など）と陰イオン（Cl⁻など）がある。研究には使えない。`],
     [`反応の進み`, `反応速度論の分野で、物質を出すと始まる反応のマス。出したターンが進み0で、自分のターンのはじめに1ずつ進む。カードで進めたり、止めたり（次のはじめに1回進まない）できる。`],
@@ -4827,6 +4984,10 @@ var KEYWORD_HELP = {
     [`電池`, `電気化学の分野で、金属の板2枚を組んだもの。力は2つの金属の電位の差の小数を切り上げた数（1.10V→力2）。つなぐまで力0。つないだターンの終わりに負極が1溶ける。`],
     [`負極・正極`, `電池の2枚の金属のうち、イオンになりやすい（電位の低い）ほうが負極、もう一方が正極。溶けるのは負極。`],
     [`つなぐ・充電`, `電池は1ターンに「つなぐ」（力が出る）か「充電」（1Jで負極+1。そのターンは休み）のどちらかだけ。充電は1つの電池に1回だけ（負極を新しくすると、また1回）。ターンのはじめに全部切れる。`],
+    // 糖質化学（lab-sugar2）
+    [`糖・粒`, `糖質化学の物質。ブドウ糖（六角形）と果糖（五角形）の粒がつながっている。粒1つが単糖、2つが二糖…8つが八糖。力と耐久は粒の数で決まる（二糖2/3・三糖3/4・四糖4/6・五糖4/7・六糖4/8・七糖4/9・八糖4/10）。五糖〜八糖は研究（合成）でだけできる。`],
+    [`切る`, `糖質化学で、自分のターンに自分の糖の端からブドウ糖を1つ外すこと。外れたブドウ糖は実験台に出る。1ターンに1枚につき1回（アミロペクチン入りは2回、グリコーゲン入りは3回）。最初に切ると、名前・★・効果は無くなる。実験台がいっぱいのときは、出たブドウ糖をその場で分解する。`],
+    [`分解する`, `糖質化学で、自分のブドウ糖を+2J、果糖を+1Jと1枚引くに変えること。分解したカードは無くなる（捨て札にも行かない）。1ターンに全部で3つまで（実験カードで分解した分も数える）。攻撃した糖は、そのターン分解できない。`],
     [`ビーカー`, `無機の分野で、イオンを出すとできる実験台の札（1枚と数える）。3つまで入る。中身で名前・力・耐久・効果が決まる。無機のカードの文の「物質」は、ビーカーのこと。`],
     [`水溶液`, `無機の分野で、陽イオンと陰イオンが溶けているビーカー。塩酸・硫酸銅など23種類。3つ混ぜたもの（有名な液でない）は、中の水溶液1つを選んで耐久+1。`],
     [`沈殿・中和・気体`, `無機の分野で、混ぜると反応する組。沈殿は底にたまって場所を1つとる。中和は2枚とも消えてJをもらう。気体は2枚とも消えて効果が起きる（相手のビーカーなら逃げて1枚引く）。`],
@@ -4844,7 +5005,15 @@ var KEYWORD_HELP = {
     .filter(([e]) => !OFF_FIELD_IDS.includes(`poly`) || ![`単量体`, `鎖`, `架橋`, `水`].includes(e))
     .filter(([e]) => !OFF_FIELD_IDS.includes(`inorg`) || ![`イオン`, `ビーカー`, `水溶液`, `沈殿・中和・気体`, `有名な液`, `ろ過`].includes(e))
     .filter(([e]) => !OFF_FIELD_IDS.includes(`echem`) || ![`電池`, `負極・正極`, `つなぐ・充電`].includes(e))
+    .filter(([e]) => !OFF_FIELD_IDS.includes(`sugar`) || ![`糖・粒`, `切る`, `分解する`].includes(e))
     .filter(([e]) => !OFF_FIELD_IDS.includes(`kin`) || ![`反応の進み`, `原料・生成物`, `過剰酸化・爆発・安定・振動`].includes(e)),
+  // 化学の言葉 → その分野（遊び方「【 】の言葉」のケミストリー・ラボ版に出す。all は化学の全部の分野）
+  CHEM_TERM_FIELD = {
+    物質: `all`, 器具: `all`, 官能基: `org`, タール: `org`, 単量体: `poly`, 鎖: `poly`, 架橋: `poly`, 水: `poly`,
+    イオン: `inorg`, ビーカー: `inorg`, 水溶液: `inorg`, "沈殿・中和・気体": `inorg`, 有名な液: `inorg`, ろ過: `inorg`,
+    電池: `echem`, "負極・正極": `echem`, "つなぐ・充電": `echem`, 反応の進み: `kin`, "原料・生成物": `kin`, "過剰酸化・爆発・安定・振動": `kin`,
+    "糖・粒": `sugar`, 切る: `sugar`, 分解する: `sugar`,
+  },
   TYPE_HELP = {
     energy: `⚡ エネルギー源：出すとJ（エネルギー）が手に入る。Jはカードを買う・研究するのに使う。使ったら捨て札へ。`,
     particle: `● 粒子：実験台に残る。力（赤）と耐久（青）をもつ。力3以上なら、ターンの終わりに自動で計測されて+1点。攻撃もできる（出した次のターンから）。`,
@@ -4878,8 +5047,10 @@ function cardGlossaryHTML(e) {
     KEYWORD_HELP[t] && !i.has(t) && (i.add(t), n.push(`<b>【${escapeHTML(t)}】</b>${KEYWORD_HELP[t]}`));
   }
   let o = String(t.field ?? ``).split(`+`).every((e) => CHEM_FIELD_IDS.includes(e));
+  // 糖質化学の糖（物質）は、いつも「糖・粒」「切る」「分解する」を出す（「切れる」などの書き方でも。lab-sugar2）
+  let sg = t.field === `sugar` && t.type === `particle`;
   for (let [e, a] of TERM_HELP)
-    r.includes(e) && ([`官能基`, `物質`, `器具`, `タール`].includes(e) ? o : !0) && n.push(`<b>${escapeHTML(e)}</b>：${a}`);
+    (r.includes(e) || (sg && [`糖・粒`, `切る`, `分解する`].includes(e))) && ([`官能基`, `物質`, `器具`, `タール`].includes(e) ? o : !0) && n.push(`<b>${escapeHTML(e)}</b>：${a}`);
   return n.length
     ? `<details class="gloss" open><summary>このカードの読み方</summary><ul>${n.map((e) => `<li>${e}</li>`).join(``)}</ul></details>`
     : ``;
@@ -4895,18 +5066,23 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <li><b>壊す</b>：相手の粒子・装置を壊すと+1点（何体壊しても、そのたびに+1点）</li>
       <li><b>研究</b>：同じ分野・同じ種類の2枚を組み合わせて<b>◆発見</b>を作ると+1点。<b>研究テーマ</b>の組み合わせなら<b>★大発見</b>で+2点</li>
       <li><b>論文を買う</b>：買った瞬間に点が入る。点は自分が作った大発見の数（2まで）。1人1枚まで。論文は1枚買われるたびに、次の論文が1J高くなる</li></ol>
-      <p class="small">分野やカードによっては、ほかにも点が入ります（原子の崩壊、流体の【出口】、「DP+」と書かれたカードなど）。</p>`,
+      <p class="small">分野やカードによっては、ほかにも点が入ります（${LB.LAB === `chem` ? `高分子の長さ5以上の鎖の計測は+2点、無機の有名な液は+1点、「DP+」と書かれたカードなど` : `原子の崩壊、流体の【出口】、「DP+」と書かれたカードなど`}）。</p>`,
     },
     {
       title: `カードの見方`,
-      body: () => `<div class="gcard">${cardHTML(`M06`)}</div>
-      ${guideRow(`<span class="gcoin">5</span>`, `<b>値段</b>：買うのに必要なJ。カードを<b>出す</b>のはタダ。`)}
-      ${guideRow(`<span class="gpw">3</span>`, `<b>力</b>：攻撃したときのダメージ。3以上ならターンの終わりに計測（+1点）。`)}
-      ${guideRow(`<span class="ghp">1</span>`, `<b>耐久</b>：受けたダメージの合計がこれ以上になると壊れる。`)}
+      // ケミストリー・ラボは化学の物質のカード（イソプレン）で説明する（lab-sugar2【0】）
+      body: () => {
+        let ch = LB.LAB === `chem`,
+          c = getCard(ch ? `P03` : `M06`);
+        return `<div class="gcard">${cardHTML(c.id)}</div>
+      ${guideRow(`<span class="gcoin">${c.cost}</span>`, `<b>値段</b>：買うのに必要なJ。カードを<b>出す</b>のはタダ。`)}
+      ${guideRow(`<span class="gpw">${c.power}</span>`, `<b>力</b>：攻撃したときのダメージ。3以上ならターンの終わりに計測（+1点）。`)}
+      ${guideRow(`<span class="ghp">${c.hp}</span>`, `<b>耐久</b>：受けたダメージの合計がこれ以上になると壊れる。`)}
       ${guideRow(`● 粒子`, `<b>種類</b>（7種類。次のページ）`)}
-      ${guideRow(`力学`, `<b>分野</b>と枠の色（${FIELD_COUNT}分野。分野ごとに色がちがう）`)}
-      ${guideRow(`【速攻】`, `<b>効果</b>。【 】の言葉は、カードを開くと下に説明が出ます。`)}
-      <p class="small">いちばん下の小さな文字は、そのカードの物理の説明です。</p>`,
+      ${guideRow(escapeHTML(FIELD_NAMES[c.field]), `<b>分野</b>と枠の色（${FIELD_IDS.length}分野。分野ごとに色がちがう）`)}
+      ${guideRow(`【速攻】`, ch ? `<b>効果</b>。イソプレンは、出したとき・つないだときに、その鎖がこのターン【速攻】（すぐ攻撃できる）。【 】の言葉は、カードを開くと下に説明が出ます。` : `<b>効果</b>。【 】の言葉は、カードを開くと下に説明が出ます。`)}
+      <p class="small">いちばん下の小さな文字は、そのカードの${ch ? `化学` : `物理`}の説明です。</p>`;
+      },
     },
     {
       title: `ターンの流れ`,
@@ -4924,19 +5100,20 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
     {
       title: `カードの種類`,
       body: () => {
-        let e = (e, t, n, i) =>
+        let ch = LB.LAB === `chem`,
+          e = (e, t, n, i) =>
           `<div class="gtype">${miniCardHTML(e, {})}<div><b>${t}</b><span class="where">${n}</span><br>${i}</div></div>`;
         return (
           e(`N01`, `⚡ エネルギー源`, `使ったら捨て札`, `出すとJが手に入る。デッキの土台。`) +
           e(
-            `M06`,
+            ch ? `O03` : `M06`,
             `● 粒子`,
             `実験台に残る`,
             `力と耐久をもつ。力3以上なら毎ターンの終わりに+1点。攻撃もできる。`,
           ) +
-          e(`M11`, `⚙ 装置`, `実験台に残る`, `【毎ターン】の効果を出し続ける。実験台は5枚まで。`) +
-          e(`N02`, `⚗ 実験`, `使ったら捨て札`, `1回だけの効果。`) +
-          e(`M20`, `§ 法則`, `全員で共有`, `全員のルールを変える。3周ごとに入れかわる。`) +
+          e(ch ? `P24` : `M11`, `⚙ 装置`, `実験台に残る`, `【毎ターン】の効果を出し続ける。実験台は5枚まで。`) +
+          e(ch ? `O11` : `N02`, `⚗ 実験`, `使ったら捨て札`, `1回だけの効果。`) +
+          e(ch ? `OL1` : `M20`, `§ 法則`, `全員で共有`, `全員のルールを変える。3周ごとに入れかわる。`) +
           e(
             `N04`,
             `✎ 論文`,
@@ -4944,10 +5121,12 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
             `買った瞬間に点（1人1枚まで）。そのあとは引いても何も起こらない。`,
           ) +
           e(
-            `JM`,
+            ch ? `JO` : `JM`,
             `✖ いらないカード`,
             `デッキに入る`,
-            `使えないカード（摩擦損失・ジュール熱・放射性廃棄物・宇宙ごみ）。2Jの「削る」で外せる。熱のエントロピーだけは削れない。`,
+            ch
+              ? `使えないカード（${FIELDS.filter((f) => f.junk && LB.inLab(f.id)).map((f) => getCard(f.junk).name).join(`・`)}）。2Jの「削る」で外せる。`
+              : `使えないカード（摩擦損失・ジュール熱・放射性廃棄物・宇宙ごみ）。2Jの「削る」で外せる。熱のエントロピーだけは削れない。`,
           )
         );
       },
@@ -4965,16 +5144,31 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <div class="gfield" style="--fc:var(--f-fluid)"><b>流体</b>　実験台は左→右のパイプ。<b>圧力💧</b>がターンの終わりに1つ右へ流れ、右端から<b>出口</b>へ出て【出口】の効果（水車＝点・ジェット噴射口＝攻撃・タービン＝J）／右端に【出口】がなければ圧力は次のターンに消える／5以上で<b>乱流</b>（5以上のカードは圧力0・実験台すべて耐久−1・ごみ詰まり）／せき止め・渦・サイフォンで相手の流れを邪魔。</div>
       <div class="gfield" style="--fc:var(--f-qnt)"><b>量子論</b>　粒子の力＝今の<b>準位</b>。1J・カード・ぶつかりで<b>励起</b>して計測／<b>【放出】</b>で準位を下げて効果／自然放出で毎ターン1段下がる（【準安定】は下がらない）／消光・光の横取りで相手の準位を下げる。</div>
       ${OFF_FIELD_IDS.includes(`solid`) ? `` : `<div class="gfield" style="--fc:var(--f-solid)"><b>物性</b>（2人対戦だけ）　<b>❄冷やす派</b>と<b>🔥温める派</b>に分かれ、<b>温度</b>（0〜10）を動かして、カードの状態を変える。冷やすと【臨界】のカードが<b>秩序相</b>（超伝導など：かたくなり、力が小さくても計測できる）、温めると【高温】のカードが<b>導通</b>（半導体：力が上がり、速く動く）。<br><small>特別ルール：派は希望を聞き、かぶったらルーレット。市場・闇市・研究テーマは自分の派のカードで別々に持つ。自分の実験台の温度＝場の温度＋自分の温度調整。場の温度はターンの終わりごとに室温（5）へ3まで戻る。状態を失うと、秩序相は次の自分のターンまで耐久−2、導通は次の相手のターンまで力−1（ダメージはない。室温への戻りで失ったときは下がらない）。後手は最初のターンに+3J</small></div>`}
-      ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。粒子は<b>物質</b>、装置は<b>器具</b>と呼ぶ。</small></div>`}
-      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が入る（つないだあとの長さ−1枚）。切られて分かれた鎖は、次の持ち主のターンだけ攻撃が半分。ほかの分野とは混ざらない。粒子は<b>物質</b>、装置は<b>器具</b>、研究は<b>合成</b>、大発見は<b>大合成</b>と呼ぶ。</small></div>`}${OFF_FIELD_IDS.includes(`inorg`) ? `` : `<div class="gfield" style="--fc:var(--f-inorg)"><b>無機</b>（化学）　<b>イオン</b>をビーカーで混ぜて、水溶液や有名な液を作る。沈殿・中和・気体で、相手のビーカーをくずす。<br><small>特別ルール：2人対戦だけ。研究市場の5枚のうち2枚はイオン。1つのビーカーにイオン3つまで。陽イオンと陰イオンが溶けていると水溶液（水溶液になっていないビーカーは、攻撃もダメージも受けない）。相手のビーカーにも1ターンに1回イオンを入れられる（反応するもの・水溶液になるもの）。有名な液は+1点（テーマなら+2点・★）。気体の実験の材料は、自分のビーカーに溶けているイオンだけ。</small></div>`}${OFF_FIELD_IDS.includes(`echem`) ? `` : `<div class="gfield" style="--fc:var(--f-echem)"><b>電気化学</b>（化学）　<b>金属の板</b>2枚で<b>電池</b>を作り、<b>つないで</b>力を出す。力は、2つの金属の電位の差の小数を切り上げた数（亜鉛＋銅は1.10V→力2、マグネシウム＋銀は3.17V→力4）。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の金属。1枚だけの金属は力0・耐久∞（攻撃やダメージの対象にならない）。電池はつなぐまで力0。1ターンに「つなぐ」か「充電」（1Jで負極+1。そのターンは休み。1つの電池に1回だけ）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に負極が1溶け、溶けきると正極だけが残る（点なし）。研究で合金ができる。</small></div>`}
+      ${OFF_FIELD_IDS.includes(`org`) ? `` : `<div class="gfield" style="--fc:var(--f-org)"><b>有機</b>（化学）　物質（メタンやベンゼンなどの骨格）に<b>官能基</b>を付けて強くする。官能基が付くと、物質の名前も変わる（エタン＋ヒドロキシ基→エタノール）。<br><small>特別ルール：研究市場の1枚は、いつも官能基。物質ごとに付けられる数（1つか2つ）が決まっていて、同じ官能基は2つ付けられない。いっぱいのときは入れかえる。</small></div>`}
+      ${OFF_FIELD_IDS.includes(`poly`) ? `` : `<div class="gfield" style="--fc:var(--f-poly)"><b>高分子</b>（化学）　<b>単量体</b>をつないで<b>鎖</b>にして強くする。鎖の名前は、つないだ単量体で変わる（エチレン＋エチレン→ポリエチレン）。<br><small>特別ルール：研究市場の5枚のうち2枚は単量体。つなげるのは1ターンに2つまで（新しく出すのは数えない）。鎖の力と耐久は、つないだカードの合計。長さは6まで、長さ5以上は計測+2点。<b>付加</b>は付加どうしなら何でもつながる。<b>縮合</b>は酸と相手を交互につなぎ、つなぐたびに捨て札に水が入る（つないだあとの長さ−1枚）。切られて分かれた鎖は、次の持ち主のターンだけ攻撃が半分。ほかの分野とは混ざらない。</small></div>`}${OFF_FIELD_IDS.includes(`inorg`) ? `` : `<div class="gfield" style="--fc:var(--f-inorg)"><b>無機</b>（化学）　<b>イオン</b>をビーカーで混ぜて、水溶液や有名な液を作る。沈殿・中和・気体で、相手のビーカーをくずす。<br><small>特別ルール：2人対戦だけ。研究市場の5枚のうち2枚はイオン。1つのビーカーにイオン3つまで。陽イオンと陰イオンが溶けていると水溶液（水溶液になっていないビーカーは、攻撃もダメージも受けない）。相手のビーカーにも1ターンに1回イオンを入れられる（反応するもの・水溶液になるもの）。有名な液は+1点（テーマなら+2点・★）。気体の実験の材料は、自分のビーカーに溶けているイオンだけ。</small></div>`}${OFF_FIELD_IDS.includes(`echem`) ? `` : `<div class="gfield" style="--fc:var(--f-echem)"><b>電気化学</b>（化学）　<b>金属の板</b>2枚で<b>電池</b>を作り、<b>つないで</b>力を出す。力は、2つの金属の電位の差の小数を切り上げた数（亜鉛＋銅は1.10V→力2、マグネシウム＋銀は3.17V→力4）。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の金属。1枚だけの金属は力0・耐久∞（攻撃やダメージの対象にならない）。電池はつなぐまで力0。1ターンに「つなぐ」か「充電」（1Jで負極+1。そのターンは休み。1つの電池に1回だけ）のどちらかだけ。つないだ電池は、ターンの終わり（計測のあと）に負極が1溶け、溶けきると正極だけが残る（点なし）。研究で合金ができる。</small></div>`}
+      ${OFF_FIELD_IDS.includes(`sugar`) ? `` : `<div class="gfield" style="--fc:var(--f-sugar)"><b>糖質化学</b>（化学）　糖は<b>ブドウ糖</b>（六角形）と<b>果糖</b>（五角形）の粒がつながったカード。自分のターンに<b>切る</b>と、端のブドウ糖が外れて実験台に出る。ブドウ糖・果糖は<b>分解する</b>とJになる（1ターンに全部で3つまで）。エネルギー源のカードは電池だけ。</div>`}
       ${OFF_FIELD_IDS.includes(`kin`) ? `` : `<div class="gfield" style="--fc:var(--f-kin)"><b>反応速度論</b>（化学）　物質を出すと<b>反応</b>が始まり、自分のターンのはじめに1ずつ進む。決まった進みで<b>生成物</b>になって強くなる。加熱で早め、冷却で止める。<br><small>特別ルール：研究市場の5枚のうち2枚は、ちがう種類の物質。物質の種類は4つ（過剰酸化：生成物のあと弱くなる／爆発：進み4で爆発し、相手の物質・器具すべてにダメージ／安定：ずっと生成物／振動：赤→赤→紫→青）。進める・止める効果は、どれも選ばなくてよい。化学で簡単にした所：反応の速さのちがいは「何ターン目に生成物になるか」だけで表した（0次・1次などの速さの変わり方は写していない）。ヨウ化水素の分解は実際には平衡になるが、「安定」にまとめた。</small></div>`}`,
     },
     {
       title: `【 】の言葉`,
-      body: () => `<dl class="gdl">${Object.entries(KEYWORD_HELP)
-        .map(([e, t]) => `<dt>【${escapeHTML(e)}】</dt><dd>${t}</dd>`)
-        .join(``)}
-      <dt>エントロピー</dt><dd>${termHelp(`エントロピー`)}</dd><dt>廃棄</dt><dd>${termHelp(`廃棄`)}</dd></dl>`,
+      // ケミストリー・ラボは、化学のカードと決まりで使う言葉だけ（lab-sugar2【0】）
+      body: () => {
+        if (LB.LAB !== `chem`)
+          return `<dl class="gdl">${Object.entries(KEYWORD_HELP)
+            .map(([e, t]) => `<dt>【${escapeHTML(e)}】</dt><dd>${t}</dd>`)
+            .join(``)}
+      <dt>エントロピー</dt><dd>${termHelp(`エントロピー`)}</dd><dt>廃棄</dt><dd>${termHelp(`廃棄`)}</dd></dl>`;
+        let txt = activeCardIds()
+          .filter((id) => [`neutral`, ...FIELD_IDS].includes(getCard(id).field.split(`+`)[0]))
+          .map((id) => getCard(id).text ?? ``)
+          .join(` `);
+        return `<dl class="gdl">${Object.entries(KEYWORD_HELP)
+          .filter(([e]) => txt.includes(`【${e}`))
+          .map(([e, t]) => `<dt>【${escapeHTML(e)}】</dt><dd>${t}</dd>`)
+          .join(``)}${TERM_HELP.filter(([e]) => CHEM_TERM_FIELD[e] && (CHEM_TERM_FIELD[e] === `all` || LB.inLab(CHEM_TERM_FIELD[e])))
+          .map(([e, t]) => `<dt>${escapeHTML(e)}</dt><dd>${t}</dd>`)
+          .join(``)}<dt>廃棄</dt><dd>${termHelp(`廃棄`)}</dd></dl>`;
+      },
     },
     {
       title: `研究と大発見`,
@@ -4985,19 +5179,19 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
       <li>研究テーマの組み合わせなら、キラキラの<b>★大発見</b>（+2点）。発見と同じ効果に、大発見だけの<b>★特別な効果</b>が加わる。大発見のカードには材料が書いてある</li></ul>
       <div class="gbig">点になる大発見は<b>研究テーマだけ</b>。<br>作り方を覚えているだけで有利にならないようにしています</div>
       <p><b>研究テーマ</b>：対戦ごとに<b>3つ</b>の大発見が、材料つきで発表されます（対戦画面の「テーマ」タブ）。作る大変さは、易しいものから難しいものまでそろえてあります。<b>4周目から</b>作れて、<b>だれでも1回ずつ</b>。テーマの研究は<b>1J</b>（ふつうは2J）。4周目より前にテーマの組み合わせを研究すると、ふつうの発見（試作）になります。材料は研究市場や闇市で買えるほか、<b>4周目から</b>テーマのタブの棚に<b>人数分</b>並びます。棚に並んだ周（4周目）は、同じ材料を<b>1人1枚まで</b>しか棚から買えません。次の周からは、残りを何枚でも買えます。</p>
-      <p><b>大発見の数</b>：${DISCOVERY_NOTE ? `各分野${DISCOVERIES_PER_FIELD}種（${DISCOVERY_NOTE}）、全部で${DISCOVERY_TOTAL}種類` : `${FIELD_COUNT}分野×${DISCOVERIES_PER_FIELD}種＝${DISCOVERY_TOTAL}種類`}。研究テーマで作った大発見は<b>図鑑</b>にのり、作り方もわかります。</p>
-      <p><b>削る（2J）</b>：手札の<b>いらないカード</b>（摩擦損失・ジュール熱など）をタップして「削る」を押すと、2Jでそのカードをデッキから取り除けます（1ターンに1回）。エントロピーは削れません。いらないカードを減らすと、強いカードを引きやすくなります。</p>
+      <p><b>大発見の数</b>：${LB.LAB === `chem` ? labDiscCountText() : DISCOVERY_NOTE ? `各分野${DISCOVERIES_PER_FIELD}種（${DISCOVERY_NOTE}）、全部で${DISCOVERY_TOTAL}種類` : `${FIELD_COUNT}分野×${DISCOVERIES_PER_FIELD}種＝${DISCOVERY_TOTAL}種類`}。研究テーマで作った大発見は<b>図鑑</b>にのり、作り方もわかります。</p>
+      <p><b>削る（2J）</b>：手札の<b>いらないカード</b>（${LB.LAB === `chem` ? `タール・さびなど` : `摩擦損失・ジュール熱など`}）をタップして「削る」を押すと、2Jでそのカードをデッキから取り除けます（1ターンに1回）。${LB.LAB === `chem` ? `` : `エントロピーは削れません。`}いらないカードを減らすと、強いカードを引きやすくなります。</p>
       <p><b>シールド</b>：ターンの終わりに、余ったJで自分の実験台のカード1枚（粒子か装置）の耐久を上げられます（1Jにつき+1、最大+2）。効くのは相手のターンのあいだだけです。<b>シールドを張ると、Jは持ち越せません</b>（持ち越すか、シールドか、どちらか一方）。ダメージ以外の効果（直接取り除く効果など）は防げません。</p>
       <p><b>追い上げ</b>：トップと<b>5点以上</b>離れている人は、ターンのはじめに<b>+1J</b>もらえます。</p>
       <p><b>そのほか</b>：使わずに余ったJは、<b>半分（端数は切り上げ。5Jなら3J）</b>を次のターンに持ち越せます。3人・4人の対戦では、攻撃できるのは<b>両隣の人</b>だけです。</p>
       <p class="small">コンピューターも、図鑑の答えは知りません。知っているのは研究テーマと、その対戦で作られた組み合わせだけです。</p>
-      <p class="small">法則・論文・いらないカード・エントロピーと、研究で作ったカードは、研究には使えません。</p>`,
+      <p class="small">法則・論文・いらないカード${LB.LAB === `chem` ? `` : `・エントロピー`}と、研究で作ったカードは、研究には使えません。${LB.inLab(`sugar`) ? `常設カードも研究には使えませんが、<b>糖質化学のブドウ糖と果糖だけは、常設でも研究に使えます</b>（切ってできた糖は使えません）。` : ``}</p>`,
     },
     {
       title: `何を買えばいい？`,
       body: () => `<ol>
       <li><b>はじめはJを増やすカード</b>：その分野のエネルギー源（引くたびにJが増える）など。Jが増えると、強いカードが買えるようになる。</li>
-      <li><b>次に粒子と強化</b>：力3以上の粒子は毎ターンの終わりに+1点。弱い粒子も、てこ・投石機などで力を上げれば点になる。分野ごとの作戦は「${FIELD_COUNT_WORD}の分野」のページで。</li>
+      <li><b>次に粒子と強化</b>：力3以上の粒子は毎ターンの終わりに+1点。弱い粒子も、${LB.LAB === `chem` ? `官能基を付ける（有機）・鎖をつなぐ（高分子）・反応を進める（反応速度論）など` : `てこ・投石機など`}で力を上げれば点になる。分野ごとの作戦は「${FIELD_COUNT_WORD}の分野」のページで。</li>
       <li><b>論文は大発見のあとに</b>：論文は1人1枚まで。大発見を作ってから買うと点が多い。</li>
       <li><b>学会発表で自分のテーマ</b>：常設の山の学会発表（5J、1人2枚まで）を買うと、その瞬間に<b>自分だけの研究テーマ</b>が1つ増える（カードはデッキに入らない）。ほかの人が同じ組み合わせで研究しても「試作」にしかならない。増えるテーマの順番は試合ごとに決まっていて全員同じ。材料は最初に発表されたときにテーマの棚に並ぶ。</li>
       <li><b>研究はこまめに</b>：同じ種類の2枚がそろったら、2Jで+1点。（電池・観察・常設カードは研究に使えない。いらなくなったら「削る」でデッキから外す）</li>
@@ -5006,7 +5200,7 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
     },
     { title: `分野ごとの勝ち筋`, body: () => winGuideHTML() },
   ],
-  WIN_GUIDE_FIELDS = Object.fromEntries(FIELDS.filter((e) => e.inWinGuide).map((e) => [e.id, e.name])),
+  WIN_GUIDE_FIELDS = Object.fromEntries(FIELDS.filter((e) => e.inWinGuide || LB.LAB === `chem`).map((e) => [e.id, e.name])),
   WEIGHT_LABELS = {
     econ: `Jを増やす`,
     dp: `点を取る`,
@@ -5017,6 +5211,12 @@ var guideRow = (e, t) => `<div class="lg"><div class="lk">${e}</div><div>${t}</d
     buff: `強化`,
     paperLate: `終盤の論文`,
   };
+// ケミストリー・ラボの大発見の数（今のラボの分野から計算する。lab-sugar2【0】）
+function labDiscCountText() {
+  let odd = FIELDS.filter((f) => f.discs && f.discs !== DISCOVERIES_PER_FIELD),
+    total = FIELDS.reduce((n, f) => n + (f.discs ?? DISCOVERIES_PER_FIELD), 0);
+  return `各分野${DISCOVERIES_PER_FIELD}種${odd.length ? `（${odd.map((f) => `${f.name}は${f.discs}種`).join(`、`)}）` : ``}、全部で${total}種類`;
+}
 function winGuideHTML() {
   return `<p class="small">コンピューターどうしにたくさん対戦させて調べた、分野ごとの勝ちやすい戦い方です。研究が進むと、ここも自動で新しくなります。デッキ作りの「おすすめにする」と、相手のコンピューターのデッキ・作戦にも使っています。</p>${Object.keys(
     WIN_GUIDE_FIELDS,
@@ -5622,7 +5822,7 @@ function deckProblem(e, t) {
     if (!(e in n)) return `入れられないカードがあります`;
     if (t > n[e]) return `枚数の上限をこえています`;
   }
-  return null;
+  return deckComboProblem(e, t);
 }
 function selectedDeck(e) {
   let t = loadDecks()[e],
@@ -6157,6 +6357,10 @@ var LocalDecider = class {
               // 電気化学：つなぐ・充電・実験台の1枚の金属どうしで組む
               case `ecConnect`:
                 return (e) => a({ t: `ecc`, u: e });
+              case `sgCut`:
+                return (e, t) => a({ t: `sgc`, u: e, o: t });
+              case `sgDecompose`:
+                return (e) => a({ t: `sgd`, u: e });
               case `ecCharge`:
                 return (e, t) => a({ t: `ecg`, u: e, k: t });
               case `ecJoin`:
@@ -6333,6 +6537,13 @@ var LocalDecider = class {
         case `ecc`:
           await t.ecConnect(e.u);
           break;
+        // 糖質化学：切る（o：two・malt・all）・分解する
+        case `sgc`:
+          await t.sgCut(e.u, e.o ?? void 0);
+          break;
+        case `sgd`:
+          await t.sgDecompose(e.u);
+          break;
         case `ecg`:
           await t.ecCharge(e.u, e.k);
           break;
@@ -6460,6 +6671,31 @@ var typeOf = (e) => getCard(e).type,
         final: !0,
       },
     ],
+    // 糖質化学のチュートリアル（lab-sugar2【1】）
+    sugar: (e) => [
+      {
+        text: `<b>⬡糖質化学</b>の分野へようこそ！ 糖質化学は<b>化学</b>の分野です。テーマは<b>「切って、分解して、エネルギーにする」</b>。糖のカードは、<b>ブドウ糖（六角形）</b>と<b>果糖（五角形）</b>の粒がつながっています。`,
+      },
+      {
+        text: `手札の<b>マルトトリオース</b>（三糖）を出そう。エネルギー源のカードは電池だけです。Jは、糖を切って分解して作ります。`,
+        enter: () => {
+          (setHand(e.p, [`U05`, `N01`, `N01`, `S78`]), (e.p.J = Math.max(e.p.J, 6)));
+        },
+        done: () => e.p.field.some((t) => t.card === `U05`),
+      },
+      {
+        text: `実験台のマルトトリオースを押して<b>「✂ 切る」</b>を押そう。端のブドウ糖が1つ外れて、別の物質として実験台に出ます。切るのにJはかかりません（1枚につき1ターンに1回）。`,
+        done: () => e.p.field.some((t) => t.card === `U01`),
+      },
+      {
+        text: `マルトトリオースが<b>麦芽糖</b>（二糖）になり、ブドウ糖が出ました。出たブドウ糖を押して<b>「⚡ 分解する」</b>を押そう。ブドウ糖は<b>+2J</b>、果糖は<b>+1Jと1枚引く</b>です。`,
+        done: () => e.g.sgDecUsed?.(e.p) >= 1,
+      },
+      {
+        text: `分解したカードは無くなります（捨て札にも行きません）。分解は<b>1ターンに全部で3つ</b>まで。上の「分解 残り ●●○」が残りの数です。力3以上の糖は残しておくと、ターンの終わりに計測で点になります。ブドウ糖と果糖は、常設でも研究（合成）に使えます。`,
+        final: !0,
+      },
+    ],
     kin: (e) => [
       {
         text: `<b>⏱反応速度論</b>の分野へようこそ！ 反応速度論は<b>化学</b>の分野です。テーマは<b>「反応の速さをあやつる」</b>。物質を出すと<b>反応</b>が始まり、自分のターンのはじめに1ずつ進んで、<b>生成物</b>になると強くなります。`,
@@ -6513,7 +6749,7 @@ var typeOf = (e) => getCard(e).type,
     ],
     org: (e) => [
       {
-        text: `<b>⌬有機</b>の分野へようこそ！ 有機は<b>化学</b>の分野です。テーマは<b>「官能基で、物質を変える」</b>。粒子のかわりに<b>物質</b>、装置のかわりに<b>器具</b>を使います。`,
+        text: `<b>⌬有機</b>の分野へようこそ！ 有機は<b>化学</b>の分野です。テーマは<b>「官能基で、物質を変える」</b>。`,
       },
       {
         text: `手札の<b>エタン</b>を出そう。物質のカードには「官能基を<b>1つまで</b>付けられる」のように、付けられる数が書いてあります。`,
@@ -6537,7 +6773,7 @@ var typeOf = (e) => getCard(e).type,
         text: `ニトロ基が付いて、名前が<b>ニトロ〜</b>に変わり（ベンゼンならニトロベンゼン）、力が5になりました。力3以上の物質は、ターンの終わりに計測で点になります。研究市場の1枚は、いつも官能基なので、毎ターン1つは手に入れやすくなっています。`,
       },
       {
-        text: `相手は、<b>脱離反応</b>で官能基を外したり、<b>希塩酸</b>ではたらかなくしたりしてきます。<b>丸底フラスコ</b>や<b>保護基</b>で守れます。研究は<b>合成</b>、大発見は<b>大合成</b>と呼びます（ベンゼン＋メタン→トルエン など）。これで練習はおしまい。`,
+        text: `相手は、<b>脱離反応</b>で官能基を外したり、<b>希塩酸</b>ではたらかなくしたりしてきます。<b>丸底フラスコ</b>や<b>保護基</b>で守れます。研究では、2つの物質から新しい物質ができます（ベンゼン＋メタン→トルエン など）。これで練習はおしまい。`,
         final: !0,
       },
     ],
@@ -7871,7 +8107,7 @@ var PhysicsApp = class {
       this.startPractice());
   }
   applyTheme() {
-    document.body.className = `theme-${this.st.theme}`;
+    document.body.className = `theme-${this.st.theme} lab-${LB.LAB}`; // ラボの印（ロゴの色）を消さない（lab-sugar2【0】）
     this.applyMotion();
     applyCardLook(this.st);
   }
@@ -8452,6 +8688,9 @@ var PhysicsApp = class {
       case `newkin`:
         (this.closeModal(), (this.screen = `kin`), this.render(), window.scrollTo(0, 0));
         break;
+      case `newsugar`:
+        (this.closeModal(), (this.screen = `sugar`), this.render(), window.scrollTo(0, 0));
+        break;
       case `rules`: {
         let e = this.game;
         e &&
@@ -8638,9 +8877,20 @@ var PhysicsApp = class {
     }
   }
   openModal(e, t = {}) {
+    SU.installSgNav((id, from) => this.sgShowCard(id, from));
     ((this.modal = e), (this.modalHandlers = t), this.renderModal());
   }
+  // 糖質化学：「切ると」の名前から、そのカードを開く。from：前に見ていたカード（「もどる」で戻る）
+  sgShowCard(id, from) {
+    from && (this.sgBack ??= []).push(from);
+    let b = this.sgBack?.at(-1);
+    this.openModal(
+      `<div class="sheet">${cardHTML(id)}${SU.sgCardExtra(id)}<div class="acts">${b ? `<button class="btn sub" data-a="sgback">← ${escapeHTML(getCard(b).name)}にもどる</button>` : ``}<button class="btn sub" data-a="close">閉じる</button></div></div>`,
+      { sgback: () => this.sgShowCard(this.sgBack.pop()), close: () => ((this.sgBack = []), this.closeModal()) },
+    );
+  }
   closeModal() {
+    this.sgBack = [];
     ((this.hlWait = null),
       (this.modal = null),
       (this.modalHandlers = {}),
@@ -10631,7 +10881,7 @@ var PhysicsApp = class {
           humans: n,
           user: w()?.name ?? this.st.nickname,
           snaps: r,
-          build: `2026-12-26 00:45`,
+          build: `2026-12-26 10:23`,
         }),
         a = e.s.fields?.length === 1 ? e.s.fields[0] : null,
         o = e.s.players.filter((e) => !n.includes(e.idx)),
@@ -11306,7 +11556,7 @@ var PhysicsApp = class {
             ? `<p class="small">✂ <b>削る（2J）</b>：このいらないカードをデッキから取り除けます（1ターンに1回）。</p>`
             : ``;
     this.openModal(
-      `<div class="sheet">${cardHTML(r)}${i.fx?.ion ? this.inIonFace(i.fx.ion) : ``}${ecIsMetal(r) ? EU.ecPairBoxHTML(r) : ``}${KU.knCardExtra(r)}${this.st.gloss ? cardGlossaryHTML(r) : ``}${a ? this.tempCardPreviewHTML(i) : ``}<p class="small">${o}</p>${u}<div class="acts">${a ? `<button class="btn" data-a="doplay">出す</button>` : ``}${this.isMyTurn() && t.s.params.keepOne && r !== `ENT` && getCard(r).type !== `junk` ? `<button class="btn sub" data-a="dokeep">📌 ${this.keepId === r ? `残すのをやめる` : `次のターンに残す`}</button>` : ``}${l ? `<button class="btn sub" data-a="dotrash">✂ 削る（2J）</button>` : ``}
+      `<div class="sheet">${cardHTML(r)}${i.fx?.ion ? this.inIonFace(i.fx.ion) : ``}${ecIsMetal(r) ? EU.ecPairBoxHTML(r) : ``}${KU.knCardExtra(r)}${SU.sgCardExtra(r)}${this.st.gloss ? cardGlossaryHTML(r) : ``}${a ? this.tempCardPreviewHTML(i) : ``}<p class="small">${o}</p>${u}<div class="acts">${a ? `<button class="btn" data-a="doplay">出す</button>` : ``}${this.isMyTurn() && t.s.params.keepOne && r !== `ENT` && getCard(r).type !== `junk` ? `<button class="btn sub" data-a="dokeep">📌 ${this.keepId === r ? `残すのをやめる` : `次のターンに残す`}</button>` : ``}${l ? `<button class="btn sub" data-a="dotrash">✂ 削る（2J）</button>` : ``}
       <button class="btn sub" data-a="close">閉じる</button></div></div>`,
       {
         doplay: () => {
@@ -11517,7 +11767,7 @@ var PhysicsApp = class {
             ? `<div class="info">📏 力${t.power(n)}なので、${r ? `あなた` : escapeHTML(o)}のターンの終わりに<b>自動で計測（+1点）</b>されます。</div>`
             : `<div class="info">📏 力があと<b>${3 - t.power(n)}</b>上がれば、ターンの終わりに計測（+1点）されます。</div>`
           : ``;
-    c = this.phaseInfoHTML(n, o) + this.inInfoHTML(n) + (n.ec ? this.ecInfoHTML(n, r, i, a) : c);
+    c = this.phaseInfoHTML(n, o) + this.inInfoHTML(n) + (n.ec ? this.ecInfoHTML(n, r, i, a) : c) + (t.sgOn?.() ? SU.sgInfoHTML(this, t, n, r, i, a) : ``);
     this.openModal(
       `<div class="sheet"><p class="small">${escapeHTML(o)}の実験台${n.dmg ? `（このターンのダメージ ${n.dmg}）` : ``}</p>${t.ecBat?.(n) ? EU.ecBigBattery(t, n, cardHTML) : n.kn ? KU.knBigCard(t, n, cardHTML) : n.bk ? IU.inLiveCardHTML(t, n, cardHTML) : cardHTML(n.chain ? polyChainId(n.chain) : withGroups(n.card, n.grps), { power: t.power(n), hp: t.hp(n) })}${this.polyDetailHTML(n)}${this.polyHalfNote(n)}${c}${this.st.gloss ? cardGlossaryHTML(n.card) : ``}
       <div class="acts">${i.join(``)}${n.bk || t.inOn?.() ? `<button class="btn sub" data-a="rtfrom">🧪 反応表で見る</button>` : ``}<button class="btn sub" data-a="close">閉じる</button></div></div>`,
@@ -11561,7 +11811,7 @@ var PhysicsApp = class {
               })()
             : ``;
     this.openModal(
-      `<div class="sheet">${cardHTML(i)}${ecIsMetal(i) ? EU.ecPairBoxHTML(i) : ``}${KU.knCardExtra(i)}${c}${this.st.gloss ? cardGlossaryHTML(i) : ``}<div class="acts">${this.isMyTurn() ? `<button class="btn" data-a="dobuy" ${o ? `` : `disabled`}>買う（${a}J）</button>` : ``}
+      `<div class="sheet">${cardHTML(i)}${ecIsMetal(i) ? EU.ecPairBoxHTML(i) : ``}${KU.knCardExtra(i)}${SU.sgCardExtra(i)}${c}${this.st.gloss ? cardGlossaryHTML(i) : ``}<div class="acts">${this.isMyTurn() ? `<button class="btn" data-a="dobuy" ${o ? `` : `disabled`}>買う（${a}J）</button>` : ``}
       <button class="btn sub" data-a="close">閉じる</button></div></div>`,
       {
         dobuy: () => {
@@ -11733,9 +11983,9 @@ var PhysicsApp = class {
       d = t.sel.length === 2 ? e.researchCostFor(u(t.sel[0]), u(t.sel[1])) : e.normalResearchCost(),
       f = t.sel.length === 2 && n.J >= d,
       p = (e, n) => `<button class="${t.zone === e ? `on` : ``}" data-a="rzone" data-v="${e}">${n}</button>`;
-    ((this.modal = `<div class="sheet"><h2>研究</h2><p class="small">手札・実験台・捨て札から、<b>同じ種類</b>（粒子どうし・装置どうし・実験どうし・エネルギー源どうし）で名前の違うカードを2枚選びます。結果は研究したあとに分かります。研究で生まれたカードは研究に使えません。</p>
+    ((this.modal = `<div class="sheet"><h2>研究</h2><p class="small">手札・実験台・捨て札から、<b>同じ種類</b>（粒子どうし・装置どうし・実験どうし・エネルギー源どうし）で名前の違うカードを2枚選びます。結果は研究したあとに分かります。研究で生まれたカードは研究に使えません。${e.sgOn?.() ? `糖質化学では、ブドウ糖と果糖は常設でも使えます（切ってできた糖は使えません）。糖どうしは、できる糖を先に見せます。` : ``}</p>
       <div class="tabs">${p(`hand`, `手札`)}${p(`field`, `実験台`)}${p(`discard`, `捨て札`)}</div>
-      <div class="listgrid">${c}</div><p><b>${escapeHTML(l)}</b></p>${t.sel.length === 2 && getCard(mergedIdOf(u(t.sel[0]), u(t.sel[1]))).fx?.polyMix ? `<p class="info">反応しません。つなげないカードになります（混合試料）。</p>` : ``}${t.sel.length === 2 && knIsSub(u(t.sel[0])) && knIsSub(u(t.sel[1])) ? KU.knMergePreviewHTML(mergedIdOf(u(t.sel[0]), u(t.sel[1]))) : ``}
+      <div class="listgrid">${c}</div><p><b>${escapeHTML(l)}</b></p>${t.sel.length === 2 && getCard(mergedIdOf(u(t.sel[0]), u(t.sel[1]))).fx?.polyMix ? `<p class="info">反応しません。つなげないカードになります（混合試料）。</p>` : ``}${t.sel.length === 2 && knIsSub(u(t.sel[0])) && knIsSub(u(t.sel[1])) ? KU.knMergePreviewHTML(mergedIdOf(u(t.sel[0]), u(t.sel[1]))) : ``}${t.sel.length === 2 && getCard(u(t.sel[0])).fx?.sugar && getCard(u(t.sel[1])).fx?.sugar ? SU.sgResearchPreview(mergedIdOf(u(t.sel[0]), u(t.sel[1]))) : ``}
       <div class="acts"><button class="btn" data-a="rgo" ${f ? `` : `disabled`}>研究する（${d}J）</button><button class="btn sub" data-a="close">やめる</button></div>
       ${n.J < d ? `<p class="small">エネルギーが足りません（${n.J}J）。</p>` : ``}</div>`),
       (this.modalHandlers = {}),
@@ -12060,7 +12310,7 @@ var PhysicsApp = class {
   showNews() {
     (markNewsRead(),
       this
-        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${LAB_NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${escapeHTML(e.title)}</h3><ul>${e.items.map((e) => `<li>${escapeHTML(e)}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}${e.page === `org` ? `<button class="btn sub" data-a="neworg">⌬ 有機の説明を見る</button>` : ``}${e.page === `poly` ? `<button class="btn sub" data-a="newpoly">⛓ 高分子の説明を見る</button>` : ``}${e.page === `inorg` ? `<button class="btn sub" data-a="newinorg">⚗ 無機の説明を見る</button>` : ``}${e.page === `echem` || e.pages?.includes(`echem`) ? `<button class="btn sub" data-a="newechem">🔋 電気化学の説明を見る</button>` : ``}${e.page === `kin` || e.pages?.includes(`kin`) ? `<button class="btn sub" data-a="newkin">⏱ 反応速度論の説明を見る</button>` : ``}</div>`).join(``)}
+        .openModal(`<div class="sheet newssheet"><h2>📢 お知らせ</h2>${LAB_NEWS.map((e) => `<div class="newsitem"><div class="small">${escapeHTML(e.date)}</div><h3>${LB.keepWords(escapeHTML(e.title))}</h3><ul>${e.items.map((e) => `<li>${LB.keepWords(escapeHTML(e))}</li>`).join(``)}</ul>${e.page === `solid` ? `<button class="btn sub" data-a="newssolid">🧊 物性の説明を見る</button>` : ``}${e.page === `org` ? `<button class="btn sub" data-a="neworg">⌬ 有機の説明を見る</button>` : ``}${e.page === `poly` ? `<button class="btn sub" data-a="newpoly">⛓ 高分子の説明を見る</button>` : ``}${e.page === `inorg` ? `<button class="btn sub" data-a="newinorg">⚗ 無機の説明を見る</button>` : ``}${e.page === `echem` || e.pages?.includes(`echem`) ? `<button class="btn sub" data-a="newechem">🔋 電気化学の説明を見る</button>` : ``}${e.page === `kin` || e.pages?.includes(`kin`) ? `<button class="btn sub" data-a="newkin">⏱ 反応速度論の説明を見る</button>` : ``}${e.page === `sugar` ? `<button class="btn sub" data-a="newsugar">⬡ 糖質化学の説明を見る</button>` : ``}</div>`).join(``)}
       <div class="acts"><button class="btn sub" data-a="newsreform">🆕 大改革の説明を見る</button><button class="btn" data-a="close">とじる</button></div></div>`),
       this.screen === `home` && setTimeout(() => this.render(), 0));
   }
@@ -12387,10 +12637,11 @@ var PhysicsApp = class {
       (m.className = `labturnmark`),
       (m.textContent = `${LB.LAB_INFO[LB.OTHER_LAB].icon} あなたの番`),
       (m.title = `${LB.LAB_INFO[LB.OTHER_LAB].name}で、あなたの番です`),
-      m.addEventListener(`click`, () => this.goOtherLab()),
+      m.addEventListener(`click`, () => this.goOtherLab(LB.OTHER_LAB, !0)),
       document.body.appendChild(m));
   }
   render() {
+    keepNames([this.st?.nickname, ...(this.game?.s.players ?? []).map((p) => p.name), ...(this.room?.players ?? []).map((p) => p.name), ...(this.rpList ?? []).flatMap((r) => r.names ?? [])]);
     (this.screen === `home` && (this.checkOtherRooms(), this.checkInvites(), this.watchOtherLab()), this.labMark());
     let e =
         this.screen === `friends`
@@ -12425,6 +12676,8 @@ var PhysicsApp = class {
                             ? echemPageHTML()
                             : this.screen === `kin`
                             ? kinPageHTML()
+                            : this.screen === `sugar`
+                            ? sugarPageHTML()
                             : this.battleHTML(),
       t =
         this.screen !== `home` && this.screen !== `battle`
@@ -12590,10 +12843,11 @@ var PhysicsApp = class {
         <button class="btn sub" data-a="replays"><span class="ico">${iconSVG(`news`)}</span>対戦の記録（リプレイ）</button>
         <button class="btn sub" data-a="goto" data-v="settings"><span class="ico">${iconSVG(`gear`)}</span>設定</button></div>
       ${this.labSwitchHTML()}
-      <p class="small verline">版：2026-12-26 00:45</p></div>`;
+      <p class="small verline">版：2026-12-26 10:23</p></div>`;
   }
   // もう片方のラボへ移る。練習の途中なら保存し、オンラインの途中なら、番を見守るための情報を端末に残す
-  goOtherLab(lab = LB.OTHER_LAB) {
+  //   resume：対戦画面の「あなたの番」の印から移ったときだけ、すぐ続きの対戦へ（ほかは、いつも移った先のメニュー。lab-sugar2【0】）
+  goOtherLab(lab = LB.OTHER_LAB, resume = !1) {
     try {
       this.game && !this.online && !this.tut && !this.spectate && this.saveGame();
       let o = this.online,
@@ -12609,8 +12863,7 @@ var PhysicsApp = class {
         });
       else if (!lastRoomCode()) LB.saveRoomWatch(LB.LAB, null);
     } catch {}
-    // もう片方に途中の対戦があれば、移った先で続きにもどる
-    LB.otherLabBusy(lab, RULES_VERSION) && LB.setLabIntent({ resume: 1 });
+    resume && LB.otherLabBusy(lab, RULES_VERSION) && LB.setLabIntent({ resume: 1 });
     LB.switchLab(lab);
   }
   // もう片方のラボの状態：null（なし）・busy（対戦中）・turn（オンラインで自分の番）
@@ -13123,6 +13376,7 @@ var PhysicsApp = class {
       let e = [`neutral`, ...FIELD_IDS],
         t = [...activeCardIds(), `ENT`],
         n = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
+        e2 = (f) => e.includes(f),
         i = (e) => (n(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field === `hidden` ? `qnt` : getCard(e).field),
         a = [...e.map((e) => [e, e === `neutral` ? `常設` : FIELD_NAMES[e]]), [`all`, `すべて`]]
           .map(
@@ -13133,7 +13387,8 @@ var PhysicsApp = class {
         c = e
           .filter((e) => this.dexField === `all` || this.dexField === e)
           .map((a) => {
-            let o = t.filter((e) => i(e) === a),
+            // 常設は、共通と今のラボの分野の物だけを数える（ほかのラボの分野の常設カードは並ばない。lab-sugar2【0】）
+            let o = t.filter((e) => i(e) === a && (a !== `neutral` || !FIELD_NAMES[getCard(e).field] || e2(getCard(e).field))),
               c = o.filter((e) => getCard(e).type === `law`),
               l = o.filter((e) => n(e)),
               // 値段100のカード（〇〇の完成）は、いちばん後ろ（2026-12-25 ユーザーの決定）
@@ -13154,7 +13409,7 @@ var PhysicsApp = class {
                         })
                         .join(``)
                     : ``
-                }${c.length ? `<h3 class="dexsub">§ 法則（${c.length}）：時代の法則の候補</h3><div class="listgrid">${c.map(d).join(``)}</div>` : ``}${a === `inorg` ? this.inDexHTML() : ``}${a === `echem` ? `<button class="btn" style="width:100%;margin:8px 0" data-a="ectbl" data-v="tbl">🔋 電池の表を開く</button>` : ``}`
+                }${c.length ? `<h3 class="dexsub">§ 法則（${c.length}）：時代の法則の候補</h3><div class="listgrid">${c.map(d).join(``)}</div>` : ``}${a === `inorg` ? this.inDexHTML() : ``}${a === `sugar` ? `<h3 class="dexsub" style="--fc:var(--f-sugar)">切ってできる糖（買えない・研究に使えない）</h3><div class="listgrid">${SG_DEX_FORMS.map(d).join(``)}</div>` : ``}${a === `echem` ? `<button class="btn" style="width:100%;margin:8px 0" data-a="ectbl" data-v="tbl">🔋 電池の表を開く</button>` : ``}`
               : ``;
           })
           .join(``);
@@ -13223,9 +13478,16 @@ var PhysicsApp = class {
   }
   showDexCard(e) {
     let t = dexForView();
+    // 糖質化学：切ってできる糖（限界デキストリンなど）。図鑑から「切ると」をたどれる
+    if (getCard(e).sgForm) {
+      this.openModal(
+        `<div class="sheet">${cardHTML(e)}<div class="info">切るとできる糖です。市場では買えず、研究にも使えません。名前・★・効果はありません。</div>${SU.sgCardExtra(e)}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+      );
+      return;
+    }
     if (!e.startsWith(`D`) && !e.includes(`+`) && !getCard(e).gen) {
       this.openModal(
-        `<div class="sheet">${cardHTML(e)}${ecIsMetal(e) ? EU.ecPairBoxHTML(e) : ``}${KU.knCardExtra(e)}${cardGlossaryHTML(e)}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+        `<div class="sheet">${cardHTML(e)}${ecIsMetal(e) ? EU.ecPairBoxHTML(e) : ``}${KU.knCardExtra(e)}${SU.sgCardExtra(e)}${cardGlossaryHTML(e)}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
       );
       return;
     }
@@ -13237,7 +13499,7 @@ var PhysicsApp = class {
         ? `<div class="info">作り方：<b>${escapeHTML(themeRecipeText(n))}</b><br><span class="small">${n.count ? `はじめて作った日 ${n.date}・作った回数 ${n.count}` : `まだ作っていません`}</span></div>`
         : `<div class="info">作り方：<b>？ ＋ ？</b><br><span class="small">まだ見つけていません。物理の説明を手がかりに、同じ分野・同じ種類の2枚を研究で組み合わせてみよう。</span></div>`;
     this.openModal(
-      `<div class="sheet">${cardHTML(e, { recipe: !!n })}${ecIsMetal(e) ? EU.ecPairBoxHTML(e) : ``}${KU.knCardExtra(e)}${cardGlossaryHTML(e)}${r}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
+      `<div class="sheet">${cardHTML(e, { recipe: !!n })}${ecIsMetal(e) ? EU.ecPairBoxHTML(e) : ``}${KU.knCardExtra(e)}${SU.sgCardExtra(e)}${cardGlossaryHTML(e)}${r}<div class="acts"><button class="btn sub" data-a="close">閉じる</button></div></div>`,
     );
   }
   // 設定の「カードの見た目」
@@ -13254,7 +13516,7 @@ var PhysicsApp = class {
           .join(``)}<label class="${own ? `on` : ``}"><input type="color" data-look="${key}" value="${now || `#888888`}">好きな色</label></div>`;
       };
     return `<h2>カードの見た目</h2>
-        <div class="cardsample">${[`N01`, `M06`, `E01`, `W05`].map((e) => miniCardHTML(e)).join(``)}</div>
+        <div class="cardsample">${(LB.LAB === `chem` ? [`N01`, `O03`, `P24`, `V07`] : [`N01`, `M06`, `E01`, `W05`]).map((e) => miniCardHTML(e)).join(``)}</div>
         <h3>デザイン</h3><div class="opts">${CARD_DESIGNS.map(([t, n]) => this.opt(`cardDesign`, t, n, (e.cardDesign ?? `std`) === t)).join(``)}</div>
         ${row(`cardFrame`, `枠の色`, CARD_FRAME_COLORS)}${row(`cardPaper`, `地の色`, CARD_PAPER_COLORS)}
         <p class="small">自分の画面のカードだけが変わります。大発見（金）と発見（銀）は変わりません。</p>
@@ -13302,7 +13564,7 @@ var PhysicsApp = class {
         <h2>記録の引っ越し<span class="labshared">2つのラボで共通</span></h2><p class="small">2つのラボの図鑑・対戦の成績・設定は、この端末の中だけに保存されています。ファイルに書き出して、別の端末で読み込めます。</p>
         <div class="opts"><button class="opt" data-a="export">書き出す</button><button class="opt" data-a="import">読み込む</button></div><input type="file" id="importfile" accept=".json,application/json" hidden>`
       }</div>
-      <p class="small verline">版：2026-12-26 00:45（2つのラボで共通。新しい版があると、画面の下に「読み込み直す」が出ます）</p>
+      <p class="small verline">版：2026-12-26 10:23（2つのラボで共通。新しい版があると、画面の下に「読み込み直す」が出ます）</p>
       <button class="btn" data-a="goto" data-v="home">もどる</button></div>`;
   }
   resultHTML() {
@@ -13456,6 +13718,8 @@ var PhysicsApp = class {
         t.ec && (mc = EU.ecMiniUnit(e, t, mc, this.me));
         // 反応速度論：段階の絵・種類の印・進みのマス・「次：…」
         t.kn && (mc = KU.knMiniUnit(e, t, mc));
+        // 糖質化学：粒の絵・「✂ あと2回」などの札
+        e.sgOn?.() && (mc = SU.sgMiniUnit(e, t, mc));
         return mc;
       },
       m = e.s.players.filter((e) => e.idx !== this.me),
@@ -13621,7 +13885,7 @@ var PhysicsApp = class {
             ? `<span class="chip ok" title="共鳴カウンター（波のカードを出すと増え、【共鳴N】でN個使う。上限10・自分のターンのはじめに1減る。1ターンに4つまで、1枚につき力・耐久それぞれ2まで使える）">🎵共鳴${i.resCounter ?? 0}/${e.s.params.resCap ?? 10}</span>${e.cur === i && e.t.resTrail?.length ? `<span class="chip restrail" title="このターンの共鳴カウンターの動き">${escapeHTML(e.t.resTrail.slice(-3).join(`、`))}</span>` : ``}`
             : ``) +
           `<span class="chip hide-chip ${e.t.researched ? `no` : `ok`}">${iconSVG(`flask`, 14)}研究${e.t.researched ? `済` : `できる`}</span>
-      <span class="chip ${e.measurable(i).length ? `ok` : `no`}">${iconSVG(`ruler`, 14)}終わりに+${e.measurable(i).length}点</span>${e.ecOn?.() ? EU.ecEndChipHTML(e, i) : ``}${e.knOn?.() ? KU.knEndChipHTML(e, i) : ``}
+      <span class="chip ${e.measurable(i).length ? `ok` : `no`}">${iconSVG(`ruler`, 14)}終わりに+${e.measurable(i).length}点</span>${e.ecOn?.() ? EU.ecEndChipHTML(e, i) : ``}${e.knOn?.() ? KU.knEndChipHTML(e, i) : ``}${e.sgOn?.() ? SU.sgEndChipHTML(e, i) : ``}
       <button class="chip actchip ${this.activeCount() ? `ok` : `no`}" data-a="activefx">${iconSVG(`bolt`, 14)}効果 ${this.activeCount()}</button>
       <span class="chip hide-chip ${ce ? `ok` : `no`}">${iconSVG(`swords`, 14)}動けるカード${ce}</span>${i.nextJ ? `<span class="chip">次のターン +${i.nextJ}J</span>` : ``}`
         : `<span class="chip">${escapeHTML(e.cur.name)}のターン</span>`,
@@ -13712,6 +13976,8 @@ function startPhysics(e) {
   }
   // 今いるラボはタブごと。端末には、最後に使ったタブのラボを残す（開いたとき・前に出たとき。【2の2】）
   (LB.rememberLab(LB.LAB), document.addEventListener(`visibilitychange`, () => document.hidden || LB.rememberLab(LB.LAB)));
+  // ケミストリー・ラボには熱の分野がないので、ノートの文の「（エントロピー以外）」は出さない（効果は同じ。lab-sugar2【0】）
+  LB.IS_CHEM && (getCard(`N03`).text = getCard(`N03`).text.replace(`（エントロピー以外）`, ``));
   (document.body.classList.add(`lab-${LB.LAB}`), ensureArtDefs(), (window.__app = new PhysicsApp(e)));
   // ラボを移ったあと（lab-split2）：続きにもどる・もう片方のラボの部屋に入る
   {

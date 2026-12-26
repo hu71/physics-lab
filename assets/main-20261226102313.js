@@ -3,22 +3,22 @@ const __vite__mapDeps = (
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "./chemistry-20261226004527.js",
-      "./net-20261226004527.js",
-      "./chemistry-20261226004527.css",
-      "./physics-20261226004527.js",
-      "./view-20261226004527.js",
-      "./view-20261226004527.css",
-      "./rules-20261226004527.js",
-      "./cpu-20261226004527.js",
-      "./fields-20261226004527.js",
-      "./sounds-20261226004527.js",
-      "./music-20261226004527.js",
+      "./chemistry-20261226102313.js",
+      "./net-20261226102313.js",
+      "./chemistry-20261226102313.css",
+      "./physics-20261226102313.js",
+      "./view-20261226102313.js",
+      "./view-20261226102313.css",
+      "./rules-20261226102313.js",
+      "./cpu-20261226102313.js",
+      "./fields-20261226102313.js",
+      "./sounds-20261226102313.js",
+      "./music-20261226102313.js",
     ]),
 ) => i.map((i) => d[i]);
-import "./preload-20261226004527.js";
-import { APP_NAME } from "./fields-20261226004527.js";
-import { LAB, labChosen, markLabChosen, rememberLab, splitMigrate } from "./lab-20261226004527.js";
+import "./preload-20261226102313.js";
+import { APP_NAME } from "./fields-20261226102313.js";
+import { LAB, labChosen, markLabChosen, rememberLab, splitMigrate } from "./lab-20261226102313.js";
 var e = `2026-12-03-1`;
 try {
   if (localStorage.getItem(`pl-reset`) !== `2026-12-03-1`) {
@@ -9484,6 +9484,21 @@ function Wa(e, t) {
 }
 var Ga = (e) =>
   e.replace(/[&<>"']/g, (e) => ({ "&": `&amp;`, "<": `&lt;`, ">": `&gt;`, '"': `&quot;`, "'": `&#39;` })[e]);
+// 「ログインが切れました」の帯。押すと、覚えている名前を消してログインの画面へ
+function loginExpiredBar() {
+  if (document.getElementById(`loginexpired`)) return;
+  let b = document.createElement(`div`);
+  ((b.id = `loginexpired`),
+    (b.style.cssText = `position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:9999;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#7f1d1d;color:#fff;font-weight:700;font-size:14px;box-shadow:0 4px 14px #0008`),
+    (b.innerHTML = `<span>ログインが切れました。友達・ランキング・記録の同期を使うには、もう一度ログインしてください。</span><button style="flex:none;border:0;border-radius:9px;padding:7px 12px;font-weight:800;background:#fff;color:#7f1d1d;cursor:pointer">ログインする</button>`),
+    b.querySelector(`button`).addEventListener(`click`, () => {
+      try {
+        localStorage.removeItem(`pl-auth`);
+      } catch {}
+      (Ua(), location.reload());
+    }),
+    document.body.appendChild(b));
+}
 async function Ka() {
   let e = Va();
   if (e)
@@ -9493,6 +9508,9 @@ async function Ka() {
           let t = await Wa(currentUserId(), 15e3),
             n = t ? await Wa(Na(), 15e3) : null;
           t && n && (t !== e.uid || n !== e.name) && Ha(t, n);
+          // ログインの鍵（Supabase のセッション）が切れていたら知らせる（2026-12-26。切れたままだと、友達・ランキング・同期が
+          // エラーなしに空になる）。オフラインのときは知らせず、覚えている名前で遊べるまま
+          !t && navigator.onLine && loginExpiredBar();
         } catch {}
       })(),
       e
@@ -9959,7 +9977,7 @@ async function Oo() {
   {
     let { startPhysics: t, showLabPicker: p } = await Do(
       async () => {
-        let { startPhysics: e, showLabPicker: p } = await import(`./physics-20261226004527.js`);
+        let { startPhysics: e, showLabPicker: p } = await import(`./physics-20261226102313.js`);
         return { startPhysics: e, showLabPicker: p };
       },
       __vite__mapDeps([3, 4, 5, 1, 6, 7, 8, 9, 10]),
@@ -10012,7 +10030,7 @@ async function Ao() {
       let e = await fetch(`./version.json?t=${Date.now()}`, { cache: `no-store` });
       if (!e.ok) return;
       let t = await e.json();
-      if (!t.build || t.build === `2026-12-26 00:45`) return;
+      if (!t.build || t.build === `2026-12-26 10:23`) return;
       if (!document.querySelector(`.battle`)) {
         location.reload();
         return;

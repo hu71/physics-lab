@@ -1,9 +1,9 @@
-import "./preload-20261226004527.js";
+import "./preload-20261226102313.js";
 import {
   DISCOVERIES_PER_FIELD,
   FIELD_NAMES,
-} from "./fields-20261226004527.js";
-import * as LB from "./lab-20261226004527.js";
+} from "./fields-20261226102313.js";
+import * as LB from "./lab-20261226102313.js";
 import {
   DISCOVERY_IDS as ALL_DISCOVERY_IDS,
   activeCardIds,
@@ -12,7 +12,7 @@ import {
   ensureArtDefs,
   getCard,
   namedFindPairs,
-} from "./view-20261226004527.js";
+} from "./view-20261226102313.js";
 // カード一覧も、今のラボ（?lab= か、最後に開いたラボ）の分野と常設だけ（lab-split2【9-6】）
 var APP_NAME = LB.THIS_LAB.name,
   FIELD_IDS = LB.LAB_FIELD_IDS,
@@ -33,8 +33,10 @@ try {
   let t = JSON.parse(localStorage.getItem(LB.labKey(`pl-settings`)) ?? localStorage.getItem(`pl-settings`) ?? `{}`),
     e = t.theme;
   applyCardLook(t);
-  (e === `A` || e === `B` || e === `C`) && (document.body.className = `theme-${e}`);
+  (e === `A` || e === `B` || e === `C`) && (document.body.className = `theme-${e} lab-${LB.LAB}`); // ラボの印を残す（lab-sugar2【0】）
 } catch {}
+document.body.classList.add(`lab-${LB.LAB}`); // テーマの設定がなくても、ラボの印を付ける（lab-sugar2【0】）
+LB.IS_CHEM && (getCard(`N03`).text = getCard(`N03`).text.replace(`（エントロピー以外）`, ``)); // 化学にはエントロピーがない（lab-sugar2【0】）
 var l = (e) => /^S\d/.test(e) && getCard(e).cost !== 100,
   u = (e) => (l(e) ? `neutral` : e === `ENT` ? `heat` : getCard(e).field),
   groupOf = u,
@@ -61,7 +63,8 @@ function m(e) {
   return s
     .filter((t) => e === `all` || e === t)
     .map((e) => {
-      let r = n.filter((t) => u(t) === e);
+      // 常設は、共通と今のラボの分野の物だけ（lab-sugar2【0】）
+      let r = n.filter((t) => u(t) === e && (e !== `neutral` || !FIELD_NAMES[getCard(t).field] || c.includes(getCard(t).field)));
       if (!r.length) return ``;
       let i = r.filter((e) => getCard(e).type === `law`),
         a = r.filter(l),
@@ -81,6 +84,8 @@ function m(e) {
               .join(``)))
           : (d += pf(s)),
         i.length && (d += `<h3 class="dexsub">§ 法則（${i.length}）：時代の法則の候補</h3>${p(i)}`),
+        // 糖質化学：切ってできる糖（買えない・研究に使えない。lab-sugar2【3】）
+        e === `sugar` && (d += `<h3 class="dexsub">切ってできる糖（買えない・研究に使えない）</h3>${p([`SG:3.0.2.1`, `SG:4.0.1.0`, `SG:5.0.1.0`, `SG:6.0.1.0`, `SG:7.0.1.0`, `SG:2.1.1.0`, `SG:3.1.1.0`, `SG:4.1.1.0`])}`),
         d
       );
     })

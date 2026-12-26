@@ -8679,3 +8679,18 @@ body.lab-chem .home .logo { background-image: linear-gradient(135deg, var(--acce
 .labshared { margin-left: 8px; font-size: 11px; font-weight: 700; vertical-align: middle; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--sub); }
 .labnote { margin: 0 0 10px; }
 .labshared { display: inline-block; white-space: nowrap; }
+/* ---- 糖質化学（lab-sugar2）：実験台の札・「切ると」・分解の残り ---- */
+.mini .sgtag { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; line-height: 1; padding: 2px 5px; border-radius: 8px; background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 700; pointer-events: none; }
+.mini .sgtag.ok { background: #7c3aed; color: #fff; border-color: #6d28d9; }
+.mini .sgtag.no { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+.mini .sgtag.dec { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.sgcut .sgrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
+.sgnav { display: inline-flex; flex-direction: column; align-items: center; min-width: 64px; max-width: 104px; padding: 3px 4px; border: 1px solid rgba(167, 139, 250, .7); border-radius: 8px; background: rgba(124, 58, 237, .12); color: inherit; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
+.sgnav b { font-size: 11px; word-break: keep-all; overflow-wrap: anywhere; }
+.sgnav small { opacity: .75; }
+.sgnav:hover, .sgnav:focus-visible { background: rgba(124, 58, 237, .25); outline: 2px solid #a78bfa; }
+.sgmini { width: 56px; height: 39px; display: block; }
+.sgmini.big { width: 84px; height: 59px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.sgdots { letter-spacing: 1px; color: #7c3aed; }
+
+

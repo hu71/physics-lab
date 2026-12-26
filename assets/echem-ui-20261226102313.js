@@ -1,7 +1,7 @@
 // 電気化学の画面（2026-12-25。lab-next/1-electrochem の見本 electrochem-ui-mockup.html の「出す情報と動き」を、今のゲームの部品で作る）
 // 計算は echem.js（対戦と同じもの）だけを使う。ここは絵と表示だけ。
-import { getCard, escapeHTML, miniCardHTML, cardHTML, pairKey, mergedIdOf, discoveryOf } from "./view-20261226004527.js";
-import { ecPair, ecOrder, ecShort, ecMetalsOf, ecIsMetal, ecIsAlloy } from "./echem-20261226004527.js";
+import { getCard, escapeHTML, miniCardHTML, cardHTML, pairKey, mergedIdOf, discoveryOf } from "./view-20261226102313.js";
+import { ecPair, ecOrder, ecShort, ecMetalsOf, ecIsMetal, ecIsAlloy } from "./echem-20261226102313.js";
 
 const K = `#1f2937`;
 const MC = {

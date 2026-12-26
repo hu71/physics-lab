@@ -4,7 +4,7 @@
 //   atkOk：充電しても攻撃できる（急速充電・鉛蓄電池）, ser：直列で足した力, pst：ポテンショスタットの+1, cutAt：断線（持ち主の何ターン目につなげないか）,
 //   protR：カソード防食（この周まで溶かされない）, cd：Jを払って充電した（1つの電池に1回だけ。2026-12-25 lab-echem-fix2【3】） }
 // 実験台に1枚だけの金属：u.ec＝{ one: true }（力0・耐久∞・攻撃やダメージの対象にならない・「3つ以上」の数に入れない）
-import { getCard, hasFlag } from "./view-20261226004527.js";
+import { getCard, hasFlag } from "./view-20261226102313.js";
 
 // カードの金属（合金は材料2つ）。金属でなければ []
 export function ecMetalsOf(id) {
